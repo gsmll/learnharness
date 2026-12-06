@@ -444,21 +444,34 @@ Public SDK type, exported as `PluginDictationProps`. Import with `import type`; 
 ```ts
 export interface PluginDictationProps {
     disabled?: boolean;
+    language?: DictationLanguage;
     onTranscript: PluginUiCallback<string>;
 }
 ```
 
-**Related types:** [PluginUiCallback](plugin-ui.md#pluginuicallback).
+**Related types:** [DictationLanguage](dictation.md#dictationlanguage), [PluginUiCallback](plugin-ui.md#pluginuicallback).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
 - [disabled](#plugindictationprops-disabled)
+- [language](#plugindictationprops-language)
 - [onTranscript](#plugindictationprops-ontranscript)
 
 ### PluginDictationProps disabled
 
 ```ts
 disabled?: boolean;
+```
+
+### PluginDictationProps language
+
+Dictation language for this mount only; unset follows the learner's saved
+Settings language, which is never changed. Must be a supported Nova-3 code
+(`DictationLanguage`); an invalid value fails the mount. Hosts that predate
+this prop ignore it, so require a `minAppVersion` that includes it.
+
+```ts
+language?: DictationLanguage;
 ```
 
 ### PluginDictationProps onTranscript

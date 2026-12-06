@@ -14,7 +14,8 @@ import { ModelPickerPill } from "../components/model-picker-pill.tsx";
 import { SettingsSlider } from "../components/settings/controls.tsx";
 import { buttonVariants } from "../components/ui/button.tsx";
 import { compile } from "tailwindcss";
-import type { PluginWidgetHandle, PluginButtonProps, PluginSettingsSchema, PluginMenuProps, PluginDialogProps } from "../src/core/plugin-ui.ts";
+import type { PluginWidgetHandle, PluginButtonProps, PluginSettingsSchema, PluginMenuProps, PluginDialogProps, PluginDictationProps } from "../src/core/plugin-ui.ts";
+import type { DictationLanguage } from "../src/core/dictation.ts";
 import type { PluginTreeProps, PluginTreeRow } from "../src/core/plugin-tree.ts";
 
 async function withDom(run: (dom: ReturnType<typeof parseHTML>) => Promise<void>) {
@@ -227,6 +228,31 @@ describe("controlled plugin UI", () => {
 			scope.abort(); handle.update({ iconOnly: true }); handle.dispose();
 			ui.mountButton(target, invalid[0]!, { signal: scope.signal });
 			assert.equal(target.textContent, "caller-owned"); assert.equal(store.getSnapshot().length, 0);
+		} finally { scope.abort(); }
+	}));
+
+	it("accepts only supported per-mount dictation languages for the standalone and preset controls", () => withDom(async () => {
+		const store = createPluginUiStore(), scope = new AbortController();
+		const ui = store.createUi({ signal: scope.signal }), target = document.querySelector<HTMLElement>("#target")!;
+		const onTranscript = () => {};
+		const standard = (language: unknown) => ({
+			composer: { value: "", onChange() {}, onSend() {} },
+			model: { models: [], value: undefined, onChange() {} },
+			thinking: { value: "off", onChange() {} },
+			dictation: { onTranscript, language },
+		}) as unknown as Parameters<typeof ui.mountStandardComposer>[1];
+		try {
+			for (const language of ["klingon", "", 7, null]) {
+				assert.throws(() => ui.mountDictation(target, { onTranscript, language } as unknown as PluginDictationProps, { signal: scope.signal }), /Dictation language must be a supported/);
+				assert.throws(() => ui.mountStandardComposer(target, standard(language), { signal: scope.signal }), /Dictation language must be a supported/);
+			}
+			assert.equal(store.getSnapshot().length, 0);
+			const handle = ui.mountDictation(target, { onTranscript, language: "zh-CN" }, { signal: scope.signal });
+			assert.throws(() => handle.update({ language: "xx" as DictationLanguage }), /Dictation language/);
+			assert.equal((store.getSnapshot()[0]!.props as PluginDictationProps).language, "zh-CN");
+			handle.update({ language: undefined });
+			ui.mountDictation(target, { onTranscript }, { signal: scope.signal });
+			assert.equal(store.getSnapshot().length, 2);
 		} finally { scope.abort(); }
 	}));
 

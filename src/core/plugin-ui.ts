@@ -1,5 +1,6 @@
 /** Framework-neutral, controlled host UI. No widget reads or writes plugin storage. */
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { DictationLanguage } from "./dictation.ts";
 import type { PluginTreeProps } from "./plugin-tree.ts";
 
 /** Host-invoked interaction callback; async failures are reported, not accepted as
@@ -48,6 +49,11 @@ export interface PluginComposerProps {
 }
 export interface PluginDictationProps {
 	disabled?: boolean;
+	/** Dictation language for this mount only; unset follows the learner's saved
+	 * Settings language, which is never changed. Must be a supported Nova-3 code
+	 * (`DictationLanguage`); an invalid value fails the mount. Hosts that predate
+	 * this prop ignore it, so require a `minAppVersion` that includes it. */
+	language?: DictationLanguage;
 	onTranscript: PluginUiCallback<string>;
 }
 export interface PluginDictationHandle extends PluginWidgetHandle<PluginDictationProps> {

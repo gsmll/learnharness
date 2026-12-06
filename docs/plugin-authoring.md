@@ -268,9 +268,18 @@ the document, top bar or sidebar. Plugins may still provide their own bounded
 scrollers; content that fits does not create a second host scrollbar. Page-body
 surfaces are separate overlay siblings, not children of the background scroll viewport.
 
-`ctx.app` exposes `pathname()`, `openSession(id)`, `openHome()`, `openView(id)` and
-`openSettings()`; the latter two target this plugin. It exposes no private React context
-or graph-selection internals.
+`ctx.app` exposes `pathname()`, `openSession(id)`, `openHome()`, `startTeaching({ goal })`,
+`openView(id)` and `openSettings()`; the last two target this plugin. It exposes no
+private React context or graph-selection internals.
+
+`startTeaching({ goal })` opens a new teaching session draft with `goal` prefilled in the
+composer. Like every other creation path it never runs the agent: no session exists until
+the learner reviews the text and presses send. It returns a promise that resolves once
+navigation is requested, and rejects for a non-string, blank or over-2000-character goal
+(`PLUGIN_TEACHING_GOAL_MAX_LENGTH`) or an expired activation. It replaces any text already
+in a new-session composer. Hosts that predate it have no such method, so a plugin that can
+run without it should feature-detect `typeof ctx.app.startTeaching === "function"`
+(otherwise set `minAppVersion` to the first host release that includes it).
 
 ### Actions
 
@@ -371,7 +380,7 @@ plugin owns values and persistence; feed accepted values back through `update`.
 | `mountThinkingPicker` | `model`, `value: ThinkingLevel \| undefined`, `onChange`, optional `disabled` |
 | `mountKnowledgePicker` | `value: readonly string[]`, `onChange`, optional `disabled` |
 | `mountComposer` | `value`, `onChange`, `onSend`; optional `busy`, `onStop`, `canSend`, `placeholder`, `autoFocus` |
-| `mountDictation` | `onTranscript`, optional `disabled`; extra handle methods `toggle`, `finish`, `cancel` |
+| `mountDictation` | `onTranscript`, optional `disabled`, optional `language`; extra handle methods `toggle`, `finish`, `cancel` |
 | `mountStandardComposer` | `{composer,model,thinking,dictation}` using independent control props |
 | `mountButton` | `label`, `onClick`; optional `icon`, `iconOnly`, `disabled`, `variant`, `colors`, `size`, `title` |
 | `mountBadge` | `text`, optional `color` |
@@ -403,7 +412,12 @@ must coordinate it themselves.
 
 Dictation has one recording owner per window. A competing start reports
 `Dictation is active elsewhere`. Speech goes only to the supplied `onTranscript`, not a
-hidden native composer. Focused controls own matching shortcuts; one Escape must not
+hidden native composer. Optional `language` (a supported `DictationLanguage` code such as
+`"zh-CN"`; also on the standard composer's `dictation` props) overrides the learner's
+Settings language for that mount only and never changes the saved setting; omit it to follow
+Settings. An unsupported value throws from `mountDictation`/`mountStandardComposer`/`update`.
+Older hosts ignore the prop silently, so require a `minAppVersion` that includes it when
+the language matters. Focused controls own matching shortcuts; one Escape must not
 also cancel another layer's recording. `finish()` awaits delivery; `cancel()` cancels.
 
 **Buttons.** `icon` is trusted SVG markup, not a sanitizer/DOM/custom-renderer slot.
