@@ -1,0 +1,11 @@
+{
+  "apiVersion": 1,
+  "id": "mandarin",
+  "name": "Mandarin",
+  "version": "0.1.0",
+  "minAppVersion": "0.8.0",
+  "description": "Mandarin from zero: pinyin and tone training with mic pitch feedback, characters through components, per-channel spaced review, and a conversation simulator. Model calls only run when you start a conversation or debrief.",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}

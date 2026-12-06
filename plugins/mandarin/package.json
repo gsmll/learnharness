@@ -1,0 +1,27 @@
+{
+  "name": "learnharness-mandarin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "sdk": "node ../../scripts/build-plugin-types.mjs .sdk",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "install:local": "npm run build && node ../../scripts/install-plugin-local.mjs",
+    "gen:starter": "tsx scripts/gen-starter.ts"
+  },
+  "dependencies": {
+    "hanzi-writer": "3.7.3",
+    "ts-fsrs": "6.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "esbuild": "0.28.2",
+    "learnharness-plugin-api": "file:.sdk",
+    "tsx": "4.23.12",
+    "typebox": "1.4.3",
+    "typescript": "5.9.3"
+  }
+}

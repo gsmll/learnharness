@@ -1,0 +1,7 @@
+node_modules/
+.sdk/
+dist/
+*.tsbuildinfo
+.cache/
+# root .gitignore ignores every data/ dir; this one is bundled starter content
+!src/data/

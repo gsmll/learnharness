@@ -25,6 +25,9 @@ function run(args, cwd) {
 for (const id of selected) {
 	const dir = path.join(root, "plugins", id);
 	if (!fs.existsSync(path.join(dir, "package.json"))) { console.warn(`[fork] skip ${id}: not scaffolded yet`); continue; }
+	// package.json depends on file:.sdk (gitignored); generate it first, like scripts/setup-plugins.mjs.
+	const manifest = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+	if (typeof manifest.scripts?.sdk === "string" && !fs.existsSync(path.join(dir, ".sdk"))) run(["run", "sdk"], dir);
 	if (!fs.existsSync(path.join(dir, "node_modules"))) run(["ci"], dir);
 	run(["run", "build"], dir);
 	const helper = spawnSync(process.execPath, [path.join(root, "scripts", "install-plugin-local.mjs"), pluginsDir], { cwd: dir, stdio: "inherit" });
