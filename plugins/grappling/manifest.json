@@ -1,0 +1,11 @@
+{
+  "apiVersion": 1,
+  "id": "grappling",
+  "name": "Grappling",
+  "version": "0.1.0",
+  "minAppVersion": "0.8.0",
+  "description": "A BJJ / grappling knowledge graph with mastery tracking, mat-log debriefs, a roll simulator and teaching-agent integration. Seed content is AI-authored and unverified.",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}
