@@ -1,0 +1,47 @@
+name: Upstream sync
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: github.repository == 'gsmll/learnharness'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream into sync branch
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/amosblomqvist/learnharness.git
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git checkout -B upstream-sync
+          if ! git merge --no-edit upstream/main; then
+            git merge --abort
+            echo "::error::Merge conflict with upstream/main; merge locally (see fork/FORK.md)."
+            exit 1
+          fi
+          git push --force origin upstream-sync
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open or update PR
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(gh pr list --head upstream-sync --state open --json number -q '.[].number')" ]; then
+            gh pr create --head upstream-sync --base main \
+              --title "Sync upstream $(date -u +%F)" \
+              --body "Automated merge of amosblomqvist/learnharness main. Run \`npm test\` and plugin tests before merging."
+          fi
