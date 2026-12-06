@@ -13,7 +13,7 @@ import { createPluginWindowOwner, importPluginModule, PluginsProvider, PluginWid
 import { ServerEventsProvider, type NotifySource } from "../components/server-events.tsx";
 import { PluginsSection } from "../components/settings/plugins-section.tsx";
 import { SettingsDialogBody } from "../components/settings/settings-dialog.tsx";
-import type { PluginCleanup, PluginFrontendContext, PluginFrontendModule, PluginInfo, ServerEvent } from "../src/core/index.ts";
+import { PLUGIN_TEACHING_GOAL_MAX_LENGTH, teachingSessionPath, type PluginCleanup, type PluginFrontendContext, type PluginFrontendModule, type PluginInfo, type ServerEvent } from "../src/core/index.ts";
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;
@@ -430,6 +430,33 @@ describe("plugin host APIs", () => {
 		assert.equal(good, 1); assert.equal(f.manager.getSnapshot().plugins[0]!.error, "listener exploded");
 		await f.manager.runAction("fixture", f.manager.getSnapshot().plugins[0]!.actions[0]!, { placement: "sidebar", surface: "sidebar" });
 		assert.equal(f.manager.getSnapshot().plugins[0]!.error, "action exploded");
+		f.manager.dispose();
+	});
+
+	it("startTeaching opens a prefilled draft session after validating the goal", async () => {
+		let ctx!: PluginFrontendContext;
+		const f = fixture({ activate(context) { ctx = context; } });
+		f.manager.reconcile([info()]); await tick();
+		assert.equal(typeof ctx.app.startTeaching, "function");
+		const goal = "  Learn the guard & \"half guard\"?\n#1  ";
+		assert.equal(await ctx.app.startTeaching({ goal }), undefined);
+		assert.deepEqual(f.navigations, [`/chat/new?goal=${encodeURIComponent(goal.trim())}`]);
+		assert.equal(teachingSessionPath("x".repeat(PLUGIN_TEACHING_GOAL_MAX_LENGTH)).length > PLUGIN_TEACHING_GOAL_MAX_LENGTH, true);
+		for (const bad of [undefined, null, 7, "", "  \n", "x".repeat(PLUGIN_TEACHING_GOAL_MAX_LENGTH + 1)]) {
+			await assert.rejects(ctx.app.startTeaching({ goal: bad as string }), bad === "" || bad === "  \n" || typeof bad === "string" ? /empty|at most/ : /string/);
+		}
+		await assert.rejects(ctx.app.startTeaching(undefined as never), /string/);
+		assert.equal(f.navigations.length, 1, "invalid goals never navigate");
+		f.manager.dispose();
+	});
+
+	it("startTeaching rejects after activation expiry without navigating", async () => {
+		let ctx!: PluginFrontendContext;
+		const f = fixture({ activate(context) { ctx = context; } });
+		f.manager.reconcile([info()]); await tick();
+		f.manager.reconcile([info("fixture", { enabled: false, status: "disabled" })]); await tick();
+		await assert.rejects(ctx.app.startTeaching({ goal: "Learn tones" }), /no longer active/);
+		assert.deepEqual(f.navigations, []);
 		f.manager.dispose();
 	});
 

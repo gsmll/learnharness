@@ -268,9 +268,18 @@ the document, top bar or sidebar. Plugins may still provide their own bounded
 scrollers; content that fits does not create a second host scrollbar. Page-body
 surfaces are separate overlay siblings, not children of the background scroll viewport.
 
-`ctx.app` exposes `pathname()`, `openSession(id)`, `openHome()`, `openView(id)` and
-`openSettings()`; the latter two target this plugin. It exposes no private React context
-or graph-selection internals.
+`ctx.app` exposes `pathname()`, `openSession(id)`, `openHome()`, `startTeaching({ goal })`,
+`openView(id)` and `openSettings()`; the last two target this plugin. It exposes no
+private React context or graph-selection internals.
+
+`startTeaching({ goal })` opens a new teaching session draft with `goal` prefilled in the
+composer. Like every other creation path it never runs the agent: no session exists until
+the learner reviews the text and presses send. It returns a promise that resolves once
+navigation is requested, and rejects for a non-string, blank or over-2000-character goal
+(`PLUGIN_TEACHING_GOAL_MAX_LENGTH`) or an expired activation. It replaces any text already
+in a new-session composer. Hosts that predate it have no such method, so a plugin that can
+run without it should feature-detect `typeof ctx.app.startTeaching === "function"`
+(otherwise set `minAppVersion` to the first host release that includes it).
 
 ### Actions
 

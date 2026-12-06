@@ -23,6 +23,20 @@ export type * from "./plugin-submissions.ts";
 
 export const PLUGIN_API_VERSION = 1 as const;
 export const PLUGIN_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Longest teaching goal `ctx.app.startTeaching` accepts and `/chat/new?goal=` prefills.
+ * It travels in a URL query, so the cap keeps navigation well inside browser limits. */
+export const PLUGIN_TEACHING_GOAL_MAX_LENGTH = 2000;
+/** Validate a plugin-supplied teaching goal and return the draft-session path that
+ * prefills it. Throws for a non-string, blank, or over-long goal. */
+export function teachingSessionPath(goal: unknown): string {
+	if (typeof goal !== "string") throw new TypeError("Teaching goal must be a string");
+	const trimmed = goal.trim();
+	if (!trimmed) throw new TypeError("Teaching goal must not be empty");
+	if (trimmed.length > PLUGIN_TEACHING_GOAL_MAX_LENGTH) {
+		throw new RangeError(`Teaching goal must be at most ${PLUGIN_TEACHING_GOAL_MAX_LENGTH} characters`);
+	}
+	return `/chat/new?goal=${encodeURIComponent(trimmed)}`;
+}
 /** Catalog publication staging is never a plugin or plugin-data root. */
 export const COMMUNITY_STAGE_PREFIX = ".catalog-stage-";
 /** Release activation/mount resources; the host accepts synchronous or async cleanup. */
@@ -364,6 +378,14 @@ export interface PluginFrontendContext {
 		openSession(id: string): void;
 		/** Navigate to the host home page. */
 		openHome(): void;
+		/** Open a new, not-yet-created teaching session with `goal` prefilled in the
+		 * composer. Nothing is created or sent: the learner reviews the goal and presses
+		 * send, like any new session. Resolves once navigation has been requested, not when
+		 * the page has rendered. Rejects for a blank goal, one over
+		 * `PLUGIN_TEACHING_GOAL_MAX_LENGTH` (2000) characters, or an expired activation.
+		 * Replaces any draft text already in a new-session composer. Added after the
+		 * first v1 host releases: feature-detect with `typeof ctx.app.startTeaching === "function"`. */
+		startTeaching(options: { goal: string }): Promise<void>;
 		/** Navigate to this plugin's registered view ID, not another plugin's view. */
 		openView(id: string): void;
 		/** Open this plugin's dedicated Settings page, not package management. */

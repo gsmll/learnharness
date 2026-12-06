@@ -32,11 +32,5 @@ Then open Settings → Community plugins, leave Restricted mode, Refresh, and en
 
 ## Core patches
 
-None so far. Candidates, to be sent as upstream PRs rather than kept as fork-only diffs:
-
-1. A `language` prop on `PluginDictationProps`, so the Mandarin views can dictate in `zh-CN`
-   without changing the global dictation language.
-2. `ctx.app.startTeaching({ goal })`, so a "Teach me this" button on a map node can open a
-   native teaching session with the goal already filled in. Today the plugin copies the goal
-   and opens Home.
-3. A mastery overlay hook on the native graph view (plan item M3).
+Branch `core-patches` carries two upstream PR candidates (`startTeaching`, per-mount dictation `language`);
+see `fork/CORE-PATCHES.md`. Still open: a mastery overlay hook on the native graph view (plan item M3).

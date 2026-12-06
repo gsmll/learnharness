@@ -695,6 +695,9 @@ export interface PluginFrontendContext {
         pathname(): string;
         openSession(id: string): void;
         openHome(): void;
+        startTeaching(options: {
+            goal: string;
+        }): Promise<void>;
         openView(id: string): void;
         openSettings(): void;
     };
@@ -730,6 +733,7 @@ export interface PluginFrontendContext {
 - [app.pathname](#pluginfrontendcontext-apppathname)
 - [app.openSession](#pluginfrontendcontext-appopensession)
 - [app.openHome](#pluginfrontendcontext-appopenhome)
+- [app.startTeaching](#pluginfrontendcontext-appstartteaching)
 - [app.openView](#pluginfrontendcontext-appopenview)
 - [app.openSettings](#pluginfrontendcontext-appopensettings)
 
@@ -1073,6 +1077,9 @@ app: {
     pathname(): string;
     openSession(id: string): void;
     openHome(): void;
+    startTeaching(options: {
+        goal: string;
+    }): Promise<void>;
     openView(id: string): void;
     openSettings(): void;
 };
@@ -1111,6 +1118,28 @@ openHome(): void;
 ```
 
 **Returns:** `void`.
+
+### PluginFrontendContext app.startTeaching
+
+Open a new, not-yet-created teaching session with `goal` prefilled in the
+composer. Nothing is created or sent: the learner reviews the goal and presses
+send, like any new session. Resolves once navigation has been requested, not when
+the page has rendered. Rejects for a blank goal, one over
+`PLUGIN_TEACHING_GOAL_MAX_LENGTH` (2000) characters, or an expired activation.
+Replaces any draft text already in a new-session composer. Added after the
+first v1 host releases: feature-detect with `typeof ctx.app.startTeaching === "function"`.
+
+```ts
+startTeaching(options: {
+    goal: string;
+}): Promise<void>;
+```
+
+| Parameter | Type |
+| --- | --- |
+| `options` | `{             goal: string;         }` |
+
+**Returns:** `Promise<void>`.
 
 ### PluginFrontendContext app.openView
 
