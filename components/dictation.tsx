@@ -337,15 +337,19 @@ export type Dictation = {
  * Explicit plugin controllers never claim the primary target or finisher;
  * their asynchronous transcript delivery is part of finishing.
  */
-export function useDictation({ append, destination = "primary", disabled = false }: {
+export function useDictation({ append, destination = "primary", disabled = false, language: languageOverride }: {
 	append: (text: string) => void;
 	/** Explicit destinations never register or consult the core primary target. */
 	destination?: "primary" | "explicit";
 	disabled?: boolean;
+	/** Per-mount override of the saved dictation language; unset follows Settings. */
+	language?: DictationLanguage;
 }): Dictation {
 	const primary = destination === "primary";
 	const owner = useRef(Symbol("dictation")).current;
 	const { getLanguage } = useDictationLanguage();
+	const languageRef = useRef(languageOverride);
+	languageRef.current = languageOverride;
 	const [phase, setPhaseState] = useState<DictationPhase>("idle");
 	const phaseRef = useRef<DictationPhase>("idle");
 	const setPhase = useCallback((next: DictationPhase) => {
@@ -551,7 +555,7 @@ export function useDictation({ append, destination = "primary", disabled = false
 		const gen = ++genRef.current;
 		let language: DictationLanguage;
 		try {
-			language = await getLanguage();
+			language = languageRef.current ?? await getLanguage();
 		} catch (e) {
 			if (gen !== genRef.current) return;
 			setError(e instanceof Error ? e.message : "Dictation language unavailable");

@@ -2,7 +2,7 @@
 
 import { Component, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { PluginBadgeProps, PluginButtonProps, PluginDialogProps, PluginMenuProps, PluginSurfaceProps, PluginSurfaceTarget, PluginUi, PluginWidgetHandle, PluginWidgetOptions } from "@/src/core";
+import { isDictationLanguage, type PluginBadgeProps, type PluginButtonProps, type PluginDialogProps, type PluginDictationProps, type PluginMenuProps, type PluginStandardComposerProps, type PluginSurfaceProps, type PluginSurfaceTarget, type PluginUi, type PluginWidgetHandle, type PluginWidgetOptions } from "@/src/core";
 import type { Dictation } from "@/components/dictation";
 import { PluginComposer, PluginDictation, PluginStandardComposer } from "@/components/plugin-composer";
 import { PluginModelPicker, PluginThinkingPicker } from "@/components/plugin-model-picker";
@@ -70,6 +70,15 @@ function validateButton({ icon, iconOnly, label, colors }: PluginButtonProps) {
 	validateButtonColors(colors);
 }
 
+/** A bad per-mount language must fail the mount; silently dictating in the
+ * global language would transcribe the wrong language without notice. */
+function validateDictationLanguage(language: unknown) {
+	if (language !== undefined && !isDictationLanguage(language)) {
+		throw new TypeError(`Dictation language must be a supported Deepgram Nova-3 code such as "en" or "zh-CN", received ${JSON.stringify(language)}`);
+	}
+}
+function validateDictation({ language }: PluginDictationProps) { validateDictationLanguage(language); }
+function validateStandardComposer({ dictation }: PluginStandardComposerProps) { validateDictationLanguage(dictation.language); }
 function validateBadge({ text, color }: PluginBadgeProps) {
 	if (typeof text !== "string") throw new TypeError("Badge text must be a string.");
 	if (color !== undefined && (typeof color !== "string" || !color.trim() ||
@@ -186,10 +195,10 @@ export function createPluginUiStore() {
 				mountThinkingPicker: (target, props, options) => mount(target, props, options, (props, runtime) => <PluginThinkingPicker {...props} onError={runtime.report} />),
 				mountKnowledgePicker: (target, props, options) => mount(target, props, options, (props, runtime) => <PluginKnowledgePicker {...props} signal={runtime.signal} onError={runtime.report} />),
 				mountComposer: (target, props, options) => mount(target, props, options, (props, runtime) => <PluginComposer {...props} onError={runtime.report} />),
-				mountStandardComposer: (target, props, options) => mount(target, props, options, (props, runtime) => <PluginStandardComposer {...props} signal={runtime.signal} onError={runtime.report} />),
+				mountStandardComposer: (target, props, options) => mount(target, props, options, (props, runtime) => <PluginStandardComposer {...props} signal={runtime.signal} onError={runtime.report} />, undefined, false, validateStandardComposer),
 				mountDictation: (target, props, options) => {
 					const actions: { current: Dictation | null } = { current: null };
-					const handle = mount(target, props, options, (props, runtime) => <PluginDictation {...props} actionRef={actions} signal={runtime.signal} onError={runtime.report} />);
+					const handle = mount(target, props, options, (props, runtime) => <PluginDictation {...props} actionRef={actions} signal={runtime.signal} onError={runtime.report} />, undefined, false, validateDictation);
 					return { ...handle,
 						toggle: () => { if (!lifetime.aborted && !options.signal.aborted) actions.current?.toggle(); },
 						cancel: () => actions.current?.cancel(),

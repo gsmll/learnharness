@@ -371,7 +371,7 @@ plugin owns values and persistence; feed accepted values back through `update`.
 | `mountThinkingPicker` | `model`, `value: ThinkingLevel \| undefined`, `onChange`, optional `disabled` |
 | `mountKnowledgePicker` | `value: readonly string[]`, `onChange`, optional `disabled` |
 | `mountComposer` | `value`, `onChange`, `onSend`; optional `busy`, `onStop`, `canSend`, `placeholder`, `autoFocus` |
-| `mountDictation` | `onTranscript`, optional `disabled`; extra handle methods `toggle`, `finish`, `cancel` |
+| `mountDictation` | `onTranscript`, optional `disabled`, optional `language`; extra handle methods `toggle`, `finish`, `cancel` |
 | `mountStandardComposer` | `{composer,model,thinking,dictation}` using independent control props |
 | `mountButton` | `label`, `onClick`; optional `icon`, `iconOnly`, `disabled`, `variant`, `colors`, `size`, `title` |
 | `mountBadge` | `text`, optional `color` |
@@ -403,7 +403,12 @@ must coordinate it themselves.
 
 Dictation has one recording owner per window. A competing start reports
 `Dictation is active elsewhere`. Speech goes only to the supplied `onTranscript`, not a
-hidden native composer. Focused controls own matching shortcuts; one Escape must not
+hidden native composer. Optional `language` (a supported `DictationLanguage` code such as
+`"zh-CN"`; also on the standard composer's `dictation` props) overrides the learner's
+Settings language for that mount only and never changes the saved setting; omit it to follow
+Settings. An unsupported value throws from `mountDictation`/`mountStandardComposer`/`update`.
+Older hosts ignore the prop silently, so require a `minAppVersion` that includes it when
+the language matters. Focused controls own matching shortcuts; one Escape must not
 also cancel another layer's recording. `finish()` awaits delivery; `cancel()` cancels.
 
 **Buttons.** `icon` is trusted SVG markup, not a sanitizer/DOM/custom-renderer slot.

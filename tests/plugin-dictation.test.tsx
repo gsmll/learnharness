@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { parseHTML } from "linkedom";
 import { appendToPrimaryInput, DICTATION_ACTIVE_ELSEWHERE, finishDictation, useDictation, useDictationTarget, type Dictation } from "../components/dictation.tsx";
+import type { DictationLanguage } from "../src/core/index.ts";
 import { usePluginDictation } from "../components/plugin-dictation.tsx";
 import { claimPluginInputFocus, dispatchFocusedPluginShortcut } from "../components/plugin-input-focus.ts";
 import { notifySettingsSaved } from "../components/settings-signal.ts";
@@ -47,7 +48,7 @@ async function fixture() {
 	dom.window.HTMLElement.prototype.focus = function () { active = this; };
 	const state = {
 		core: [] as string[], question: [] as string[], plugin: [] as string[], other: [] as string[],
-		questionClaimed: false, showPlugin: true, showCore: true, disabled: false, captures: 0, stops: 0,
+		questionClaimed: false, language: undefined as DictationLanguage | undefined, showPlugin: true, showCore: true, disabled: false, captures: 0, stops: 0,
 		append: undefined as ((text: string) => void | Promise<void>) | undefined,
 		mic: undefined as Promise<{ getTracks: () => { stop: () => void }[] }> | undefined,
 	};
@@ -83,7 +84,7 @@ async function fixture() {
 		plugin = usePluginDictation({ append: (text) => {
 			if (state.append) return state.append(text);
 			state.plugin.push(text);
-		}, disabled: state.disabled });
+		}, disabled: state.disabled, language: state.language });
 		return <div id="plugin"><textarea id="plugin-input" /><button id="plugin-button">Dictate</button></div>;
 	}
 	function Core() {
@@ -362,4 +363,21 @@ test("stop without a finish waiter safely consumes async transcript rejection", 
 	await act(async () => { socket.open(); socket.final("text"); f.plugin.stop(); socket.end(); });
 	assert.equal(f.plugin.error, "delivery failed");
 	assert.equal(isDictationActive(), false);
+});
+
+test("a plugin dictation language overrides the saved language for that mount only", async () => {
+	const f = await fixture();
+	f.state.language = "zh-CN";
+	await f.render();
+	await act(async () => { f.plugin.toggle(); });
+	assert.match(Socket.all[0]!.url, /[?&]language=zh-CN(&|$)/);
+	await act(async () => { await f.plugin.finish().catch(() => {}); Socket.all[0]!.end(); });
+	await act(async () => { f.core.toggle(); });
+	assert.match(Socket.all[1]!.url, /[?&]language=en(&|$)/, "core dictation keeps the saved language");
+	await act(async () => { f.core.cancel(); });
+	f.state.language = undefined;
+	await f.render();
+	await act(async () => { f.plugin.toggle(); });
+	assert.match(Socket.all[2]!.url, /[?&]language=en(&|$)/, "unset follows the saved language");
+	await act(async () => { f.plugin.cancel(); });
 });

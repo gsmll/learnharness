@@ -3,15 +3,17 @@
 import { useEffect, useRef } from "react";
 import { DictationBar, useDictation, type Dictation } from "@/components/dictation";
 import { claimPluginInputFocus } from "@/components/plugin-input-focus";
+import type { DictationLanguage } from "@/src/core";
 export { claimPluginInputFocus, dispatchFocusedPluginShortcut } from "@/components/plugin-input-focus";
 
 /** The callback is the explicit plugin destination. It is never registered
  * as the core composer/question target or core submit finisher. */
-export function usePluginDictation({ append, disabled = false }: {
+export function usePluginDictation({ append, disabled = false, language }: {
 	append: (text: string) => void | Promise<void>;
 	disabled?: boolean;
+	language?: DictationLanguage;
 }): Dictation {
-	return useDictation({ append, destination: "explicit", disabled });
+	return useDictation({ append, destination: "explicit", disabled, language });
 }
 
 /** Standalone and preset composition share the exact engine and meter.
