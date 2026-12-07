@@ -50,7 +50,7 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 		},
 		model: { value: model, onChange: v => { model = v; thinking = undefined; remembered.model = v; try { localStorage.setItem("mandarin.model", JSON.stringify(v)); } catch { /* ignore */ } syncComposer(); } },
 		thinking: { model, value: thinking, onChange: v => { thinking = v; syncComposer(); } },
-		dictation: { onTranscript: t => { draft += (draft ? " " : "") + t; syncComposer(); } },
+		dictation: { language: "zh-CN", onTranscript: t => { draft += (draft ? " " : "") + t; syncComposer(); } },
 	});
 	const syncComposer = () => { if (!signal.aborted) composer?.update(composerProps()); renderActions(); };
 

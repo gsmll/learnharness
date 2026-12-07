@@ -81,6 +81,50 @@ export class MandarinService {
 		}
 		return word => this.vocabCache!.words.has(word) || !!this.store.state.items[`word:${word}`];
 	}
+	/** Segmentation dictionary in use: the full CC-CEDICT when downloaded, otherwise the starter/catalog words. */
+	segmenterKind(): "cedict" | "starter" { return this.datasets.meta("cedict") ? "cedict" : "starter"; }
+
+	private cedictIndex: { source: CedictEntry[]; map: Map<string, CedictEntry> } | null = null;
+	private cedictEntry(word: string): CedictEntry | undefined {
+		const source = this.datasets.cedict();
+		if (!source) return undefined;
+		if (this.cedictIndex?.source !== source) {
+			const map = new Map<string, CedictEntry>();
+			for (const e of source) {
+				const prior = map.get(e.simplified);
+				// Prefer a common reading over a surname or variant entry.
+				if (!prior || (/^(surname|variant of|old variant)/.test(prior.definitions[0] ?? "") && !/^(surname|variant of|old variant)/.test(e.definitions[0] ?? ""))) map.set(e.simplified, e);
+			}
+			this.cedictIndex = { source, map };
+		}
+		return this.cedictIndex.map.get(word);
+	}
+	/** Reading and gloss for a word from the learner's items, the catalog or CC-CEDICT; multi-character words fall back to per-character readings. */
+	wordInfo(word: string): { hanzi: string; pinyin: string; gloss: string; item?: ItemSummary } | null {
+		const item = this.getItem(`word:${word}`) ?? this.getItem(`char:${word}`);
+		const entry = this.cedictEntry(word);
+		if (item?.pinyin || entry) {
+			return { hanzi: word, pinyin: item?.pinyin ?? entry!.pinyin, gloss: item?.gloss ?? entry!.definitions.slice(0, 3).join("; "), ...(item ? { item: this.summary(item) } : {}) };
+		}
+		const chars = [...word];
+		if (chars.length > 1) {
+			const parts = chars.map(c => this.wordInfo(c));
+			if (parts.every(p => p?.pinyin)) return { hanzi: word, pinyin: parts.map(p => p!.pinyin).join(""), gloss: parts.map(p => `${p!.hanzi} ${p!.gloss.split(";")[0]}`).join(" + ") };
+		}
+		return item ? { hanzi: word, pinyin: item.pinyin ?? "", gloss: item.gloss, item: this.summary(item) } : null;
+	}
+
+	/** Words usable in graded text, with mastery and reading exposure. A learner with fewer than `minimum` reviewed words gets the first starter words (flagged). */
+	readerKnown(minimum = 40): { words: { hanzi: string; mastery: Mastery; exposures: number }[]; supplemented: boolean } {
+		const words = new Map<string, Mastery>(this.knownWords().map(w => [w.hanzi, w.mastery]));
+		let supplemented = false;
+		for (const item of this.catalog().items) {
+			if (words.size >= minimum) break;
+			if (item.kind === "word" && item.hanzi && !words.has(item.hanzi)) { words.set(item.hanzi, "new"); supplemented = true; }
+		}
+		return { words: [...words].map(([hanzi, mastery]) => ({ hanzi, mastery, exposures: this.store.state.exposure[hanzi]?.count ?? 0 })), supplemented };
+	}
+
 	introduce(itemId: string, opts: { countsToLimit?: boolean } = {}) {
 		const item = this.requireItem(itemId);
 		const cards = this.store.introduce(item, opts.countsToLimit ?? true);

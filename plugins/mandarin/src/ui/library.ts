@@ -70,6 +70,9 @@ export function mountLibrary(container: HTMLElement, deps: Deps): () => void {
 			h("p", { text: d.item.gloss }),
 			d.item.pattern && d.item.hanzi ? h("p", { class: "mdr-muted", text: d.item.pattern }) : null,
 			d.item.note ? h("p", { class: "mdr-note", text: d.item.note }) : null,
+			d.item.kind === "grammar" && typeof deps.ctx.app.startTeaching === "function" ? h("button", { type: "button", class: "mdr-btn", text: "Teach me this pattern", title: "Opens a new teaching session with this pattern as the goal", onClick: () => void guarded(message, async () => {
+				await deps.ctx.app.startTeaching({ goal: `Teach me the Mandarin grammar pattern "${d.item.pattern ?? d.item.gloss}" (${d.item.gloss}). I am a beginner using simplified characters. Start by having me predict how it works from a few examples, then probe where it breaks.` });
+			}) }) : null,
 			(d.item.examples ?? []).map(e => h("p", { class: "mdr-example" }, h("span", { lang: "zh-CN", text: e.h }), " ", h("span", { class: "mdr-pinyin", text: e.p }), " — ", e.g)),
 			h("p", { class: "mdr-muted", text: `Source: ${d.item.source}${d.item.source === "seed" ? " (AI-authored, unverified; verify with a teacher)" : ""}` }),
 			d.cards.length ? h("table", { class: "mdr-table" },

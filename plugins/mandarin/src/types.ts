@@ -7,7 +7,7 @@ export type Channel = "recognize" | "read" | "hear" | "say" | "write";
 export const CHANNELS: readonly Channel[] = ["recognize", "read", "hear", "say", "write"];
 export type ItemKind = "syllable" | "component" | "character" | "word" | "grammar" | "sentence";
 export const ITEM_KINDS: readonly ItemKind[] = ["syllable", "component", "character", "word", "grammar", "sentence"];
-export type ItemSource = "seed" | "hsk" | "teacher" | "conversation" | "user";
+export type ItemSource = "seed" | "hsk" | "teacher" | "conversation" | "reader" | "user";
 
 export interface Example { h: string; p: string; g: string }
 
@@ -146,6 +146,57 @@ export interface DebriefNote { phrase: string; note: string; register: "textbook
 export interface MinedSentence { hanzi: string; pinyin: string; english: string; reason: string }
 export interface Debrief { summary: string; errors: DebriefError[]; register: DebriefNote[]; mined: MinedSentence[] }
 
+// ---- graded reader --------------------------------------------------------------------------
+
+export type StoryLength = "short" | "medium" | "long";
+export interface StoryQuestion { q: string; answer: string }
+export interface StoryNewWord { h: string; p: string; g: string }
+/** What the worker returned (validated by the host schema and `validateStory`). */
+export interface StoryContent { title: string; hanzi: string; pinyin: string; english: string; summary: string; newWords: StoryNewWord[]; names: string[]; questions: StoryQuestion[] }
+/** Deterministic measurement of a story against the learner's known words. Percentages are 0..100, one decimal. */
+export interface Coverage {
+	/** Han tokens in the story. */
+	total: number;
+	known: number;
+	/** Tokens of words the story declared as new (taught, but not yet known). */
+	declared: number;
+	/** Proper names declared by the story (excluded from the percentages' denominator). */
+	names: number;
+	/** Tokens that are neither known, declared new, nor declared names. */
+	unexplained: number;
+	/** known / total. */
+	knownPct: number;
+	/** (known + declared) / total: how much of the text the learner is told or knows. This is what the 98% target applies to. */
+	understoodPct: number;
+	target: number;
+	met: boolean;
+	unexplainedWords: string[];
+	/** Segmentation dictionary: full CC-CEDICT, or the starter/catalog words only. */
+	segmenter: "cedict" | "starter";
+	declaredCount: number;
+	declaredCap: number;
+	/** The learner had too few reviewed words, so the first starter words were assumed known. */
+	assumedStarter: boolean;
+}
+export interface QuestionCheck { taskId: string; status: "running" | "succeeded" | "failed"; error?: string; answers: string[]; verdicts?: { correct: boolean; feedback: string }[] }
+export interface Story {
+	id: string;
+	createdAt: string;
+	topic: string;
+	length: StoryLength;
+	model: { provider: string; id: string; thinkingLevel?: string };
+	task: { id: string; requestId: string };
+	status: "running" | "ready" | "failed";
+	error?: string;
+	content?: StoryContent;
+	coverage?: Coverage;
+	/** Finished readings (each counted once toward exposure). */
+	readCount: number;
+	lastReadAt?: string;
+	gist?: string;
+	check?: QuestionCheck;
+}
+
 // ---- datasets -------------------------------------------------------------------------------
 
 export type DatasetId = "mmh-dictionary" | "cedict" | "hsk3" | "hanzi-strokes";
@@ -172,6 +223,10 @@ export interface PersistedState {
 	daily: { date: string; introduced: number };
 	datasets: Partial<Record<DatasetId, { installedAt: string; bytes: number; count?: number }>>;
 	conversations: ConversationMeta[];
+	/** Graded-reader stories (newest last). */
+	stories: Story[];
+	/** Reading exposure per word (hanzi): counted once per finished reading of a story. Not an FSRS signal. */
+	exposure: Record<string, { count: number; last: string }>;
 	/** Known-agent definitions, re-registered at activation. */
 	definitions: { id: string; scenario: Scenario; model: ConversationMeta["model"]; instructions: string }[];
 	updatedAt: string;

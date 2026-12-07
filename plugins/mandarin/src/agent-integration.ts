@@ -2,11 +2,13 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type { PluginAgentKind, PluginBackendContext } from "learnharness-plugin-api";
 import type { TSchema } from "typebox";
+import type { Reader } from "./reader.ts";
 import type { MandarinService, NewItemInput } from "./service.ts";
 
 export const TOOL_LOOKUP = "mandarin_lookup";
 export const TOOL_KNOWN = "mandarin_known_words";
 export const TOOL_ADD = "mandarin_add_items";
+export const TOOL_GRADED = "mandarin_graded_text";
 const AGENTS: PluginAgentKind[] = ["prober", "teacher", "practice"];
 
 export const MANDARIN_INSTRUCTIONS = `MANDARIN SECTION (Mandarin plugin). Apply this section only when the session's subject is Mandarin / Chinese (speaking, listening, reading, writing or grammar). For any other subject, ignore this entire section and do not mention it.
@@ -19,7 +21,9 @@ Output-mode predictions. Give a situational constraint in English (for example: 
 
 Counterexample probing. After the learner states or accepts a rule, test it with at least one case where the rule breaks and ask whether the sentence is grammatical before you say. Useful probes: 是 before an adjective (我是高兴), 不 vs 没(有) with 有 and with completed events, 两 vs 二 before measure words, 了 with habitual actions, dropped 的 for close relations, adverb position (也 / 都 before the verb, not after). Say what the exception teaches.
 
-Tools. ${TOOL_LOOKUP}: dictionary lookup (hanzi, pinyin or English) with the learner's mastery of the word. ${TOOL_KNOWN}: the words and characters the learner has been reviewing, with mastery. ${TOOL_ADD}: after you have actually taught a word, character, sentence or grammar pattern, add it to the learner's spaced-repetition deck (at most a handful per call, only things you taught in this session). Seed content in the plugin is AI-written and unverified: if you know it is wrong, teach the correct form and add the corrected item. Thinking fields stay optional; never require the learner to type long explanations, and prefer dictation prompts.`;
+Tools. ${TOOL_LOOKUP}: dictionary lookup (hanzi, pinyin or English) with the learner's mastery of the word. ${TOOL_KNOWN}: the words and characters the learner has been reviewing, with mastery. ${TOOL_ADD}: after you have actually taught a word, character, sentence or grammar pattern, add it to the learner's spaced-repetition deck (at most a handful per call, only things you taught in this session). ${TOOL_GRADED}: a short reading passage built only from words the learner already knows (no model call, instant), for reading drills inside this session: have the learner read it aloud or give the gist before you translate anything, then probe a word or two. Seed content in the plugin is AI-written and unverified: if you know it is wrong, teach the correct form and add the corrected item. Thinking fields stay optional; never require the learner to type long explanations, and prefer dictation prompts.
+
+Graded reader. The Mandarin view has a Read tab where the learner generates a longer story on a topic they choose (about 98% known words plus one to three new words per hundred characters, measured, with tap-to-look-up, read-aloud, a guess-the-gist box and three comprehension questions). When reading practice fits, suggest it, and refer to the learner's saved stories rather than writing long passages yourself; use ${TOOL_GRADED} only for short in-session drills. Reading a story only counts as exposure, not as a graded review, so keep reviewing the words in the normal queue.`;
 
 const schema = (value: object): TSchema => value as unknown as TSchema;
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: {} });
@@ -32,7 +36,19 @@ export function formatKnown(service: MandarinService, limit: number): string {
 	return `${words.length} known items (showing ${lines.length}):\n${lines.join("\n")}`;
 }
 
-export function createTools(service: MandarinService, signal: AbortSignal): AgentTool<any>[] {
+/** Text of the `mandarin_graded_text` result. Deterministic for a given learner state and seed. */
+export function formatGradedText(reader: Reader, sentences: number, seed: number): string {
+	const p = reader.passage(sentences, seed);
+	if (!p.sentences.length) return "No passage can be built yet: the learner knows too few words. Teach a few starter words first.";
+	const lines = p.sentences.map((s, i) => `${i + 1}. ${s.hanzi}\n   ${s.pinyin}`);
+	return [
+		`Graded passage (${p.sentences.length} sentence${p.sentences.length === 1 ? "" : "s"}; every word is in the learner's known set of ${p.knownCount}${p.assumedStarter ? ", which includes starter words assumed known because few have been reviewed" : ""}):`,
+		...lines, "Word glosses:", ...p.glosses.map(g => `${g.hanzi} ${g.pinyin} = ${g.gloss}`),
+		"Drill suggestion: show only the hanzi, ask for the gist (or a read-aloud) before revealing pinyin or glosses; then ask which word was hardest.",
+	].join("\n");
+}
+
+export function createTools(service: MandarinService, signal: AbortSignal, reader?: Reader): AgentTool<any>[] {
 	const guard = () => { if (signal.aborted) throw new Error("Mandarin plugin was disabled"); };
 	return [
 		{
@@ -74,11 +90,17 @@ export function createTools(service: MandarinService, signal: AbortSignal): Agen
 				return text(`Added ${added.length} item(s) to the learner's deck: ${added.map(a => a.hanzi ?? a.gloss).join(", ") || "none"}.${skipped.length ? ` Skipped: ${skipped.join("; ")}.` : ""}`);
 			},
 		},
+		...(reader ? [{
+			name: TOOL_GRADED, label: "Graded reading passage", replay: "safe" as const,
+			description: "Return a short reading passage (a few sentences) made only of words the learner already knows, with pinyin and word glosses. No model is called: it uses recent saved stories, starter sentences and fixed sentence frames. Use it for in-session reading drills.",
+			parameters: schema({ type: "object", additionalProperties: false, properties: { sentences: { type: "integer", minimum: 1, maximum: 8, description: "How many sentences (default 4)" }, seed: { type: "integer", description: "Change to get a different passage" } } }),
+			async execute(_id: string, params: { sentences?: number; seed?: number }) { guard(); return text(formatGradedText(reader, params.sentences ?? 4, params.seed ?? Math.floor(Date.now() / 86400000))); },
+		}] : []),
 	];
 }
 
-export function registerAgentIntegration(ctx: PluginBackendContext, service: MandarinService): () => void {
+export function registerAgentIntegration(ctx: PluginBackendContext, service: MandarinService, reader?: Reader): () => void {
 	const offInstructions = ctx.registerInstructions({ agents: AGENTS, text: MANDARIN_INSTRUCTIONS });
-	const offTools = ctx.registerTools({ agents: AGENTS, create: () => createTools(service, ctx.signal) });
+	const offTools = ctx.registerTools({ agents: AGENTS, create: () => createTools(service, ctx.signal, reader) });
 	return () => { offInstructions(); offTools(); };
 }

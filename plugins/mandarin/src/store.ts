@@ -12,7 +12,7 @@ export class StoreError extends Error {}
 export function emptyState(now: Date): PersistedState {
 	return {
 		schema: SCHEMA_VERSION, settings: { ...DEFAULT_SETTINGS }, items: {}, cards: {}, daily: { date: localDate(now), introduced: 0 },
-		datasets: {}, conversations: [], definitions: [], updatedAt: now.toISOString(),
+		datasets: {}, conversations: [], stories: [], exposure: {}, definitions: [], updatedAt: now.toISOString(),
 	};
 }
 

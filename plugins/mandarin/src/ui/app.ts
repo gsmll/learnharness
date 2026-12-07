@@ -5,6 +5,7 @@ import { AudioPlayer, type AppState, type Deps } from "./context.ts";
 import { mountConverse } from "./converse.ts";
 import { clear, errorText, h } from "./dom.ts";
 import { mountLibrary } from "./library.ts";
+import { mountReader } from "./reader.ts";
 import { mountSounds } from "./sounds.ts";
 import { mountToday } from "./today.ts";
 
@@ -16,6 +17,7 @@ export const TABS: Tab[] = [
 	{ id: "sounds", label: "Sounds", mount: mountSounds },
 	{ id: "characters", label: "Characters", mount: mountCharacters },
 	{ id: "converse", label: "Converse", mount: mountConverse },
+	{ id: "read", label: "Read", mount: mountReader },
 	{ id: "library", label: "Library", mount: mountLibrary },
 ];
 
