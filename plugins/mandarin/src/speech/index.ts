@@ -22,6 +22,7 @@ import { Tts } from "../tts.ts";
 import { encodeWav, normalizePeak, resampleLinear, decodeWav } from "./wav.ts";
 import { DEFAULT_MODEL, WhisperCli, WhisperServer, type FetchLike, type TranscribeOptions, type WhisperExec, type WhisperModelSpec } from "./whisper.ts";
 import { PhoneModel, PHONE_MODEL } from "./phone.ts";
+import { loadToneModel, type ToneModelAsset } from "./tone-model.ts";
 
 export interface RegisterSpeechOptions {
 	dataDirectory: string;
@@ -46,13 +47,17 @@ export interface RegisterSpeechOptions {
 	server?: boolean;
 	/** Set false to skip the local phoneme CTC model even when it is installed (tests, diagnosis). */
 	phone?: boolean;
+	/** Override the shipped learned tone model (tests); null disables it and keeps the old rules. */
+	toneModel?: ToneModelAsset | null;
+	/** Explicit asset path; default searches `assets/tone-model.json` and beside the source module. */
+	toneModelPath?: string;
 }
 
 export interface SpeechCheckReply {
 	attemptId: string;
 	target: SpeechTarget;
 	result: ScoreResult;
-	meta: { model: string; latencyMs: number; audioSeconds: number; calibrated: boolean; voiced: boolean; acoustic?: boolean; reference?: boolean; gop?: boolean; phone?: boolean };
+	meta: { model: string; latencyMs: number; audioSeconds: number; calibrated: boolean; voiced: boolean; acoustic?: boolean; reference?: boolean; gop?: boolean; phone?: boolean; toneModel?: boolean };
 }
 
 const MAX_BASE64 = 2_400_000; // ≈ 1.8 MB, far above 15 s of 16 kHz mono PCM
@@ -118,6 +123,7 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		assetsDirectory: path.join(ctx.directory ?? options.dataDirectory, "assets", "ort"),
 		fetchImpl: options.fetchImpl,
 	});
+	const toneModel = options.toneModel !== undefined ? options.toneModel : loadToneModel(options.toneModelPath);
 	const attempts = new AttemptStore(options.dataDirectory);
 	let server: WhisperServer | null = null;
 	let serverModel: string | null = null;
@@ -233,7 +239,7 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		const result = scoreAttempt({
 			target,
 			recognition: { text: lexicon.normalize(recognition.text), tokens: recognition.tokens },
-			pitch: contour && range ? { levels: contour.levels, voiced: contour.voiced, startSeconds: contour.startSeconds, endSeconds: contour.endSeconds, calibrated: !!calibrated } : null,
+			pitch: contour && range ? { levels: contour.levels, voiced: contour.voiced, energy: contour.energy, startSeconds: contour.startSeconds, endSeconds: contour.endSeconds, calibrated: !!calibrated } : null,
 			syllabify: hanzi => lexicon.syllabify(hanzi),
 			acoustic,
 			references: references?.map(item => item.contours) ?? null,
@@ -241,6 +247,7 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 			gop,
 			phone: phoneEvidence,
 			extraHeard,
+			toneModel,
 		});
 		const saved = attempts.save({
 			target, result, model,
@@ -249,7 +256,7 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		});
 		return {
 			attemptId: saved.id, target, result,
-			meta: { model, latencyMs: recognition.latencyMs + (phoneEvidence?.latencyMs ?? 0), audioSeconds: Math.round(decoded.durationSeconds * 10) / 10, calibrated: !!calibrated, voiced: !!contour, acoustic: !!acoustic, reference: !!references, gop: !!gop, phone: !!phoneEvidence },
+			meta: { model, latencyMs: recognition.latencyMs + (phoneEvidence?.latencyMs ?? 0), audioSeconds: Math.round(decoded.durationSeconds * 10) / 10, calibrated: !!calibrated, voiced: !!contour, acoustic: !!acoustic, reference: !!references, gop: !!gop, phone: !!phoneEvidence, toneModel: !!toneModel },
 		};
 	};
 

@@ -37,6 +37,11 @@ for (const [from, to] of [
   fs.mkdirSync(path.dirname(path.join(output, to)), { recursive: true });
   fs.copyFileSync(path.join(root, from), path.join(output, to));
 }
+// The trained tone classifier is a small JSON asset read by the backend (no native dependency).
+if (fs.existsSync(path.join(root, "src", "speech", "tone-model.json"))) {
+  fs.mkdirSync(path.join(output, "assets"), { recursive: true });
+  fs.copyFileSync(path.join(root, "src", "speech", "tone-model.json"), path.join(output, "assets", "tone-model.json"));
+}
 // The host loads exactly one manifest stylesheet and does not serve relative @imports, so the
 // widget CSS (owned separately in src/ui/speak.css) is concatenated into dist/styles.css here.
 fs.writeFileSync(path.join(output, "styles.css"), `${fs.readFileSync(path.join(root, "src/styles.css"), "utf8")}\n${fs.readFileSync(path.join(root, "src/ui/speak.css"), "utf8")}`);

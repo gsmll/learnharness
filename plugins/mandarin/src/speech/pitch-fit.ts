@@ -6,6 +6,8 @@ export interface PhrasePitch {
 	levels: number[];
 	/** True where the source frame was voiced (not a gap-filled sample). Same length as levels. */
 	voiced: boolean[];
+	/** Loudness (RMS) at the same samples as `levels`, for the learned tone model. */
+	energy: number[];
 	startSeconds: number;
 	endSeconds: number;
 	voicedRatio: number;
@@ -39,8 +41,9 @@ export function phrasePitch(frames: PitchFrame[], range: PitchRange, points = 24
 	const trimFrom = 2, trimTo = Math.max(3, levels.length - 2);
 	const trimmed = levels.slice(trimFrom, trimTo);
 	const voicedMask = span.slice(trimFrom, trimTo).map(frame => frame.voiced && frame.hz > 0);
+	const energy = span.slice(trimFrom, trimTo).map(frame => frame.rms);
 	return {
-		levels: resample(trimmed, points), voiced: resampleMask(voicedMask, points),
+		levels: resample(trimmed, points), voiced: resampleMask(voicedMask, points), energy: resample(energy, points),
 		startSeconds, endSeconds, voicedRatio: voicedSpan / Math.max(1, span.length),
 	};
 }

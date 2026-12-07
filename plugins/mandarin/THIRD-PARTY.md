@@ -21,7 +21,6 @@ data license texts are in `assets/licenses/`.
 | Word list, pinyin and English glosses of the starter words | Hand-authored seed content (AI-written, **unverified**); pinyin cross-checked against CC-CEDICT at generation time (`gen-starter` fails on mismatch). Glosses are the author's own wording. | AGPL-3.0-only | `scripts/starter-content.mjs` |
 
 ## Data downloaded on explicit user action (not shipped)
-
 | Data | URL (pinned) | License | Integrity |
 | --- | --- | --- | --- |
 | Make Me a Hanzi dictionary | `raw.githubusercontent.com/skishore/makemeahanzi/bddc96d4…/dictionary.txt` | LGPL-3.0-or-later | SHA-256 pinned |
@@ -35,3 +34,13 @@ vocabulary ordering; they are not redistributed with the plugin. CC BY-SA 4.0 is
 GPLv3/AGPLv3 for adaptations; the plugin's own code is not a derivative of the dictionary data.
 
 The macOS voices (Tingting, Eddy, Flo, Reed, Shelley, Sandy) are Apple system voices invoked through `say`; no audio ships with the plugin.
+
+## Tone-model training data (not shipped)
+
+| Data | Source | License | Use |
+| --- | --- | --- | --- |
+| AISHELL-3 Mandarin read speech (subset) | [OpenSLR 93](https://www.openslr.org/93/), mirrored at `huggingface.co/datasets/AISHELL/AISHELL-3` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), © the AISHELL-3 authors | Trains `src/speech/tone-model.json`. The extraction script downloads the corpus metadata and WAVs to `/tmp`, computes per-syllable features, and discards the audio. No AISHELL-3 recording or transcript is redistributed. |
+
+The committed tone-model asset contains only network weights, feature standardisation values and
+calibrated thresholds derived from those features. It carries no corpus audio or transcript text. The
+training manifest (`/tmp`) records speaker IDs and feature rows, not the source recordings.

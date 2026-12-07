@@ -17,6 +17,11 @@ import type { AcousticSegmentation } from "./segment.ts";
 import type { PhoneEvidence } from "./phone.ts";
 import { phoneMarginScore } from "./phone.ts";
 import { scoreTone, type ToneFeatures } from "./tone.ts";
+import {
+	detrendContours, resampleMask, sliceEnergy, sliceLevels, toneModelFeatures, zScoreContours,
+	type PitchSlice,
+} from "./tone-features.ts";
+import { judgeToneModel, type ToneModelAsset, type ToneModelVerdict } from "./tone-model.ts";
 
 // ---- inputs ---------------------------------------------------------------------------
 
@@ -30,6 +35,8 @@ export interface PitchInfo {
 	levels: number[];
 	/** True where the matching `levels` sample came from a voiced frame, not gap interpolation. */
 	voiced?: boolean[];
+	/** Loudness samples aligned with `levels`, for the learned tone model. Optional in unit tests. */
+	energy?: number[];
 	/** Seconds in the recording where `levels[0]` and the last sample sit. */
 	startSeconds: number;
 	endSeconds: number;
@@ -59,6 +66,8 @@ export interface ScoreInput {
 	acousticScores?: number[] | null;
 	/** Set false for diagnosis: compare raw z contours without removing phrase declination. */
 	detrend?: boolean;
+	/** Learned tone classifier. When absent or unusable, the hand-written tone rules decide. */
+	toneModel?: ToneModelAsset | null;
 }
 
 export interface SoundCheck { target: string; heard: string | null; ok: boolean; hint?: string }
@@ -90,6 +99,8 @@ export interface ToneCheck {
 	primary?: { pass: boolean; uncertain: boolean; confidence: number; reasons: string[]; strengths: number[] };
 	/** Shape features after per-utterance z-scoring (diagnostics and tests). */
 	features: ToneFeatures | null;
+	/** Learned classifier probabilities for this syllable (diagnostics; absent when it abstained). */
+	model?: { probabilities: Record<Tone, number>; target: number; bestOther: Tone | null; bestOtherProbability: number } | null;
 	feedback: string[];
 }
 
@@ -430,65 +441,85 @@ export function syllableWindows(count: number, steps: AlignmentStep[], heard: Ti
 	return windows;
 }
 
-interface PitchSlice { levels: number[]; voiced: boolean[] }
-
-function sliceLevels(pitch: PitchInfo, window: { start: number; end: number }): PitchSlice | null {
-	const total = pitch.endSeconds - pitch.startSeconds;
-	const length = pitch.levels.length;
-	if (total <= 0 || length < 4) return null;
-	const from = Math.max(0, Math.min(length - 1, Math.round(((window.start - pitch.startSeconds) / total) * (length - 1))));
-	const to = Math.max(from + 2, Math.min(length, Math.round(((window.end - pitch.startSeconds) / total) * (length - 1)) + 1));
-	if (to - from < 4) return null;
-	return {
-		levels: pitch.levels.slice(from, to),
-		voiced: pitch.voiced ? pitch.voiced.slice(from, to) : Array(to - from).fill(true),
-	};
-}
-
-/** Remove the utterance's declination before comparing syllable shapes.
- *
- * F0 drifts down across a phrase; without removing it, the same lexical tone looks like a different
- * contour at the start and the end of a long sentence. The trend is fitted to syllable means (not to
- * the samples inside a syllable, which are the tone we want to keep), robustly, and capped so a short
- * high-low alternation is not flattened. Two-syllable utterances are left alone: a line through two
- * points would delete the very height contrast the tones carry.
- */
-function detrend(contours: (number[] | null)[], centres: number[]): (number[] | null)[] {
-	const usable = contours.flatMap((contour, index) => contour ? [{ index, centre: centres[index] ?? index, mean: mean(contour) }] : []);
-	if (usable.length < 3) return contours;
-	const slopes: number[] = [];
-	for (let i = 0; i < usable.length; i++) {
-		for (let j = i + 1; j < usable.length; j++) {
-			const dx = usable[j]!.centre - usable[i]!.centre;
-			if (Math.abs(dx) > 1e-6) slopes.push((usable[j]!.mean - usable[i]!.mean) / dx);
-		}
-	}
-	slopes.sort((a, b) => a - b);
-	const raw = slopes[Math.floor(slopes.length / 2)] ?? 0;
-	// A declination steeper than ~1.5 z per second is not credible for a short phrase.
-	const slope = Math.max(-1.5, Math.min(1.5, raw));
-	if (Math.abs(slope) < 0.08) return contours;
-	const pivot = mean(usable.map(item => item.centre));
-	return contours.map((contour, index) => contour ? contour.map(value => value - slope * ((centres[index] ?? index) - pivot)) : null);
-}
-
 const mean = (values: number[]): number => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
+const TONE_WINDOW_OFFSETS = [0, -0.035, 0.035] as const;
 
-/** Nearest-source resample of a boolean mask. */
-function resampleMask(values: boolean[], points: number): boolean[] {
-	if (!values.length) return Array(points).fill(false);
-	return Array.from({ length: points }, (_, i) => values[Math.round((i * (values.length - 1)) / Math.max(1, points - 1))]!);
+interface PreparedContours {
+	rawSets: (number[] | null)[][];
+	voicedSets: (boolean[] | null)[][];
+	centres: number[];
+	zSets: (number[] | null)[][];
 }
 
-/** Z-score every non-null contour against the mean and spread of the whole utterance. */
-function zScoreContours(contours: (number[] | null)[]): (number[] | null)[] {
-	const all = contours.flatMap(contour => contour ?? []);
-	if (all.length < 2) return contours;
-	const centre = mean(all);
-	// A nearly monotonous utterance has almost no spread; without a floor, tracker noise would be
-	// amplified into a fake contour. One to two semitones is below any usable tone contrast.
-	const spread = Math.max(0.35, Math.sqrt(mean(all.map(value => (value - centre) ** 2))));
-	return contours.map(contour => contour ? contour.map(value => (value - centre) / spread) : null);
+/** Slice each target window at the aligned position and two small offsets, resample, detrend and
+ * z-score. Shared by the live scorer and the feature extractor so training and serving cannot drift. */
+function prepareContours(input: ScoreInput, windows: { start: number; end: number }[]): PreparedContours {
+	const pitch = input.pitch;
+	if (!pitch) return { rawSets: windows.map(() => []), voicedSets: windows.map(() => []), centres: [], zSets: [] };
+	const sliceSets = TONE_WINDOW_OFFSETS.map(offset => windows.map(window => sliceLevels(pitch, {
+		start: Math.max(pitch.startSeconds, window.start + offset),
+		end: Math.min(pitch.endSeconds, window.end + offset),
+	})));
+	const rawSets = sliceSets.map(slices => slices.map(slice => slice ? resample(slice.levels, 24) : null));
+	const voicedSets = sliceSets.map(slices => slices.map(slice => slice ? resampleMask(slice.voiced, 24) : null));
+	const centres = windows.map(window => (window.start + window.end) / 2);
+	const zSets = rawSets.map(raw => zScoreContours(input.detrend === false ? raw : detrendContours(raw, centres)));
+	return { rawSets, voicedSets, centres, zSets };
+}
+
+/** One syllable's model input plus the metadata a trainer or calibration report needs. */
+export interface ToneModelRow {
+	index: number;
+	features: number[];
+	surfaceTone: Tone;
+	citationTone: Tone;
+	duration: number;
+	voicedRatio: number;
+	voicedSeconds: number;
+	/** Detrended, z-scored contour used for the vector (diagnostics only). */
+	contour: number[];
+}
+
+/** Build the learned model's input rows for an attempt, using exactly the live window/slice path.
+ * Used by `scripts/tone-model-data.ts` and the calibration script; `scoreAttempt` builds the same rows
+ * inline for the syllables it reports. */
+export function toneModelRows(input: ScoreInput): ToneModelRow[] {
+	const { pinyin, tones, surface } = targetSyllables(input.target, input.syllabify);
+	const targetParsed = pinyin.map(syllable => parseSyllable(syllable));
+	const heard = withTokenTimes(input.syllabify(normalizeHanzi(input.recognition.text)), input.recognition.tokens);
+	const heardParsed = heard.map(item => (item.pinyin ? parseSyllable(item.pinyin) : null));
+	const steps = alignSyllables(targetParsed, heardParsed);
+	const windows = syllableWindows(pinyin.length, steps, heard, input.pitch ?? null, input.acoustic, input.phone?.alignment?.windows ?? null);
+	const prepared = prepareContours(input, windows);
+	const pitch = input.pitch;
+	const energyCentre = pitch?.energy?.length ? mean(pitch.energy) : 0;
+	const energySpread = pitch?.energy?.length
+		? Math.sqrt(mean(pitch.energy.map(value => (value - energyCentre) ** 2)))
+		: 0;
+	const rows: ToneModelRow[] = [];
+	for (let index = 0; index < pinyin.length; index++) {
+		const contour = prepared.zSets[0]?.[index] ?? null;
+		const voiced = prepared.voicedSets[0]?.[index] ?? null;
+		const window = windows[index];
+		if (!contour || !voiced || !window || !pitch) continue;
+		const duration = Math.max(0, window.end - window.start);
+		const voicedRatio = voiced.length ? voiced.filter(Boolean).length / voiced.length : 0;
+		const features = toneModelFeatures({
+			contour, voiced, duration,
+			energy: sliceEnergy(pitch, window),
+			energyCentre, energySpread,
+			previous: surface[index - 1], next: surface[index + 1],
+			index, length: pinyin.length,
+			previousContour: prepared.zSets[0]?.[index - 1] ?? null,
+			nextContour: prepared.zSets[0]?.[index + 1] ?? null,
+		});
+		if (!features) continue;
+		rows.push({
+			index, features, surfaceTone: surface[index]!, citationTone: tones[index]!,
+			duration, voicedRatio, voicedSeconds: duration * voicedRatio, contour,
+		});
+	}
+	return rows;
 }
 
 /** Score one attempt. Pure: no I/O, no clock, no globals. */
@@ -511,20 +542,15 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 	// A phone boundary is approximate; score the syllable at three small offsets and accept the best
 	// consistent reading. A correct tone survives one offset that catches its vowel; a wrong tone does
 	// not become the target at any offset.
-	const offsets = [0, -0.035, 0.035];
-	const sliceSets = offsets.map(offset => pinyin.map((_, index) => {
-		const window = windows[index];
-		if (!input.pitch || !window) return null;
-		return sliceLevels(input.pitch, { start: Math.max(input.pitch.startSeconds, window.start + offset), end: Math.min(input.pitch.endSeconds, window.end + offset) });
-	}));
-	const rawSets = sliceSets.map(slices => slices.map(slice => slice ? resample(slice.levels, 24) : null));
-	const voicedSets = sliceSets.map(slices => slices.map(slice => slice ? resampleMask(slice.voiced, 24) : null));
-	const centres = windows.map(window => (window.start + window.end) / 2);
-	const zSets = rawSets.map(raw => zScoreContours(input.detrend === false ? raw : detrend(raw, centres)));
-	const rawLearners = rawSets[0]!;
-	const learnerVoiced = voicedSets[0]!;
-	const zLearners = zSets[0]!;
+	const { rawSets, voicedSets, zSets } = prepareContours(input, windows);
+	const rawLearners = rawSets[0] ?? [];
+	const learnerVoiced = voicedSets[0] ?? [];
+	const zLearners = zSets[0] ?? [];
 	const zReferences = referenceSets.map(set => zScoreContours((set ?? []).map(contour => contour ? resample(contour, 24) : null)));
+	const pitchEnergyCentre = input.pitch?.energy?.length ? mean(input.pitch.energy) : 0;
+	const pitchEnergySpread = input.pitch?.energy?.length
+		? Math.sqrt(mean(input.pitch.energy.map(value => (value - pitchEnergyCentre) ** 2)))
+		: 0;
 	for (let i = 0; i < pinyin.length; i++) {
 		const targetParsedSyllable = targetParsed[i] ?? null;
 		const step = steps[i] ?? { target: i, recognized: -1 };
@@ -624,6 +650,18 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 				}
 			}
 			const shadowPass = !!shadow && shadow.score >= 80 && shadow.correlation >= 0.5;
+			const mask = learnerVoiced[i] ?? null;
+			const modelFeatures = input.toneModel && window && input.pitch
+				? toneModelFeatures({
+					contour: zLearner, voiced: mask ?? Array(zLearner.length).fill(true), duration,
+					energy: sliceEnergy(input.pitch, window), energyCentre: pitchEnergyCentre, energySpread: pitchEnergySpread,
+					previous: surface[i - 1], next: surface[i + 1], index: i, length: pinyin.length,
+					previousContour: zLearners[i - 1] ?? null, nextContour: zLearners[i + 1] ?? null,
+				})
+				: null;
+			const modelVerdict = input.toneModel && modelFeatures
+				? judgeToneModel(input.toneModel, modelFeatures, [surface[i]!, tones[i]!], pinyin.length)
+				: null;
 			// Whisper's text is usually repaired to the intended word, so its character identity is
 			// stronger evidence than its tone marks. When it heard a different character whose tone is
 			// neither the surface nor the citation tone, that is still useful evidence: it caught a
@@ -638,7 +676,6 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 			// acceptable unless the recogniser heard a different character with a different tone.
 			const sandhiParticle = (character === "一" || character === "不") && tones[i] !== surface[i];
 			const anyUncertain = !passing && candidates.some(candidate => candidate.uncertain);
-			const uncertain = (passing ? false : (verdict.uncertain || anyUncertain)) && !shadowPass;
 			// A shadow match can rescue an intonation-shaped realisation, but not a clear direction
 			// contradiction (a level second tone, a level neutral tone, a third tone that falls like a
 			// fourth). Those are the cases where the model voice's own contour is not the best judge.
@@ -646,19 +683,35 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 				reason === "stayed level instead of rising"
 				|| reason === "fell like a fourth tone"
 				|| reason === "carried a full tone instead of staying neutral");
-			const pass = verdict.pass || (shadowPass && !hardContradiction) || sandhiParticle;
-			if (asrToneMismatch && !pass) verdict.reasons.push(`the recognizer's tone guess was ${heardTone}, but the pitch decides`);
+			const rulePass = verdict.pass || (shadowPass && !hardContradiction) || sandhiParticle;
+			// The learned classifier is the primary verdict once a window has usable pitch; the old
+			// rules decide weak/contaminated windows and are the fallback when no asset is shipped.
+			const modelDecides = !!modelVerdict && !verdict.weak;
+			const modelGate = input.toneModel?.mode === "gate";
+			const modelFail = modelDecides && modelVerdict.fail;
+			const pass = modelGate ? (rulePass && !modelFail) : modelDecides ? !modelVerdict.fail : rulePass;
+			const uncertain = modelDecides && !modelGate ? false : (passing ? false : (verdict.uncertain || anyUncertain)) && !shadowPass;
+			const reasons = modelDecides && modelVerdict && (!modelGate || rulePass)
+				? (modelVerdict.fail ? [`the pitch sounded like tone ${modelVerdict.bestOther}`] : [])
+				: verdict.reasons;
+			const hint = modelDecides && modelVerdict
+				? (pass && modelVerdict.bestOther !== null && modelVerdict.bestOtherProbability >= 0.25
+					&& modelVerdict.bestOtherProbability >= modelVerdict.targetProbability * 0.75 ? modelVerdict.bestOther : null)
+				: verdict.hint;
+			if (asrToneMismatch && !pass && !modelDecides) reasons.push(`the recognizer's tone guess was ${heardTone}, but the pitch decides`);
 			tone = {
-				score: pass ? Math.max(verdict.score, shadow?.score ?? 0) : Math.min(verdict.score, 55),
-				pass, uncertain, heardAs: verdict.heardAs, chao: chaoLabel(surface[i]!, context),
+				score: pass ? Math.max(verdict.score, modelDecides && modelVerdict ? Math.round(60 + 35 * modelVerdict.targetProbability) : shadow?.score ?? 0) : Math.min(verdict.score, 55),
+				pass, uncertain, heardAs: modelDecides && modelVerdict && (!modelGate || modelFail) ? modelVerdict.best : verdict.heardAs, chao: chaoLabel(surface[i]!, context),
 				contour: rawLearners[i] ?? null, reference, shadowScore: shadow?.score ?? null, shadowPass,
-				confidence: verdict.confidence, voicedRatio: verdict.voicedRatio, weak: verdict.weak, hint: verdict.hint,
+				confidence: modelDecides && modelVerdict && (!modelGate || modelFail) ? (modelVerdict.fail ? modelVerdict.bestOtherProbability : modelVerdict.targetProbability) : verdict.confidence,
+				voicedRatio: verdict.voicedRatio, weak: verdict.weak, hint,
 				primary: candidates[0] ? { pass: candidates[0].pass, uncertain: candidates[0].uncertain, confidence: candidates[0].confidence, reasons: candidates[0].reasons, strengths: candidates[0].strengths } : undefined,
-				features: verdict.features, feedback: verdict.reasons,
+				features: verdict.features, feedback: reasons,
+				model: modelVerdict ? { probabilities: modelVerdict.probabilities, target: modelVerdict.targetProbability, bestOther: modelVerdict.bestOther, bestOtherProbability: modelVerdict.bestOtherProbability } : null,
 			};
-			if (!pass && !uncertain) feedback.push(`${character || targetDisplay}: ${verdict.reasons.join("; ")}.`);
+			if (!pass && !uncertain) feedback.push(`${character || targetDisplay}: ${reasons.join("; ")}.`);
 			else if (!pass && uncertain) feedback.push(`${character || targetDisplay}: I couldn't judge the tone confidently.`);
-			else if (shadowPass && !verdict.pass) feedback.push(`${character || targetDisplay} followed the model voice ✓`);
+			else if (!modelDecides && shadowPass && !verdict.pass) feedback.push(`${character || targetDisplay} followed the model voice ✓`);
 		} else if (input.pitch) {
 			// A pitch contour exists but this syllable's aligned window was too short to sample. That is
 			// missing evidence, not evidence of a wrong tone; report it as uncertain rather than failing.

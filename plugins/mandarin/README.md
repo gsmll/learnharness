@@ -148,21 +148,29 @@ can discuss the recording through `mandarin_check_pronunciation`.
 
 Calibration uses speakers that are never references: **gTTS**, leave-one-macOS-voice-out, and
 0.8×/1.2× rate variants. Real human speech is a separate, larger validation set: 229 recordings from
-20 native speakers (Tatoeba plus AISHELL-3, split by speaker). The current scorer passes **93/109
+20 native speakers (Tatoeba plus AISHELL-3, split by speaker). The hand-rule scorer passes **93/109
 (85.3%)** of the human test split and marks 17.4% uncertain. On held-out **gTTS** it passes 28/30
 correct lines, catches 4/23 wrong tones and 6/11 wrong segments.
 
+A learned tone classifier was trained on 46,466 natural AISHELL-3 syllables from 83 speakers that are
+disjoint from the human dev/test speakers (Apache-2.0; audio streamed to `/tmp` and never committed).
+Its natural held-out accuracy is **66.0%**. At primary decision it rejects native speakers (73/109
+human test passes, 67.0%), so the shipped operating point is a conservative **gate**: the hand rules
+keep the native verdict, and the model can only add a failure at very high confidence. That gate
+preserves **93/109 (85.3%)** native test passes and raises held-out gTTS wrong-tone catches from 4/23
+to **8/23 (34.8%)**, but it is far short of the error-detection targets. The model, training scripts and
+the full negative result (natural confusion, gate thresholds, probe and copy-resynthesis controls) are
+documented in [`docs/speech.md`](docs/speech.md) and licensed in `THIRD-PARTY.md`.
+
 A third set measures the learner's actual failure: **human-voice tone swaps**. `scripts/speech-probes.ts`
 re-synthesises one syllable of each human recording with another citation tone in the same voice
-(WORLD), keeping the rest, the duration and the intensity. The tone target is not met: on the test
-speakers, only 34/225 attempts fail (15.1%), and 21/225 target tones are confidently wrong; short
-1–4-syllable targets are 6/23 (26.1%). The native-first operating point is therefore **still too
-lenient for learner errors**, and the gap is documented, with the per-kind/per-length tables, the
-probe method, the operating point and the exact train/test protocol, in
-[`docs/speech.md`](docs/speech.md). The Say-it widget now also shows a non-failing
-`sounded closer to tone N` hint when a passing syllable leans towards another tone. Do not describe
-the check as speaker-independent or as catching learner tone errors: native acceptance is validated,
-but the human-voice error targets are not met.
+(WORLD), keeping the rest, the duration and the intensity. The shipped gate does not meet the tone
+target: see the probe table in `docs/speech.md` for the measured test catch. The native-first operating
+point remains **too lenient for learner errors**. The Say-it widget still shows a non-failing
+`sounded closer to tone N` hint when a passing syllable leans towards another tone. Do not describe the
+check as speaker-independent or as reliably catching learner tone errors: native acceptance is
+validated, but the human-voice error targets are not met. No non-native learner speech has been
+tested.
 
 ### Item model
 
@@ -262,7 +270,7 @@ No real model calls were made; the microphone prompt could not be granted in the
 - The native-session instructions, tools and the `mandarin_tone` problem renderer were not run in a real teaching/practice session; registration succeeds at activation.
 - Mic scoring was verified on synthetic signals, not human voices; thresholds (silence RMS, 3-semitone calibration minimum, scoring tolerances) may need tuning. Phrase scoring splits the contour evenly per syllable and does not detect syllable boundaries.
 - TTS speaks bare syllables through an exemplar character, so isolated-syllable intonation is approximate.
-- Pronunciation checking is validated on real **native** recordings (229 clips, 20 speakers), on the same recordings with one syllable re-synthesised to a wrong tone, and on TTS minimal pairs. No non-native learner speech has been tested. Native acceptance is 85.3% on the human test split; human-voice tone swaps (34/225 attempts), gTTS wrong tones (4/23) and gTTS wrong segments (6/11) are under-caught. Names, code-switching, whisper errors and accents still produce honest but sometimes harsh mis-hearings.
+- Pronunciation checking is validated on real **native** recordings (229 clips, 20 speakers), on the same recordings with one syllable re-synthesised to a wrong tone, and on TTS minimal pairs. No non-native learner speech has been tested. Native acceptance is 85.3% on the human test split; with the conservative learned gate, human-voice tone swaps (41/225 attempts, 19/225 target tones), gTTS wrong tones (8/23) and gTTS wrong segments (6/11) remain under-caught. Names, code-switching, whisper errors and accents still produce honest but sometimes harsh mis-hearings.
 - Speech checking needs `whisper-cli` and a downloaded model; without them the panel says so and the rest of the plugin works unchanged.
 - Dictation uses the host's language setting (see core patches in `fork/FORK.md`).
 

@@ -11,6 +11,10 @@ speaker's own 10th–90th percentile range. Spectral envelope and aperiodicity a
 voice, the phone segments, the duration and the loudness stay the speaker's. A 10 ms raised-cosine
 edge joins the new contour to the old one; the edit window is widened by 20 ms so the checker's
 vocalic window is inside the edited region rather than straddling the join.
+
+A job with `"copy": true` runs the same WORLD analysis and synthesis with the original F0. That is the
+copy-resynthesis control: it keeps the speaker's pitch exactly, so any flag is an artefact of the
+vocoder, not a tone error.
 """
 import json
 import sys
@@ -45,6 +49,20 @@ def analyse(path):
 
 def synthesise(job, analysis):
     samples, sample_rate, f0, times, spectral, aperiodicity, voiced, low, high = analysis
+    if job.get("copy"):
+        # Control: run the same WORLD analysis/synthesis with the original F0. The timbre and timing
+        # are resynthesised, so this flags any decision that depends on vocoder artefacts rather than
+        # the pitch contour. No F0 samples are replaced.
+        audio = pw.synthesize(f0, spectral, aperiodicity, sample_rate)
+        peak = np.max(np.abs(audio))
+        if peak > 0:
+            audio *= min(1.0, 0.98 / peak)
+        old_rms = np.sqrt(np.mean(samples ** 2))
+        new_rms = np.sqrt(np.mean(audio ** 2))
+        if new_rms > 0:
+            audio *= old_rms / new_rms
+        wavfile.write(job["out"], sample_rate, (np.clip(audio, -1, 1) * 32767).astype(np.int16))
+        return True
     start = max(0.0, job["start"] - WIDEN_SECONDS)
     end = min(len(samples) / sample_rate, job["end"] + WIDEN_SECONDS)
     selected = np.where((times >= start) & (times <= end) & voiced)[0]

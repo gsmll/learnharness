@@ -176,14 +176,18 @@ async function planProbes(options: {
 	return plans;
 }
 
-function synthesize(plans: readonly ProbePlan[], cache: string, output: string): string[] {
+function synthesize(plans: readonly ProbePlan[], cache: string, output: string, copy = false): string[] {
 	fs.mkdirSync(output, { recursive: true });
-	const jobs = plans.map(plan => ({
-		id: `${plan.clipId}-s${plan.syllable}-${plan.kind}`,
-		...plan,
-		src: path.join(cache, `${plan.clipId}.16k.wav`),
-		out: path.join(output, `${plan.clipId}-s${plan.syllable}-${plan.kind}.wav`),
-	}));
+	const jobs = plans.map(plan => {
+		const suffix = `${plan.clipId}-s${plan.syllable}-${plan.kind}${copy ? "-copy" : ""}`;
+		return {
+			id: suffix,
+			...plan,
+			...(copy ? { copy: true } : {}),
+			src: path.join(cache, `${plan.clipId}.16k.wav`),
+			out: path.join(output, `${suffix}.wav`),
+		};
+	});
 	const jobsFile = path.join(output, "jobs.json");
 	fs.writeFileSync(jobsFile, JSON.stringify(jobs, null, 1));
 	const python = process.env.MANDARIN_PROBE_PYTHON;
@@ -245,6 +249,8 @@ export interface ProbeOptions {
 	planOnly?: boolean;
 	/** Reuse an existing plan file instead of recomputing alignment. */
 	planFile?: string;
+	/** Run the F0-preserving WORLD copy-resynthesis control instead of the tone swaps. */
+	copyControl?: boolean;
 }
 
 /** Build the probe plan, synthesise the audio, and score every probe with the real backend. */
@@ -311,6 +317,99 @@ export async function runProbes(options: ProbeOptions = {}): Promise<{ plans: Pr
 	}
 }
 
+export interface CopyRow {
+	split: "dev" | "test";
+	bucket: "1-4" | "5-6" | "7-8";
+	attempt: boolean;
+	tonesPass: boolean;
+	targetPass: boolean;
+	targetUncertain: boolean;
+	heard: string;
+}
+
+export interface CopySummary {
+	split: "dev" | "test" | "all";
+	bucket: "1-4" | "5-6" | "7-8" | "all";
+	n: number;
+	attempt: number;
+	toneFail: number;
+	targetToneFail: number;
+	targetUncertain: number;
+}
+
+/** WORLD copy-resynthesis control: same voice, same timing, original F0. Nothing should be flagged;
+ * a flag here is a vocoder/analysis artefact, not a tone error. */
+export async function runCopyControl(options: ProbeOptions = {}): Promise<{ plans: ProbePlan[]; rows: CopyRow[]; summaries: CopySummary[] }> {
+	const split = options.split ?? "all";
+	const cache = options.cache ?? process.env.MANDARIN_HUMAN_CACHE ?? path.join(os.tmpdir(), "mandarin-speech-human");
+	const setup = modelSetup();
+	const dictionary = parseCedict();
+	const lexicon = SpeechLexicon.from(dictionary);
+	try {
+		const plans = options.planFile
+			? (JSON.parse(fs.readFileSync(options.planFile, "utf8")) as ProbePlan[]).filter(plan => split === "all" || plan.split === split).slice(0, options.limit)
+			: await planProbes({ split, limit: options.limit, cache, setup, lexicon });
+		const output = path.join(cache, "..", "mandarin-speech-copies");
+		const wavs = synthesize(plans, cache, output, true);
+		const { ctx, check } = fakeContext(setup.data);
+		registerSpeech(ctx, {
+			dataDirectory: setup.data,
+			dictionary: { cedict: () => dictionary },
+			binary: setup.binary,
+			models: setup.spec,
+			platform: process.platform,
+			reference: false,
+			phone: setup.phone,
+		} as unknown as Parameters<typeof registerSpeech>[1]);
+		const rows: CopyRow[] = [];
+		for (const [index, plan] of plans.entries()) {
+			const bytes = fs.readFileSync(wavs[index]!);
+			const reply: SpeechCheckReply = await check({
+				target: { hanzi: plan.hanzi, pinyin: plan.pinyin },
+				wav: Buffer.from(bytes).toString("base64"),
+			});
+			const result = reply.result;
+			const syllable = result.syllables[plan.syllable];
+			const length = splitPinyin(plan.pinyin).length;
+			rows.push({
+				split: plan.split,
+				bucket: length <= 4 ? "1-4" : length <= 6 ? "5-6" : "7-8",
+				attempt: !result.pass,
+				tonesPass: result.tonesPass,
+				targetPass: syllable?.tone?.pass ?? false,
+				targetUncertain: syllable?.tone?.uncertain ?? true,
+				heard: result.recognizedText,
+			});
+			if ((index + 1) % 10 === 0) console.log(`  scored copy ${index + 1}/${plans.length}`);
+		}
+		const summaries: CopySummary[] = [];
+		for (const rowSplit of ["dev", "test", "all"] as const) for (const bucket of ["all", "1-4", "5-6", "7-8"] as const) {
+			const selected = rows.filter(row => (rowSplit === "all" || row.split === rowSplit) && (bucket === "all" || row.bucket === bucket));
+			if (!selected.length) continue;
+			summaries.push({
+				split: rowSplit, bucket, n: selected.length,
+				attempt: selected.filter(row => row.attempt).length,
+				toneFail: selected.filter(row => !row.tonesPass).length,
+				targetToneFail: selected.filter(row => !row.targetPass && !row.targetUncertain).length,
+				targetUncertain: selected.filter(row => row.targetUncertain).length,
+			});
+		}
+		console.log("\ncopy control (original F0, WORLD resynthesis)");
+		console.log("split bucket    n   attempt fail        tone verdict fail    target tone fail     target uncertain");
+		for (const summary of summaries) {
+			const pct = (value: number) => `${((value / summary.n) * 100).toFixed(1)}%`.padStart(6);
+			console.log(`${summary.split.padEnd(5)} ${summary.bucket.padEnd(6)} ${String(summary.n).padStart(3)}  ${String(summary.attempt).padStart(3)} ${pct(summary.attempt)}  ${String(summary.toneFail).padStart(3)} ${pct(summary.toneFail)}  ${String(summary.targetToneFail).padStart(3)} ${pct(summary.targetToneFail)}  ${String(summary.targetUncertain).padStart(3)}`);
+		}
+		if (options.json) {
+			fs.mkdirSync(path.dirname(path.resolve(options.json)), { recursive: true });
+			fs.writeFileSync(options.json, JSON.stringify({ plans, rows, summaries }, null, 1));
+		}
+		return { plans, rows, summaries };
+	} finally {
+		fs.rmSync(setup.data, { recursive: true, force: true });
+	}
+}
+
 function parseArgs(argv: string[]): ProbeOptions {
 	const options: ProbeOptions = {};
 	for (let index = 0; index < argv.length; index++) {
@@ -320,13 +419,16 @@ function parseArgs(argv: string[]): ProbeOptions {
 		else if (arg === "--cache") options.cache = argv[++index];
 		else if (arg === "--json") options.json = argv[++index];
 		else if (arg === "--plan-only") options.planOnly = true;
+		else if (arg === "--copy-control") options.copyControl = true;
 		else if (arg === "--plan") options.planFile = argv[++index];
 	}
 	return options;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-	runProbes(parseArgs(process.argv.slice(2))).catch(error => {
+	const options = parseArgs(process.argv.slice(2));
+	const run = options.copyControl ? runCopyControl : runProbes;
+	run(options).catch(error => {
 		console.error(error instanceof Error ? error.message : error);
 		process.exitCode = 1;
 	});
