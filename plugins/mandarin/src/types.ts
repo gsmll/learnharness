@@ -1,4 +1,5 @@
 /** Data model shared by backend and frontend. JSON-serialisable only. */
+import type { JourneyState } from "./journey/types.ts";
 import type { PitchRange } from "./pitch.ts";
 
 export const SCHEMA_VERSION = 1 as const;
@@ -229,5 +230,7 @@ export interface PersistedState {
 	exposure: Record<string, { count: number; last: string }>;
 	/** Known-agent definitions, re-registered at activation. */
 	definitions: { id: string; scenario: Scenario; model: ConversationMeta["model"]; instructions: string }[];
+	/** Situation-RPG progress: runs, exposure, endings and mined lines. */
+	journey: JourneyState;
 	updatedAt: string;
 }

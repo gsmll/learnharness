@@ -3,6 +3,7 @@ import { FINALS, INITIALS, SYLLABLES, applyTone, chartCell, parseSyllable, type 
 import type { Deps } from "./context.ts";
 import { clear, h, put } from "./dom.ts";
 import { mountToneTrainer } from "./tone-trainer.ts";
+import { mountSayIt, type SayItHandle } from "./speak.ts";
 
 const CONSONANTS = INITIALS.filter(i => i !== "y" && i !== "w");
 
@@ -125,10 +126,56 @@ function mountListen(container: HTMLElement, deps: Deps): () => void {
 	return () => deps.stopAudio();
 }
 
+interface KnownWord { hanzi: string; pinyin?: string; gloss: string; mastery: string }
+
+function mountSayPractice(container: HTMLElement, deps: Deps): () => void {
+	let sayIt: SayItHandle | null = null;
+	const hanzi = h("input", { class: "mdr-input", placeholder: "汉字 or a sentence", "aria-label": "Target hanzi", value: "你好", lang: "zh-CN" });
+	const pinyin = h("input", { class: "mdr-input", placeholder: "pinyin (optional, e.g. nǐ hǎo)", "aria-label": "Target pinyin", value: "nǐ hǎo" });
+	const known = h("select", { class: "mdr-input", "aria-label": "Load a word you are studying" }, h("option", { value: "", text: "Pick a word you are studying…" }));
+	const panel = h("div", {});
+	const status = h("p", { class: "mdr-muted", role: "status" });
+	const load = () => {
+		const text = hanzi.value.trim();
+		if (!text) { status.textContent = "Type something to say first."; return; }
+		sayIt?.setTarget({ hanzi: text, ...(pinyin.value.trim() ? { pinyin: pinyin.value.trim() } : {}) });
+		status.textContent = `Target: ${text}${pinyin.value.trim() ? ` (${pinyin.value.trim()})` : ""}`;
+	};
+	const loadButton = h("button", { type: "button", class: "mdr-btn", text: "Load target", onClick: load });
+	known.addEventListener("change", () => {
+		const found = knownWords.find(word => word.hanzi === known.value);
+		if (!found) return;
+		hanzi.value = found.hanzi;
+		pinyin.value = found.pinyin ?? "";
+		load();
+	});
+	let knownWords: KnownWord[] = [];
+	void deps.call<KnownWord[]>("known.words").then(words => {
+		if (deps.signal.aborted) return;
+		knownWords = words.slice(0, 200);
+		for (const word of knownWords) known.append(h("option", { value: word.hanzi, text: `${word.hanzi}${word.pinyin ? ` ${word.pinyin}` : ""} · ${word.gloss.slice(0, 40)}` }));
+	}).catch(() => {});
+	sayIt = mountSayIt(panel, {
+		target: { hanzi: "你好", pinyin: "nǐ hǎo" },
+		call: <T,>(operation: string, input?: unknown) => deps.call<T>(operation, input),
+		speak: deps.speak,
+		signal: deps.signal,
+		range: deps.state.settings.calibration,
+	});
+	container.append(
+		h("div", { class: "mdr-section" },
+			h("h3", { class: "mdr-h3", text: "Say anything" }),
+			h("p", { class: "mdr-muted", text: "Type a word or sentence, hear it, then record it. The text is checked against your pitch and against what a local speech model hears — both on this machine." }),
+			h("div", { class: "mdr-say-form" }, hanzi, pinyin, loadButton),
+			known, status, panel));
+	return () => sayIt?.dispose();
+}
+
 const SUBTABS = [
 	{ id: "chart", label: "Pinyin chart", mount: mountChart },
 	{ id: "listen", label: "Listening drills", mount: mountListen },
 	{ id: "speak", label: "Tone trainer (mic)", mount: mountToneTrainer },
+	{ id: "practice", label: "Say anything", mount: mountSayPractice },
 ] as const;
 let lastSub: (typeof SUBTABS)[number]["id"] = "chart";
 

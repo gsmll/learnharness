@@ -1,0 +1,160 @@
+/* Say it panel. Scoped to .mdr-say-* so it can be imported without touching the plugin's main stylesheet. */
+
+.mdr-say {
+	--mdr-say-good: #2f7d5b;
+	--mdr-say-warn: #a8721a;
+	--mdr-say-bad: #b4453c;
+	--mdr-say-line: color-mix(in srgb, currentColor 16%, transparent);
+	--mdr-say-muted: color-mix(in srgb, currentColor 62%, transparent);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 4px 0;
+	scroll-margin-top: 5.5rem;
+}
+
+.mdr-say-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.mdr-say-hanzi-text { font-size: 2rem; line-height: 1.2; letter-spacing: 0.06em; }
+.mdr-say-pinyin { font-size: 1.05rem; color: var(--mdr-say-muted); }
+
+.mdr-say-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mdr-say-btn {
+	appearance: none;
+	border: 1px solid var(--mdr-say-line);
+	background: transparent;
+	color: inherit;
+	border-radius: 8px;
+	padding: 8px 14px;
+	font: inherit;
+	cursor: pointer;
+	transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+.mdr-say-btn:hover:not(:disabled) { background: color-mix(in srgb, currentColor 7%, transparent); }
+.mdr-say-btn:disabled { opacity: 0.45; cursor: default; }
+.mdr-say-btn:active:not(:disabled) { transform: translateY(1px); }
+.mdr-say-primary { border-color: var(--mdr-say-good); color: var(--mdr-say-good); }
+.mdr-say-record {
+	min-width: 132px;
+	border-color: color-mix(in srgb, var(--mdr-say-bad) 55%, transparent);
+	color: var(--mdr-say-bad);
+	font-weight: 600;
+}
+.mdr-say-record.is-recording {
+	background: color-mix(in srgb, var(--mdr-say-bad) 12%, transparent);
+	border-color: var(--mdr-say-bad);
+	animation: mdr-say-pulse 1.4s ease-in-out infinite;
+}
+@keyframes mdr-say-pulse {
+	0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mdr-say-bad) 22%, transparent); }
+	50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+.mdr-say-hint { margin: -4px 0 0; font-size: 0.85rem; color: var(--mdr-say-muted); }
+.mdr-say-meter { height: 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); overflow: hidden; }
+.mdr-say-meter > span { display: block; width: 0; height: 100%; background: var(--mdr-say-good); transition: width 60ms linear; }
+.mdr-say-status { margin: 0; font-size: 0.9rem; color: var(--mdr-say-muted); }
+.mdr-say-status.is-error { color: var(--mdr-say-bad); }
+
+.mdr-say-gate:empty { display: none; }
+.mdr-say-download, .mdr-say-note {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	border: 1px solid var(--mdr-say-line);
+	border-radius: 10px;
+	padding: 12px;
+	background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.mdr-say-note.is-error { border-color: color-mix(in srgb, var(--mdr-say-bad) 45%, transparent); }
+.mdr-say-select {
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	border: 1px solid var(--mdr-say-line);
+	border-radius: 8px;
+	padding: 7px 9px;
+	max-width: 100%;
+}
+
+.mdr-say-result:empty { display: none; }
+.mdr-say-score-row { display: flex; gap: 14px; align-items: flex-start; }
+.mdr-say-score {
+	flex: none;
+	width: 58px; height: 58px;
+	border-radius: 50%;
+	display: grid; place-items: center;
+	font-size: 1.5rem; font-weight: 700;
+	border: 2px solid currentColor;
+}
+.mdr-say-score.is-good { color: var(--mdr-say-good); }
+.mdr-say-score.is-warn { color: var(--mdr-say-warn); }
+.mdr-say-score.is-bad { color: var(--mdr-say-bad); }
+.mdr-say-summary { display: flex; flex-direction: column; gap: 3px; }
+.mdr-say-summary p { margin: 0; }
+.mdr-say-meta { font-size: 0.8rem; color: var(--mdr-say-muted); }
+
+.mdr-say-syllables {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+	gap: 8px;
+	margin-top: 10px;
+}
+.mdr-say-syllable {
+	border: 1px solid var(--mdr-say-line);
+	border-radius: 10px;
+	padding: 8px 6px 6px;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.mdr-say-syllable.is-good { border-color: color-mix(in srgb, var(--mdr-say-good) 45%, transparent); }
+.mdr-say-syllable.is-warn { border-color: color-mix(in srgb, var(--mdr-say-warn) 45%, transparent); }
+.mdr-say-syllable.is-bad { border-color: color-mix(in srgb, var(--mdr-say-bad) 45%, transparent); }
+.mdr-say-char { font-size: 1.5rem; }
+.mdr-say-syllable.is-good .mdr-say-char { color: var(--mdr-say-good); }
+.mdr-say-syllable.is-warn .mdr-say-char { color: var(--mdr-say-warn); }
+.mdr-say-syllable.is-bad .mdr-say-char { color: var(--mdr-say-bad); }
+.mdr-say-syll-pinyin { font-size: 0.85rem; color: var(--mdr-say-muted); }
+.mdr-say-chao { font-size: 0.72rem; color: var(--mdr-say-muted); }
+.mdr-say-plot { height: 74px; }
+.mdr-say-plot .mdr-plot { width: 100%; height: 100%; }
+.mdr-say-plot .grid { stroke: color-mix(in srgb, currentColor 14%, transparent); stroke-width: 1; }
+.mdr-say-plot .grid-label { fill: var(--mdr-say-muted); font-size: 9px; }
+.mdr-say-plot .target { stroke: color-mix(in srgb, currentColor 30%, transparent); stroke-width: 6; fill: none; stroke-linecap: round; }
+.mdr-say-plot .learner { stroke: var(--mdr-say-good); stroke-width: 2; fill: none; stroke-linecap: round; }
+.mdr-say-plot .learner-bad { stroke: var(--mdr-say-bad); }
+
+.mdr-say-tips { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.mdr-say-tips li { line-height: 1.45; }
+.mdr-say-confidence { margin-top: 8px; font-size: 0.8rem; color: var(--mdr-say-muted); display: flex; flex-direction: column; gap: 2px; }
+.mdr-say-confidence p { margin: 0; }
+.mdr-say-result .mdr-say-btn { margin-top: 10px; }
+
+.mdr-say-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mdr-say-form .mdr-input { min-width: 12rem; flex: 1 1 12rem; }
+.mdr-say-wrap > summary { cursor: pointer; font-weight: 600; }
+.mdr-say-wrap[open] > summary { margin-bottom: 8px; }
+
+.mdr-say-history:empty { display: none; }
+.mdr-say-h4 { margin: 8px 0 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mdr-say-muted); }
+.mdr-say-history-item {
+	display: block;
+	width: 100%;
+	text-align: left;
+	background: transparent;
+	border: 1px solid transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 0.85rem;
+	padding: 6px 8px;
+	border-radius: 8px;
+	cursor: pointer;
+	color: var(--mdr-say-muted);
+}
+.mdr-say-history-item:hover { background: color-mix(in srgb, currentColor 5%, transparent); border-color: var(--mdr-say-line); }
+
+@media (prefers-reduced-motion: reduce) {
+	.mdr-say-record.is-recording { animation: none; }
+	.mdr-say-btn { transition: none; }
+}

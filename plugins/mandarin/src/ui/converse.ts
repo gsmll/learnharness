@@ -3,6 +3,7 @@ import type { ConversationView } from "../converse.ts";
 import type { Debrief, Scenario } from "../types.ts";
 import type { Deps } from "./context.ts";
 import { clear, guarded, h, put } from "./dom.ts";
+import { mountSayIt, type SayItHandle } from "./speak.ts";
 
 interface LookupReply { entries: { hanzi: string; pinyin: string; definitions: string[]; inLibrary?: { mastery: string } }[] }
 interface ListEntry { id: string; scenario: Scenario; createdAt: string; endedAt?: string; turns: number; debriefStatus?: string }
@@ -36,6 +37,14 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 	const revealed = new Set<string>();
 	let composer: PluginWidgetHandle<PluginStandardComposerProps> | undefined;
 	let pollTimer: ReturnType<typeof setTimeout> | undefined;
+	let sayIt: SayItHandle | null = null;
+	let sayDetails: HTMLDetailsElement | null = null;
+
+	const openSay = (text: string) => {
+		if (!sayIt || !text.trim()) return;
+		sayIt.setTarget({ hanzi: text.trim() });
+		if (sayDetails) { sayDetails.open = true; sayDetails.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+	};
 
 	const modelValue = () => model && { provider: model.provider, id: model.id, ...(thinking ? { thinkingLevel: thinking } : {}) };
 	const running = () => conversation?.status === "running" || sending;
@@ -123,9 +132,14 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 		deps.notify(result.added.length ? "Added to your deck as a new item." : `Not added: ${result.skipped.join("; ")}`);
 	});
 
+	const lastLearnerTurn = () => conversation ? [...conversation.turns].reverse().find(turn => turn.who === "you") : undefined;
 	const renderTurn = (turn: ConversationView["turns"][number], latestNpc: boolean) => {
 		if (turn.who === "you") {
-			return h("div", { class: "mdr-turn", "data-who": "you" }, h("div", { class: "mdr-hanzi-md", lang: "zh-CN", text: turn.text }), turn.why ? h("div", { class: "mdr-muted", text: `Why: ${turn.why}` }) : null);
+			const latest = lastLearnerTurn();
+			return h("div", { class: "mdr-turn", "data-who": "you" },
+				h("div", { class: "mdr-hanzi-md", lang: "zh-CN", text: turn.text }),
+				turn.why ? h("div", { class: "mdr-muted", text: `Why: ${turn.why}` }) : null,
+				latest === turn ? h("div", { class: "mdr-actions" }, h("button", { type: "button", class: "mdr-btn mdr-btn-sm", text: "🎙 Check my pronunciation", title: "Record this reply and check the sounds and tones locally", onClick: () => openSay(turn.text) })) : null);
 		}
 		const key = String(turn.index);
 		const gistDone = revealed.has(key) || !!conversation?.gist[turn.index] || !latestNpc;
@@ -216,7 +230,19 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 			past);
 	};
 
-	put(container, h("section", { class: "mdr-section" }, h("h2", { class: "mdr-h2", text: "Converse" }), message, setup, actions, chat, lookupBox, debriefBox,
+	const sayPanel = h("div");
+	sayIt = mountSayIt(sayPanel, {
+		target: { hanzi: "" },
+		call: <T,>(operation: string, input?: unknown) => deps.call<T>(operation, input),
+		speak: deps.speak,
+		signal: deps.signal,
+		range: deps.state.settings.calibration,
+	});
+	sayDetails = h("details", { class: "mdr-section mdr-say-wrap" },
+		h("summary", { text: "Check my pronunciation" }),
+		h("p", { class: "mdr-muted", text: "Tap 🎙 on your latest reply to load it here, then record. Recognition and tone scoring run locally." }),
+		sayPanel);
+	put(container, h("section", { class: "mdr-section" }, h("h2", { class: "mdr-h2", text: "Converse" }), message, setup, actions, chat, sayDetails, lookupBox, debriefBox,
 		h("div", { class: "mdr-section" }, whyInput, composerBox)));
 	composer = deps.ctx.ui.mountStandardComposer(composerBox, composerProps(), { signal });
 
@@ -231,5 +257,5 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 		showSetup();
 		render();
 	});
-	return () => { clearTimeout(pollTimer); offNotification(); offResync(); composer?.dispose(); };
+	return () => { clearTimeout(pollTimer); sayIt?.dispose(); offNotification(); offResync(); composer?.dispose(); };
 }

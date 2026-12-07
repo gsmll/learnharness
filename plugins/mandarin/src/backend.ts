@@ -4,9 +4,12 @@ import { buildApi } from "./api.ts";
 import { Converse } from "./converse.ts";
 import { converseApi } from "./converse-api.ts";
 import { Datasets } from "./datasets.ts";
+import { Journey } from "./journey-run.ts";
+import { journeyApi } from "./journey-api.ts";
 import { Reader } from "./reader.ts";
 import { readerApi } from "./reader-api.ts";
 import { MandarinService } from "./service.ts";
+import { registerSpeech } from "./speech/index.ts";
 import { Store } from "./store.ts";
 import { registerToneProblem } from "./tone-problem.ts";
 import { Tts } from "./tts.ts";
@@ -21,10 +24,13 @@ export function activate(ctx: PluginBackendContext) {
 		service, { signal: ctx.signal, emit: (topic, data) => ctx.events.emit(topic, data) },
 	);
 	const reader = new Reader({ workers: ctx.workers, inference: ctx.inference }, service, { signal: ctx.signal, emit: (topic, data) => ctx.events.emit(topic, data) });
+	const journey = new Journey(service, { workers: ctx.workers, inference: ctx.inference }, { signal: ctx.signal });
 	ctx.cleanup(converse.init());
 	ctx.cleanup(reader.init());
+	ctx.cleanup(journey.init());
 	ctx.cleanup(registerAgentIntegration(ctx, service, reader));
 	ctx.cleanup(registerToneProblem(ctx));
-	const api = buildApi({ service, tts, datasets, signal: ctx.signal, emit: (topic, data) => ctx.events.emit(topic, data), extra: { ...converseApi(converse), ...readerApi(reader, service) } });
+	ctx.cleanup(registerSpeech(ctx, { dataDirectory: ctx.dataDirectory, dictionary: datasets }));
+	const api = buildApi({ service, tts, datasets, signal: ctx.signal, emit: (topic, data) => ctx.events.emit(topic, data), extra: { ...converseApi(converse), ...readerApi(reader, service), ...journeyApi(journey) } });
 	for (const [name, handler] of Object.entries(api)) ctx.cleanup(ctx.handle(name, handler));
 }

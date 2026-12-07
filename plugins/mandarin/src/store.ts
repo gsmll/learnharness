@@ -2,6 +2,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { buildQueue, channelsFor, isKnown, localDate, masteryOf, newFsrs, retrievability, reviewCard } from "./srs.ts";
+import { emptyJourney } from "./journey/types.ts";
 import {
 	DEFAULT_SETTINGS, SCHEMA_VERSION, VOICES, cardKey,
 	type CardRecord, type Channel, type Item, type ItemKind, type ItemSummary, type PersistedState, type QueueEntry, type Rating, type ReviewLogEntry, type Settings, type TodayCounts,
@@ -12,7 +13,7 @@ export class StoreError extends Error {}
 export function emptyState(now: Date): PersistedState {
 	return {
 		schema: SCHEMA_VERSION, settings: { ...DEFAULT_SETTINGS }, items: {}, cards: {}, daily: { date: localDate(now), introduced: 0 },
-		datasets: {}, conversations: [], stories: [], exposure: {}, definitions: [], updatedAt: now.toISOString(),
+		datasets: {}, conversations: [], stories: [], exposure: {}, definitions: [], journey: emptyJourney(), updatedAt: now.toISOString(),
 	};
 }
 

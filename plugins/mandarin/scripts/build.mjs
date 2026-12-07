@@ -16,12 +16,15 @@ const common = { bundle: true, target: "es2022", minify: true, legalComments: "e
 const frontend = await build({ ...common, entryPoints: { main: "src/main.ts" }, outdir: output, format: "esm", platform: "browser", splitting: true, chunkNames: "assets/[name]-[hash]", metafile: true });
 await build({ ...common, entryPoints: ["src/backend.ts"], outfile: path.join(output, "backend.cjs"), format: "cjs", platform: "node" });
 for (const [from, to] of [
-  ["manifest.json", "manifest.json"], ["src/styles.css", "styles.css"], ["README.md", "README.md"], ["LICENSE", "LICENSE"], ["THIRD-PARTY.md", "THIRD-PARTY.md"],
+  ["manifest.json", "manifest.json"], ["README.md", "README.md"], ["LICENSE", "LICENSE"], ["THIRD-PARTY.md", "THIRD-PARTY.md"],
   ["licenses/ARPHICPL.txt", "assets/licenses/ARPHICPL.txt"], ["licenses/LGPL-3.0.txt", "assets/licenses/LGPL-3.0.txt"],
 ]) {
   fs.mkdirSync(path.dirname(path.join(output, to)), { recursive: true });
   fs.copyFileSync(path.join(root, from), path.join(output, to));
 }
+// The host loads exactly one manifest stylesheet and does not serve relative @imports, so the
+// widget CSS (owned separately in src/ui/speak.css) is concatenated into dist/styles.css here.
+fs.writeFileSync(path.join(output, "styles.css"), `${fs.readFileSync(path.join(root, "src/styles.css"), "utf8")}\n${fs.readFileSync(path.join(root, "src/ui/speak.css"), "utf8")}`);
 // Keep dependency attribution and the full licenses of every JS package actually
 // included in the browser bundle. No node_modules or source tree ships at runtime.
 const packages = new Map();

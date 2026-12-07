@@ -3,7 +3,8 @@ import { VOICES, type DatasetStatus } from "../types.ts";
 import { mountCharacters } from "./characters.ts";
 import { AudioPlayer, type AppState, type Deps } from "./context.ts";
 import { mountConverse } from "./converse.ts";
-import { clear, errorText, h } from "./dom.ts";
+import { clear, errorText, h, put } from "./dom.ts";
+import { mountJourney } from "./journey.ts";
 import { mountLibrary } from "./library.ts";
 import { mountReader } from "./reader.ts";
 import { mountSounds } from "./sounds.ts";
@@ -12,17 +13,40 @@ import { mountToday } from "./today.ts";
 type Cleanup = void | (() => void) | Promise<void | (() => void)>;
 interface Tab { id: string; label: string; mount(container: HTMLElement, deps: Deps): Cleanup }
 
+/** Library and Characters share one tab: the item browser and the character workbench read the same data. */
+function mountLibraryTab(container: HTMLElement, deps: Deps): () => void {
+	const bar = h("div", { class: "mdr-seg mdr-seg-lg", role: "group", "aria-label": "Library section" });
+	const body = h("div", { class: "mdr-subtab" });
+	let cleanup: (() => void) | undefined;
+	let current: "items" | "characters" = "items";
+	const show = (which: "items" | "characters") => {
+		cleanup?.();
+		current = which;
+		for (const button of bar.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.sub === which));
+		clear(body);
+		cleanup = (which === "items" ? mountLibrary : mountCharacters)(body, deps) as (() => void) | undefined;
+		// The inner tab already has a heading; the shared shell carries it.
+		const heading = body.querySelector<HTMLElement>(".mdr-h2");
+		if (heading) heading.hidden = true;
+	};
+	put(bar, h("button", { type: "button", "data-sub": "items", text: "Items", onClick: () => show("items") }));
+	put(bar, h("button", { type: "button", "data-sub": "characters", text: "Characters", onClick: () => show("characters") }));
+	container.append(h("div", { class: "mdr-subhead" }, h("h2", { class: "mdr-h2", text: "Library" }), bar), body);
+	show(current);
+	return () => cleanup?.();
+}
+
 export const TABS: Tab[] = [
+	{ id: "journey", label: "Journey", mount: mountJourney },
 	{ id: "today", label: "Today", mount: mountToday },
 	{ id: "sounds", label: "Sounds", mount: mountSounds },
-	{ id: "characters", label: "Characters", mount: mountCharacters },
 	{ id: "converse", label: "Converse", mount: mountConverse },
 	{ id: "read", label: "Read", mount: mountReader },
-	{ id: "library", label: "Library", mount: mountLibrary },
+	{ id: "library", label: "Library", mount: mountLibraryTab },
 ];
 
-/** Tab survives leaving and re-entering the view within a window. */
-let lastTab = "today";
+/** Tab survives leaving and re-entering the view within a window. Journey is the default door. */
+let lastTab = "journey";
 
 export function mountApp(ctx: PluginFrontendContext, container: HTMLElement, signal: AbortSignal): () => void {
 	container.classList.add("mdr");

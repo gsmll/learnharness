@@ -3,6 +3,7 @@ import type { StoryView, StorySummary } from "../reader.ts";
 import type { ItemSummary, StoryLength } from "../types.ts";
 import type { Deps } from "./context.ts";
 import { clear, guarded, h, put } from "./dom.ts";
+import { mountSayIt, type SayItHandle } from "./speak.ts";
 
 interface WordReply { hanzi: string; pinyin: string; gloss: string; mastery: string; inDeck: boolean; exposures: number }
 type Token = StoryView["sentences"][number]["tokens"][number];
@@ -42,7 +43,18 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 	let playToken = 0;
 	let composer: PluginWidgetHandle<PluginStandardComposerProps> | undefined;
 	let pollTimer: ReturnType<typeof setTimeout> | undefined;
+	let sayIt: SayItHandle | null = null;
+	let sayDetails: HTMLDetailsElement | null = null;
 	let signature = "";
+
+	const sentencePinyin = (sentence: StoryView["sentences"][number]): string | undefined =>
+		sentence.tokens.map(token => token.pinyin).filter(Boolean).join(" ") || undefined;
+	const revealSay = (target: { hanzi: string; pinyin?: string }) => {
+		if (!sayIt || !sayDetails) return;
+		sayIt.setTarget(target);
+		sayDetails.open = true;
+		sayDetails.scrollIntoView({ block: "nearest", behavior: "smooth" });
+	};
 
 	const modelValue = () => model && { provider: model.provider, id: model.id, ...(thinking ? { thinkingLevel: thinking } : {}) };
 	const questionsOpen = () => !!story && story.status === "ready" && story.questions.length > 0 && story.check?.status !== "succeeded" && story.check?.status !== "running";
@@ -191,6 +203,9 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 
 	function render() {
 		clear(reading);
+		sayIt?.dispose();
+		sayIt = null;
+		sayDetails = null;
 		const view = story;
 		if (!view) return;
 		if (view.status === "running") { put(reading, h("p", { class: "mdr-muted", text: "Writing your story and checking its coverage… (one model run on the model you chose, with one automatic correction round if too many words are outside your list)" })); return; }
@@ -198,6 +213,7 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 		const sentences = h("div", { class: "mdr-story mdr-hanzi-md", lang: "zh-CN" }, view.sentences.map((s, i) => h("span", { class: "mdr-sent", "data-index": i, "data-active": String(i === activeSentence) },
 			s.tokens.map(renderToken), " ",
 			h("button", { type: "button", class: "mdr-btn mdr-icon mdr-mini", "aria-label": "Read this sentence", title: "Read this sentence aloud", text: "🔊", onClick: () => void readAloud(i) }),
+			h("button", { type: "button", class: "mdr-btn mdr-icon mdr-mini", "aria-label": "Check my pronunciation", title: "Record this sentence and check the sounds and tones", text: "🎙", onClick: () => revealSay({ hanzi: s.text, ...(sentencePinyin(s) ? { pinyin: sentencePinyin(s) } : {}) }) }),
 			h("button", { type: "button", class: "mdr-btn mdr-icon mdr-mini", "aria-label": "Mine this sentence", title: "Add this sentence to your deck", text: "＋", onClick: (e: Event) => void mine({ sentence: s.text }, e.currentTarget as HTMLButtonElement) }), " ")));
 		const gist = h("div", { class: "mdr-gist" },
 			gistRevealed ? null : h("input", { class: "mdr-input", placeholder: "Guess the gist first (optional)…", "aria-label": "Your guess at the meaning", value: gistDraft, onInput: (e: Event) => { gistDraft = (e.target as HTMLInputElement).value; } }),
@@ -206,6 +222,21 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 				if (gistDraft.trim() && story) void deps.call("reader.gist", { id: story.id, text: gistDraft.trim() });
 				signature = ""; render();
 			} }));
+		const sayPanel = h("div", { class: "mdr-say-panel" });
+		const firstSentence = view.sentences[0];
+		if (firstSentence) {
+			sayIt = mountSayIt(sayPanel, {
+				target: { hanzi: firstSentence.text, ...(sentencePinyin(firstSentence) ? { pinyin: sentencePinyin(firstSentence) } : {}) },
+				call: <T,>(operation: string, input?: unknown) => deps.call<T>(operation, input),
+				speak: deps.speak,
+				signal: deps.signal,
+				range: deps.state.settings.calibration,
+			});
+			sayDetails = h("details", { class: "mdr-section mdr-say-wrap" },
+				h("summary", { text: "Say a sentence: check your pronunciation" }),
+				h("p", { class: "mdr-muted", text: "Tap 🎙 next to a sentence to load it here, then record. Recognition and tone scoring run locally." }),
+				sayPanel);
+		}
 		put(reading,
 			h("h2", { class: "mdr-h2", lang: "zh-CN", text: view.title ?? "Story" }),
 			renderCoverage(view),
@@ -215,6 +246,7 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 				h("button", { type: "button", class: "mdr-btn", "aria-pressed": String(pinyinOn), text: pinyinOn ? "Hide pinyin" : "Show pinyin", onClick: () => { pinyinOn = !pinyinOn; remembered.pinyin = pinyinOn; signature = ""; render(); } }),
 				h("button", { type: "button", class: "mdr-btn", text: "New story", onClick: () => { stopReading(); story = null; remembered.story = undefined; signature = ""; render(); showSetup(); syncComposer(); } })),
 			sentences,
+			sayDetails,
 			view.newWords.length ? h("div", { class: "mdr-chips" }, h("span", { class: "mdr-muted", text: "New words:" }), view.newWords.map(w => h("button", { type: "button", class: "mdr-chip", title: "Tap for meaning", onClick: () => void lookup(w.h), text: `${w.h} ${w.p} · ${w.g}` }))) : null,
 			h("div", { class: "mdr-section" },
 				h("h3", { class: "mdr-h3", text: "Gist" }), gist,
@@ -266,5 +298,5 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 		showSetup();
 		render();
 	});
-	return () => { clearTimeout(pollTimer); stopReading(); offNotification(); offResync(); composer?.dispose(); };
+	return () => { clearTimeout(pollTimer); stopReading(); sayIt?.dispose(); offNotification(); offResync(); composer?.dispose(); };
 }

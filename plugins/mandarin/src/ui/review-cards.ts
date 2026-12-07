@@ -4,7 +4,7 @@ import { RATING_LABELS, compareReading, suggestFromMistakes, suggestFromPitch, s
 import type { Channel, Item, Rating } from "../types.ts";
 import type { Deps } from "./context.ts";
 import { errorText, h, put } from "./dom.ts";
-import { phraseTarget, mountRecordPanel, syllableTarget, type TrainerResult, type TrainerTarget } from "./tone-trainer.ts";
+import { mountSayIt, type SayItHandle } from "./speak.ts";
 import { createWriter } from "./writer.ts";
 
 export interface CardContext {
@@ -160,30 +160,36 @@ export function mountCard(container: HTMLElement, ctx: CardContext): () => void 
 				showButton());
 		},
 		say() {
-			let target: TrainerTarget | null = null;
+			let target: { hanzi: string; pinyin?: string } | null = null;
 			let promptText = "";
 			if (item.kind === "syllable" && item.pinyin) {
 				const choices = ([1, 2, 3, 4] as Tone[]).filter(t => exemplar(item.pinyin!, t));
 				syllableTone = choices[Math.floor(Math.random() * choices.length)] ?? 1;
-				target = syllableTarget(item.pinyin, syllableTone);
+				target = { hanzi: exemplar(item.pinyin, syllableTone)!, pinyin: applyTone(item.pinyin, syllableTone) };
 				promptText = `Say ${applyTone(item.pinyin, syllableTone)} with the right tone.`;
-			} else if (item.hanzi && item.pinyin && splitPinyin(item.pinyin).length <= 3 && splitPinyin(item.pinyin).every(s => stripTone(s).base)) {
-				target = phraseTarget(item.hanzi, item.pinyin);
-				promptText = `How do you say “${item.gloss}”?`;
-			} else promptText = `How do you say “${item.gloss}”? Say it aloud, then check.`;
+			} else if (item.hanzi && item.pinyin) target = { hanzi: item.hanzi, pinyin: item.pinyin };
+			if (!promptText) promptText = `How do you say “${item.gloss}”?`;
 			put(stage, prompt(promptText));
 			if (target) {
-				const box = h("div", {});
-				// The hanzi stays hidden until the learner reveals; the model button is withheld for the same reason.
-				const panel = mountRecordPanel(box, deps, { ...target, label: item.kind === "syllable" ? target.label : "Pitch target" }, (result: TrainerResult) => {
-					suggested = suggestFromPitch(result.score);
-					detail = { ...detail, pitch: result.score };
-					const best = grades.querySelector<HTMLElement>(`[data-rating="${suggested}"]`);
-					if (revealed) { for (const b of grades.querySelectorAll<HTMLElement>("button")) b.dataset.suggested = String(b === best); }
-				}, { hear: false });
+				const host = h("div", {});
+				const panel: SayItHandle = mountSayIt(host, {
+					target,
+					call: <T,>(operation: string, input?: unknown) => deps.call<T>(operation, input),
+					speak: deps.speak,
+					signal: deps.signal,
+					range: deps.state.settings.calibration,
+					showTarget: false,
+					hideHear: true,
+					onResult: reply => {
+						suggested = suggestFromPitch(reply.result.score);
+						detail = { ...detail, pitch: reply.result.score, ...(reply.result.tone !== null ? { tone: reply.result.tone } : {}) };
+						const best = grades.querySelector<HTMLElement>(`[data-rating="${suggested}"]`);
+						if (revealed) { for (const b of grades.querySelectorAll<HTMLElement>("button")) b.dataset.suggested = String(b === best); }
+					},
+				});
 				cleanups.push(() => panel.dispose());
-				stage.append(box);
-				put(stage, h("p", { class: "mdr-muted", text: "Record to see your pitch contour, then reveal the answer and grade yourself. No microphone? Just reveal." }), showButton("Show answer / skip mic"));
+				stage.append(host);
+				put(stage, h("p", { class: "mdr-muted", text: "Record to check the sounds and tones, then reveal the answer and grade yourself. No microphone? Just reveal." }), showButton("Show answer / skip mic"));
 			} else put(stage, showButton());
 		},
 		write() {
