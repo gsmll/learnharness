@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,8 @@ const available = process.platform === "darwin" && existsSync(chrome) && puppete
 const SHOTS = ["roll-standing.png", "roll-closed-guard.png", "roll-side-control.png", "roll-mount.png", "roll-back-control.png", "roll-beat.png"];
 
 test("headless roll scene renders both figures, every pose and a beat with force arrows", { skip: !available, timeout: 180_000 }, () => {
-  const docs = path.join(root, "docs");
+  // Committed screenshots in docs/ change only on request (GRAPPLING_UPDATE_DOCS=1); a plain test run must not dirty the tree.
+  const docs = process.env.GRAPPLING_UPDATE_DOCS === "1" ? path.join(root, "docs") : mkdtempSync(path.join(os.tmpdir(), "grappling-roll-shots-"));
   const output = execFileSync(process.execPath, [script, "--out", docs, "--chrome", chrome], { cwd: root, stdio: "pipe", timeout: 170_000 }).toString();
   assert.match(output, /PASS set stand\.neutral/);
   assert.match(output, /PASS playBeat finished/);
