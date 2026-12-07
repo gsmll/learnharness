@@ -149,7 +149,9 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     toggle("Positions", "positions"), toggle("Submissions", "subs"), toggle("Principles", "principles"), toggle("Techniques", "techniques"), toggle("Dilemmas", "dilemmas"),
     h("button", { class: "gr-btn", text: "Fit", attrs: { type: "button" }, on: { click: () => fit() } }),
   );
-  const live = h("button", { class: "gr-btn gr-live", attrs: { type: "button" }, on: { click: () => { const p = app.state.activeSpar?.currentPosition; if (p) { select(p); centerOn(p); } } } });
+  /** Where the learner is right now: a running Spar, else an unfinished Roll. */
+  const livePosition = (): string | undefined => app.state.activeSpar?.currentPosition ?? (app.state.activeRoll && !app.state.activeRoll.over ? app.state.activeRoll.positionId : undefined);
+  const live = h("button", { class: "gr-btn gr-live", attrs: { type: "button" }, on: { click: () => { const p = livePosition(); if (p) { select(p); centerOn(p); } } } });
   toolbar.append(live);
   const legend = h("div", { class: "gr-legend" });
   for (const s of ["unknown", "learned", "read", "rehearsed", "drilled", "hit-live", "failing"] as const) legend.append(h("span", { class: "gr-legend-item" }, h("span", { class: "gr-dot", style: `background:${STATE_COLOR[s]}` }), s.replace("-", " ")));
@@ -354,7 +356,7 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     }
     drawLabels();
     // live roll highlight
-    const live_ = app.state.activeSpar?.currentPosition;
+    const live_ = livePosition();
     const lp = live_ ? L.pos[live_] : undefined;
     if (lp) { sparRing.setAttribute("cx", String(lp.x)); sparRing.setAttribute("cy", String(lp.y)); sparRing.setAttribute("display", ""); } else sparRing.setAttribute("display", "none");
     live.style.display = lp ? "" : "none";

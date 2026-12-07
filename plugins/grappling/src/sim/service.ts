@@ -127,11 +127,13 @@ export class RollService {
     };
   }
 
-  /** What the app's shared state needs for a "roll in progress" dot. */
-  activeRoll(): { id: string; beats: number; over: boolean } | null {
+  /** What the app's shared state needs for a "roll in progress" dot, including the graph position for the Map. */
+  activeRoll(): { id: string; beats: number; over: boolean; positionId?: string } | null {
     const id = this.data.activeRoll;
     const meta = id ? this.data.rolls.find(roll => roll.id === id) : undefined;
-    return meta ? { id: meta.id, beats: meta.summary.beats, over: meta.status === "over" } : null;
+    if (!meta) return null;
+    const positionId = this.deps.world.world.situations.find(s => s.id === meta.summary.situationId)?.positionId;
+    return { id: meta.id, beats: meta.summary.beats, over: meta.status === "over", ...(positionId ? { positionId } : {}) };
   }
 
   /** Setup defaults: last-used values, then fixed sane defaults, then the learner's ruleset. */

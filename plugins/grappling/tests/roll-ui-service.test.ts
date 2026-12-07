@@ -178,6 +178,7 @@ test("roll.start persists a session; view, list and resume survive a restart", a
   assert.equal(started.view?.beats.length, 0);
   assert.equal(started.view?.choices.length, 4);
   assert.equal(service.state().activeRoll?.id, started.id);
+  assert.equal(service.state().activeRoll?.positionId, "stand.neutral", "the Map highlights where the live roll is");
 
   const stepped = await service.rolls.step({ id: started.id, choice: { kind: "option", id: "opt.pass" } });
   assert.equal(stepped.beat.index, 0);

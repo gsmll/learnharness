@@ -29,7 +29,7 @@ export interface BackendState {
   mastery: Record<string, MasteryView>;
   proposals: DebriefProposal[];
   activeSpar: { id: string; currentPosition: string; startPosition: string } | null;
-  activeRoll: { id: string; beats: number; over: boolean } | null;
+  activeRoll: { id: string; beats: number; over: boolean; positionId?: string } | null;
   overlayCounts: { nodes: number; edges: number };
   now: number;
   today: TodayStateView;

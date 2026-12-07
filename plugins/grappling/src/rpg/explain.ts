@@ -13,7 +13,7 @@ export const EXPLAIN_RESULT_SCHEMA = {
 } as const;
 
 export const EXPLAIN_INSTRUCTIONS = [
-  "You explain one decision in a grappling situation to a white belt (no-gi, 145 lb, 5'9\", flexible) who is walking through a situation simulator.",
+  "You explain one decision in a grappling situation to the athlete described in the prompt (belt, weight, height, ruleset, gi or no-gi), who is walking through a situation simulator. Fit the advice to that body and ruleset.",
   "Ground the answer in the mechanics given in the prompt: posture, grips, head and hip position, frames, angles, weight distribution, and the principle ids provided. Do not invent techniques, rules or statistics that are not implied by the context; if the context is not enough, say what is uncertain.",
   "'why' depth: 3 to 6 sentences on why the move works (or fails) here and what the opponent's counter exploits. 'deeper' depth: add the underlying principle, the common beginner mistake, the failure branches in order of likelihood, and one drill or constraint to practice it. Plain Markdown only, no headings above ###, no preamble.",
   "Finish by calling submit_result with { markdown }.",
