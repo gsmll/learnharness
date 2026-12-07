@@ -186,17 +186,47 @@ export interface PlanStep { choice: Choice; /** Only fire when this opponent tag
 
 export interface ResolutionReason { side: Side; text: string; /** need / counter / fatigue / size / chance */ kind: "need" | "counter" | "fatigue" | "size" | "chance" | "pressure" | "setup" }
 
+/**
+ * One submission a side moved forward on a beat: the first grip (entry), the lock (lock), or the tap (finish).
+ * Logged so a review, a test and the coherence audit can see a finish that is being carried by the engine even
+ * when the situation it is now being worked from never authored it.
+ */
+export interface BeatSubmission {
+  by: Side;
+  name: string;
+  control: ControlKind;
+  stage: "entry" | "lock" | "finish";
+  /** The authored option or threat this advance came from. Absent for a grip the destination state authored itself. */
+  source?: { kind: "option" | "threat"; id: string };
+  /** The authored terminal reached on the finishing beat. */
+  terminalTo?: string;
+}
+
+/**
+ * Why the beat changed position. A landed action and an authored threat point at their own target; a failed action
+ * can still move the roll through its authored failure outcome. `text` is the exact line in `reasons` that says so.
+ */
+export interface BeatTransition {
+  side: Side;
+  kind: "landed" | "threat" | "failure";
+  text: string;
+}
+
 export interface BeatResult {
   index: number;
   t: number;
-  you: { choice: Choice; name: string; tag: ActionTag; result: "success" | "partial" | "failed" | "countered" | "none" };
-  them: { name: string; tag: ActionTag; result: "success" | "partial" | "failed" | "countered" | "none"; intent: string };
+  you: { choice: Choice; name: string; tag: ActionTag; result: "success" | "partial" | "failed" | "countered" | "preempted" | "none" };
+  them: { name: string; tag: ActionTag; result: "success" | "partial" | "failed" | "countered" | "preempted" | "none"; intent: string };
   fromSituation: string;
   toSituation: string;
   stateBefore: MicroState;
   stateAfter: MicroState;
   forces: Force[];
   reasons: ResolutionReason[];
+  /** Submission stages this beat advanced, by either side. */
+  submissions?: BeatSubmission[];
+  /** Why the position changed, when it did. */
+  transition?: BeatTransition;
   /** The best alternative the learner had this beat, for the replay review. */
   better?: { choice: Choice; name: string; why: string };
   score: RollScore;

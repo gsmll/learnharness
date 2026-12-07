@@ -24,7 +24,7 @@ export const LEVEL_LABEL = { beginner: "Beginner", equal: "Equal", advanced: "Ad
 export const MODE_LABEL: Record<RollMode, string> = { live: "Live roll", practice: "Practice" };
 
 export const RESULT_WORD = {
-  success: "landed", partial: "partly landed", failed: "failed", countered: "countered", none: "no effect",
+  success: "landed", partial: "partly landed", failed: "failed", countered: "countered", preempted: "beaten to it", none: "no effect",
 } as const;
 export const MOMENT_LABEL = { mistake: "Mistake", good: "Good", "turning-point": "Turning point" } as const;
 

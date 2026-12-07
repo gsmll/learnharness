@@ -104,8 +104,11 @@ export function classifyAction(action: ActionDescriptor, stance?: Stance): Actio
   if (kind === "takedown" || kind === "throw") return "takedown";
   // A tag like `single-leg` on the ground is a guard-player ankle grab or an X-guard entry, not a takedown.
   if (stance === "stand" && /takedown|single-leg|double-leg|level-change|trip|throw/.test(tag)) return "takedown";
-  if (kind === "pass" || tag.startsWith("pass") || tag === "stack") return "pass";
+  // The authored kind outranks a contradictory annotation tag: a `sweep` labelled with a pass tag is still a
+  // sweep (the ashi come-on-top), and hiding it behind the top-role pass rule emptied that situation's rail.
+  if (kind === "pass" || tag === "stack") return "pass";
   if (kind === "sweep" || tag.startsWith("sweep") || tag.includes("sweep")) return "sweep";
+  if (tag.startsWith("pass")) return "pass";
   if (tag.startsWith("frame-")) return "frame";
   return "other";
 }

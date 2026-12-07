@@ -284,6 +284,16 @@ test("gradeBeats: the actual defence under an RNC is the best decision", () => {
   assert.match(g.grades[0]!.headline, /best decision/i);
 });
 
+test("gradeBeats: a decision he beats you to is still graded by the read", () => {
+  const beaten = beat(0, "preempted");
+  const best = gradeBeats([beaten]).grades[0]!;
+  assert.equal(best.rating, 4);
+  assert.match(best.headline, /beat you to the position/i);
+  const second = gradeBeats([beat(0, "preempted", { better: { choice: { kind: "option", id: "opt.other" }, name: "Bridge and roll", why: "It keeps you moving to a better position." } })]).grades[0]!;
+  assert.equal(second.rating, 3);
+  assert.match(second.headline, /beat you to the position/i);
+});
+
 test("gradeBeats: waiting while he acts is poor", () => {
   const g = gradeBeats([beat(0, "none", { you: { choice: { kind: "wait" }, name: "Wait", tag: "wait", result: "none" } })]);
   assert.equal(g.grades[0]!.rating, 1);

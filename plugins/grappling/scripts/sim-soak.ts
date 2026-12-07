@@ -10,10 +10,11 @@
  * Usage: npx tsx scripts/sim-soak.ts [rolls] [seed] [start] [--policy-rolls=N] [--mirror-rolls=N]
  */
 import { createRoll } from "../src/sim/engine.ts";
+import { addAuditCounts, createCoherenceAuditor, type CoherenceAudit } from "../src/sim/audit.ts";
 import { SIM } from "../src/sim/annot/index.ts";
 import { WORLD } from "../src/rpg/world/index.ts";
 import { roleOf } from "../src/sim/score.ts";
-import type { RollConfig } from "../src/sim/types.ts";
+import type { BeatResult, RollConfig } from "../src/sim/types.ts";
 
 interface Distribution {
   n: number;
@@ -87,7 +88,7 @@ const policyRolls = Math.max(1, flag("policy-rolls") ?? 60);
 const mirrorRolls = Math.max(1, flag("mirror-rolls") ?? 200);
 const randomKg = flag("random-kg") ?? 75;
 
-function play(level: Level, kg: number, policy: Policy, count = rolls, seedStart = baseSeed): Outcome {
+function play(level: Level, kg: number, policy: Policy, count = rolls, seedStart = baseSeed, onRoll?: (beats: BeatResult[]) => void): Outcome {
   const outcome: Outcome = { wins: 0, losses: 0, timeouts: 0, firstSubmission: [], fullRoundFatigue: [], topBeats: 0, bottomBeats: 0, neutralBeats: 0 };
   for (let i = 0; i < count; i++) {
     const config: RollConfig = {
@@ -130,6 +131,7 @@ function play(level: Level, kg: number, policy: Policy, count = rolls, seedStart
       }
     }
     const final = roll.view();
+    onRoll?.(final.beats);
     if (!final.beats.some(b => b.terminal && b.terminal.kind !== "reset") && final.t >= roundSeconds) {
       outcome.timeouts++;
       outcome.fullRoundFatigue.push(final.state.you.fatigue);
@@ -158,13 +160,34 @@ console.log("");
 
 // ---- Random distribution ----------------------------------------------------------------------------------------
 const started = Date.now();
-const randomOutcome = play("equal", randomKg, "random", rolls);
+const coherence: CoherenceAudit = {
+  beats: 0, positionChanges: 0, unauthorizedSubmissionAdvances: 0, finishLabelMismatches: 0,
+  unexplainedPositionChanges: 0, samples: { unauthorized: [], labels: [], unexplained: [] },
+};
+const audit = createCoherenceAuditor(WORLD, SIM);
+let submissionAdvances = 0;
+let taps = 0;
+const randomOutcome = play("equal", randomKg, "random", rolls, baseSeed, beats => {
+  addAuditCounts(coherence, audit(beats));
+  for (const beat of beats) {
+    for (const submission of beat.submissions ?? []) {
+      submissionAdvances++;
+      if (submission.stage === "finish") taps++;
+    }
+  }
+});
 const first = distribution(randomOutcome.firstSubmission);
 const fatigueBell = distribution(randomOutcome.fullRoundFatigue);
 console.log(`RANDOM LEARNER vs EQUAL BALANCED ${randomKg} kg`);
 line("random", randomOutcome);
 console.log(`  first submission: n ${first.n} | p10 ${first.p10} p25 ${first.p25} median ${first.median} p75 ${first.p75} p90 ${first.p90}`);
 console.log(`  time, no submission: ${pct(randomOutcome.timeouts, rolls)}; fatigue at bell: median ${fatigueBell.median} p10 ${fatigueBell.p10} p90 ${fatigueBell.p90}`);
+console.log("");
+console.log(`COHERENCE (${rolls} random rolls, ${coherence.beats} beats, ${coherence.positionChanges} position changes)`);
+console.log(`  submission stage advances: ${submissionAdvances} (${taps} taps) | un-authored ${coherence.unauthorizedSubmissionAdvances} | bad finish labels ${coherence.finishLabelMismatches} | unexplained moves ${coherence.unexplainedPositionChanges}`);
+for (const sample of [...coherence.samples.unauthorized, ...coherence.samples.labels, ...coherence.samples.unexplained].slice(0, 6)) {
+  console.log(`  sample: ${sample}`);
+}
 console.log("");
 
 // ---- Policy x level ----------------------------------------------------------------------------------------------
@@ -221,5 +244,8 @@ console.log(`  mirror win share 0.42..0.58                   ${mirrorShare >= 0.
 const topShare = mirror.topBeats / Math.max(1, totalPosition);
 const bottomShare = mirror.bottomBeats / Math.max(1, totalPosition);
 console.log(`  mirror top/bottom time within 0.18            ${Math.abs(topShare - bottomShare) <= 0.18 ? "PASS" : "FAIL"} (${topShare.toFixed(2)}/${bottomShare.toFixed(2)})`);
+console.log(`  coherence: un-authored submissions == 0       ${coherence.unauthorizedSubmissionAdvances === 0 ? "PASS" : "FAIL"} (${coherence.unauthorizedSubmissionAdvances})`);
+console.log(`  coherence: finish labels == final position    ${coherence.finishLabelMismatches === 0 ? "PASS" : "FAIL"} (${coherence.finishLabelMismatches})`);
+console.log(`  coherence: unexplained moves == 0             ${coherence.unexplainedPositionChanges === 0 ? "PASS" : "FAIL"} (${coherence.unexplainedPositionChanges})`);
 console.log("");
 console.log(`runtime ${((Date.now() - started) / 1000).toFixed(1)}s`);

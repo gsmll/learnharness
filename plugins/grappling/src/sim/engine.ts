@@ -15,12 +15,12 @@
  * submission when it wants the "free beat for the opponent" behaviour. `record().choices` stores the RESOLVED choice
  * (a wait that ran a plan step is recorded as that option/micro), which is what makes replay exact.
  */
-import type { Option, OptionKind, Outcome, OutcomeLabel, Situation, World } from "../rpg/types.ts";
+import type { Option, OptionKind, Outcome, OutcomeLabel, Situation, Threat, World } from "../rpg/types.ts";
 import { indexWorld, pickWeighted, type WorldIndex } from "../rpg/engine.ts";
 import { gradeBeats } from "../rpg/decide.ts";
 import { RULESET_LABEL } from "../types.ts";
 import type {
-  ActionTag, BeatResult, Body, Choice, ChoiceView, ControlKind, Effect, Force, MicroAction, MicroState, Need,
+  ActionTag, BeatResult, BeatSubmission, BeatTransition, Body, Choice, ChoiceView, ControlKind, Effect, Force, MicroAction, MicroState, Need,
   OptionSim, PlanStep, ResolutionReason, RollConfig, RollScore, RollView, Side, SimAnnotations, ThreatSim,
 } from "./types.ts";
 import type { CreateRoll, Roll, RollRecord, RollReview } from "./api.ts";
@@ -234,6 +234,15 @@ interface ActiveFinish {
   terminalTo?: string;
   optionId?: string;
   threatId?: string;
+  /** The authored option/threat this finish came from, for the coherence audit. */
+  source?: { kind: "option" | "threat"; id: string };
+}
+
+/** An authored way for a live submission to survive a position change. */
+interface Continuation {
+  terminalTo: string;
+  option?: Option;
+  threat?: Threat;
 }
 
 interface InternalChoice extends ChoiceView {
@@ -310,6 +319,24 @@ function prettyTag(tag: string): string {
   return tag.replace(/-/g, " ");
 }
 
+/** The submission a control represents, for prose that must not say "the rotate the kimura". */
+const LOCK_NOUN: Partial<Record<ControlKind, string>> = {
+  "rnc-grip": "rear naked choke",
+  "guillotine-grip": "guillotine",
+  "triangle-lock": "triangle",
+  "darce-grip": "d'arce",
+  "anaconda-grip": "anaconda",
+  "front-headlock": "front headlock",
+  "armbar-fulcrum": "armbar",
+  "kimura-grip": "kimura",
+  "heel-exposed": "heel lock",
+  "arm-isolated": "arm lock",
+};
+
+function lockNoun(control: ControlKind): string {
+  return LOCK_NOUN[control] ?? prettyTag(control);
+}
+
 /**
  * Names that differ only by a possessive or article are the same button ("Stack their hips" / "Stack the hips",
  * "Pummel to the underhook" twice). The ranker keeps one, so the rail never shows a duplicate.
@@ -338,6 +365,14 @@ function similarity(a: string, b: string): number {
   let inter = 0;
   for (const w of wa) if (wb.has(w)) inter++;
   return inter / (wa.size + wb.size - inter);
+}
+
+/** Authored outcome label -> the beat result it must report. A partial is still a partly landed action. */
+function outcomeResult(label: OutcomeLabel): BeatResult["you"]["result"] {
+  if (label === "success") return "success";
+  if (label === "partial") return "partial";
+  if (label === "countered" || label === "reversal") return "countered";
+  return "failed";
 }
 
 /** Action kind implied by a threat/micro tag and name, for scoring. */
@@ -395,6 +430,8 @@ class RollImpl implements Roll {
   private lastOpponentTag: ActionTag | null = null;
   private telegraph: Telegraph | null = null;
   private finish: ActiveFinish | null = null;
+  /** Submission stages advanced on the beat being resolved, for the beat record and the coherence audit. */
+  private submissions: BeatSubmission[] = [];
   /** This beat's failed learner action was caught as a submission entry; do not also stage the opponent's move. */
   private caughtBeat = false;
   private history: Snapshot[] = [];
@@ -536,6 +573,7 @@ class RollImpl implements Roll {
     const startT = this.t;
     const reasons: ResolutionReason[] = [];
     this.caughtBeat = false;
+    this.submissions = [];
 
     if (this.pending) {
       if (this.pending.situationId === this.situationId) {
@@ -566,6 +604,7 @@ class RollImpl implements Roll {
     const opp = forcedTag ? this.forcedOpponent(oppCtx, forcedTag) : chooseOpponent(oppCtx);
 
     // 1. Learner action.
+    const youReasonStart = reasons.length;
     let youOutcome: BeatOutcome;
     if (youChoice.valid && youChoice.option && youChoice.optionSim) {
       youOutcome = this.resolveOption(youChoice.option, youChoice.optionSim, this.state, opp, reasons);
@@ -592,16 +631,21 @@ class RollImpl implements Roll {
 
     // 2. The learner's effects land first, so a successful frame or grip change can blunt the opponent's action;
     //    his choice was already made, so this is still a simultaneous beat.
+    const youReasonEnd = reasons.length;
     applyEffects(this.state, youOutcome.effects, { fatigueScale: EFFECT_FATIGUE_SCALE });
+    const stateAfterYou = cloneState(this.state);
     // F10: a landed result that changed nothing in the state is a fake success. It cannot report as landed and it
     // cannot score; say so and let the grade treat it as the wasted beat it is.
     const learnerChanged = stateSignature(this.state) !== stateSignature(stateBefore);
     const learnerMoved = !!youOutcome.to && youOutcome.to !== fromSituation && this.ix.sit.has(youOutcome.to);
-    if (!learnerChanged && !learnerMoved && (youOutcome.result === "success" || youOutcome.result === "partial")) {
+    const answersFinish = this.finish?.by === "them" && youOutcome.result === "success" && this.answersLiveFinish(youChoice, this.finish);
+    if (!learnerChanged && !learnerMoved && !answersFinish && (youOutcome.result === "success" || youOutcome.result === "partial")) {
       reasons.unshift({ side: "you", kind: "setup", text: `No effect: ${youChoice.name} leaves the controls, posture and position exactly where they were.` });
       youOutcome = { ...youOutcome, result: "none", label: null, to: null, effects: [] };
     }
+    const oppReasonStart = reasons.length;
     const oppOutcome = this.resolveOpponent(opp, this.state, youChoice, youOutcome, fromSituation, reasons);
+    const oppReasonEnd = reasons.length;
     applyEffects(this.state, oppOutcome.effects, { fatigueScale: EFFECT_FATIGUE_SCALE });
     const oppEffort = opp.micro?.effort ?? opp.threatSim?.effort ?? 0.03;
     // A hard five-minute round is ~120 beats. Base + effort puts the final bell in the 0.5–0.8 band; the authored
@@ -609,24 +653,86 @@ class RollImpl implements Roll {
     this.state.you.fatigue = clamp01(this.state.you.fatigue + 0.003 + youChoice.effort * 0.0055);
     this.state.them.fatigue = clamp01(this.state.them.fatigue + 0.003 + oppEffort * 0.0055);
 
-    // 4. Decide which move wins the beat.
-    const youWin = (youOutcome.result === "success" || youOutcome.result === "partial") && !!youOutcome.to && this.ix.sit.get(youOutcome.to)?.terminal?.kind === "you-win";
-    const threatWins = !youWin && oppOutcome.result === "success" && !!oppOutcome.to;
+    // 4. Decide which move wins the beat. A beat has one position: two successful actions that point at
+    //    different positions are mutually exclusive. Keep this beat's fatigue through any loser-effect rollback.
+    const fatigueAfterBeat = { you: this.state.you.fatigue, them: this.state.them.fatigue };
+    // Resolve one winner and tell the loser it was beaten to it.
+    const youSuccess = youOutcome.result === "success" || youOutcome.result === "partial";
+    const oppSuccess = oppOutcome.result === "success" || oppOutcome.result === "partial";
+    const youMoves = youSuccess && !!youOutcome.to && youOutcome.to !== fromSituation && this.ix.sit.has(youOutcome.to);
+    const oppMoves = oppSuccess && !!oppOutcome.to && oppOutcome.to !== fromSituation && this.ix.sit.has(oppOutcome.to);
+    const sameDestination = youMoves && oppMoves && youOutcome.to === oppOutcome.to;
+    let winner: Side | null = null;
+    if (youMoves && oppMoves && !sameDestination) {
+      winner = this.raceWinner(fromSituation, youOutcome, oppOutcome, youChoice, opp);
+    } else if (oppMoves && !youMoves && youSuccess) {
+      winner = "them";
+    } else if (youMoves && !oppMoves && oppSuccess) {
+      winner = "you";
+    }
     let toSituation = fromSituation;
     let reportedTo = fromSituation;
-    if (threatWins && oppOutcome.to) {
+    let transition: BeatTransition | undefined;
+    let transitionSide: Side = "them";
+    let transitionKind: BeatTransition["kind"] = "landed";
+    let transitionLead = "";
+    if (winner === "them" && oppOutcome.to) {
+      const why = this.preemptWhy("them", fromSituation, stateBefore, youChoice, opp);
+      reasons.splice(youReasonStart, youReasonEnd - youReasonStart);
+      reasons.unshift({ side: "them", kind: "counter", text: `${why} You were too late with "${youChoice.name}".` });
+      youOutcome = { ...youOutcome, result: "preempted", label: null, to: null, effects: [] };
+      // His move owns the state; undo the learner's would-be effects before the position change.
+      this.state = cloneState(stateBefore);
+      applyEffects(this.state, oppOutcome.effects, { fatigueScale: EFFECT_FATIGUE_SCALE });
+      this.state.you.fatigue = Math.max(this.state.you.fatigue, fatigueAfterBeat.you);
+      this.state.them.fatigue = Math.max(this.state.them.fatigue, fatigueAfterBeat.them);
       toSituation = oppOutcome.to;
-      reasons.push({ side: "them", kind: "counter", text: `He got there first — "${opp.name}" — and your "${youChoice.name}" was a beat late.` });
+      transitionSide = "them";
+      transitionKind = opp.threat ? "threat" : "landed";
+      transitionLead = `"${opp.name}" lands`;
+    } else if (winner === "you" && youOutcome.to) {
+      const why = this.preemptWhy("you", fromSituation, stateBefore, youChoice, opp);
+      reasons.splice(oppReasonStart, oppReasonEnd - oppReasonStart);
+      reasons.unshift({ side: "you", kind: "counter", text: `${why} He was too late with "${opp.name}".` });
+      oppOutcome.result = "preempted";
+      this.state = cloneState(stateAfterYou);
+      this.state.you.fatigue = Math.max(this.state.you.fatigue, fatigueAfterBeat.you);
+      this.state.them.fatigue = Math.max(this.state.them.fatigue, fatigueAfterBeat.them);
+      toSituation = youOutcome.to;
+      transitionSide = "you";
+      transitionKind = "landed";
+      transitionLead = `Your "${youChoice.name}" lands`;
+    } else if (oppMoves && oppOutcome.to) {
+      toSituation = oppOutcome.to;
+      if (!sameDestination) reasons.push({ side: "them", kind: "counter", text: `He got there first — "${opp.name}" — and your "${youChoice.name}" was a beat late.` });
+      transitionSide = "them";
+      transitionKind = opp.threat ? "threat" : "landed";
+      transitionLead = `"${opp.name}" lands`;
     } else if (youOutcome.to) {
       toSituation = youOutcome.to;
+      transitionSide = "you";
+      transitionKind = youSuccess ? "landed" : "failure";
+      transitionLead = youSuccess
+        ? `Your "${youChoice.name}" lands`
+        : `Your "${youChoice.name}" fails${youOutcome.opponentAction ? `: ${lowerFirst(withoutStop(youOutcome.opponentAction))}` : ""}`;
     }
     if (toSituation !== fromSituation) {
-      if (!this.ix.sit.has(toSituation)) {
+      const destSit = this.ix.sit.get(toSituation);
+      if (!destSit) {
         reasons.push({ side: "you", kind: "chance", text: "The authored outcome points at a situation that is not written yet; you stay where you are." });
         toSituation = fromSituation;
+      } else if (!transitionLead) {
+        // B: with neither side landing and no defined failure outcome, the position must not drift.
+        reasons.push({ side: "you", kind: "chance", text: "The position does not change: nothing on this beat produced a new situation." });
+        toSituation = fromSituation;
       } else {
+        const place = destSit.terminal ? `the round ends in "${destSit.name}"` : `you are now in "${destSit.name}"`;
+        const text = `${transitionLead}: ${place}.`;
+        reasons.push({ side: transitionSide, kind: transitionKind === "failure" ? "chance" : "setup", text });
+        transition = { side: transitionSide, kind: transitionKind, text };
         this.moveTo(toSituation, this.state);
         reportedTo = toSituation;
+        this.revalidateFinishAfterMove(toSituation, reasons);
       }
     }
     this.reconcileFinish();
@@ -687,6 +793,8 @@ class RollImpl implements Roll {
       stateAfter: cloneState(this.state),
       forces: [...youChoice.forces, ...opp.forces],
       reasons,
+      ...(this.submissions.length ? { submissions: this.submissions.map(s => ({ ...s })) } : {}),
+      ...(transition ? { transition } : {}),
       ...(better ? { better } : {}),
       score: cloneScore(this.score),
       ...(terminal ? { terminal } : {}),
@@ -818,7 +926,7 @@ class RollImpl implements Roll {
       if (failure) {
         reasons.push({ side: "them", kind: "chance", text: failure.outcome.opponentAction });
         return {
-          result: failure.outcome.label === "countered" || failure.outcome.label === "reversal" ? "countered" : "failed",
+          result: outcomeResult(failure.outcome.label),
           label: failure.outcome.label,
           to: failure.outcome.to,
           reasons,
@@ -834,7 +942,7 @@ class RollImpl implements Roll {
       if (failure) {
         reasons.push({ side: "them", kind: "chance", text: failure.outcome.opponentAction });
         return {
-          result: failure.outcome.label === "countered" || failure.outcome.label === "reversal" ? "countered" : "failed",
+          result: outcomeResult(failure.outcome.label),
           label: failure.outcome.label,
           to: failure.outcome.to,
           reasons,
@@ -866,7 +974,7 @@ class RollImpl implements Roll {
     }
     reasons.push({ side: "them", kind: "chance", text: outcome.opponentAction });
     return {
-      result: outcome.label === "countered" || outcome.label === "reversal" ? "countered" : "failed",
+      result: outcomeResult(outcome.label),
       label: outcome.label,
       to: outcome.to,
       reasons,
@@ -908,12 +1016,28 @@ class RollImpl implements Roll {
       && (this.ix.sit.get(outcome.to)?.terminal?.kind === "you-win" || /\.tap-/.test(outcome.to)));
   }
 
+  /** Does this action answer the live submission (authored answer or a lock-family defence)? */
+  private answersLiveFinish(choice: InternalChoice, active: ActiveFinish): boolean {
+    if (choice.option && active.threatId) {
+      const threat = this.ix.threat.get(active.threatId);
+      if (threat?.answers.includes(choice.option.id)) return true;
+    }
+    return false;
+  }
+
   private isFinishThreat(threat: { to: string; name: string }): boolean {
     return this.ix.sit.get(threat.to)?.terminal?.kind === "you-lose" || /\.tapped-/.test(threat.to);
   }
 
+  /** A terminal of the expected kind, authored or by the `tap-`/`tapped-` naming convention. */
+  private isTapTarget(id: string, kind: "you-win" | "you-lose"): boolean {
+    const sit = this.ix.sit.get(id);
+    if (sit?.terminal?.kind === kind) return true;
+    return kind === "you-win" ? /\.tap-/.test(id) : /\.tapped-/.test(id);
+  }
+
   /** Start or continue the staged finish for one side. A new submission always begins at stage 0 (entry). */
-  private ensureFinish(by: Side, name: string, tag: ActionTag, optionId?: string, threatId?: string, sim?: OptionSim, needs: Need[] = [], terminalTo?: string): ActiveFinish {
+  private ensureFinish(by: Side, name: string, tag: ActionTag, optionId?: string, threatId?: string, sim?: OptionSim, needs: Need[] = [], terminalTo?: string, source?: { kind: "option" | "threat"; id: string }): ActiveFinish {
     const control = submissionControl(name, tag) ?? "arm-isolated";
     const same = this.finish
       && this.finish.by === by
@@ -932,6 +1056,7 @@ class RollImpl implements Roll {
       ...(terminalTo ? { terminalTo } : {}),
       ...(optionId ? { optionId } : {}),
       ...(threatId ? { threatId } : {}),
+      ...(source ? { source } : {}),
     };
     return this.finish;
   }
@@ -997,6 +1122,18 @@ class RollImpl implements Roll {
     if (controlQuality(this.state, this.finish.by, this.finish.control) <= 0) this.finish = null;
   }
 
+  /** Record one staged advance so the beat record shows what was worked, not only how the position moved. */
+  private logSubmission(by: Side, active: ActiveFinish, stage: BeatSubmission["stage"], terminalTo?: string): void {
+    this.submissions.push({
+      by,
+      name: active.name,
+      control: active.control,
+      stage,
+      ...(active.source ? { source: { ...active.source } } : {}),
+      ...(terminalTo ? { terminalTo } : {}),
+    });
+  }
+
   private finishPrereqsMissing(state: MicroState, active: ActiveFinish): number {
     return active.needs
       .filter(need => !(need.kind === "control" && need.control === active.control) && !needSatisfied(state, need))
@@ -1010,7 +1147,7 @@ class RollImpl implements Roll {
   }
 
   private finishProgressChance(state: MicroState, report: NeedReport, active: ActiveFinish, defenseP = 0, successShare = 1): number {
-    const base = active.stage === 0 ? 0.29 : 0.27;
+    const base = active.stage === 0 ? 0.28 : 0.26;
     let f = this.sideFactor(state, active.by, "submission", report);
     if (active.by === "them") {
       const missing = this.finishPrereqsMissing(state, active);
@@ -1028,8 +1165,8 @@ class RollImpl implements Roll {
       const missing = this.finishPrereqsMissing(state, active);
       if (missing > 0) f *= 0.15;
     }
-    f *= 1 - 0.65 * clamp01(defenseP * this.defenseWeight(active));
-    return Math.max(0.06, Math.min(0.82, base * f));
+    f *= 1 - 0.85 * clamp01(defenseP * this.defenseWeight(active));
+    return Math.max(0.001, Math.min(0.82, base * f));
   }
 
   private resolveFinishOption(option: Option, sim: OptionSim, state: MicroState, opp: OpponentAction, reasons: ResolutionReason[]): BeatOutcome {
@@ -1041,7 +1178,7 @@ class RollImpl implements Roll {
       if (failure) {
         reasons.push({ side: "them", kind: "chance", text: failure.outcome.opponentAction });
         return {
-          result: failure.outcome.label === "countered" || failure.outcome.label === "reversal" ? "countered" : "failed",
+          result: outcomeResult(failure.outcome.label),
           label: failure.outcome.label,
           to: failure.outcome.to,
           reasons,
@@ -1052,7 +1189,7 @@ class RollImpl implements Roll {
       return { result: "failed", label: null, to: null, reasons, effects: sim.failEffects ?? [] };
     }
     const terminalSuccess = option.outcomes.find(o => o.label === "success" && this.ix.sit.get(o.to)?.terminal?.kind === "you-win");
-    const active = this.ensureFinish("you", option.name, sim.tag, option.id, undefined, sim, sim.needs, terminalSuccess?.to);
+    const active = this.ensureFinish("you", option.name, sim.tag, option.id, undefined, sim, sim.needs, terminalSuccess?.to, { kind: "option", id: option.id });
     const defense = this.defenseFor(active, opp);
     if (active.stage < 2) {
       const totalWeight = option.outcomes.reduce((s, o) => s + Math.max(0, o.weight), 0) || 1;
@@ -1061,6 +1198,7 @@ class RollImpl implements Roll {
       if (this.rng.next() < p) {
         active.stage = (active.stage + 1) as 1 | 2;
         this.setFinishControl(state, "you", active.control, active.stage === 1 ? 1 : 2);
+        this.logSubmission("you", active, active.stage === 1 ? "entry" : "lock");
         const gained = this.gainPrerequisite(state, sim.needs, "you", active.control);
         const stageText = active.stage === 1
           ? `Entry: you secure the ${prettyTag(active.control)} at quality 1. He is still fighting the lock.`
@@ -1082,6 +1220,7 @@ class RollImpl implements Roll {
       const success = option.outcomes.find(o => o.label === "success" && (this.ix.sit.get(o.to)?.terminal?.kind === "you-win" || /\.tap-/.test(o.to)))
         ?? option.outcomes.find(o => o.label === "success");
       if (success) {
+        this.logSubmission("you", active, "finish", success.to);
         this.finish = null;
         reasons.push({ side: "you", kind: "setup", text: `The ${prettyTag(active.control)} is finished: he taps.` });
         if (success.opponentAction) reasons.push({ side: "them", kind: "chance", text: success.opponentAction });
@@ -1101,7 +1240,7 @@ class RollImpl implements Roll {
     if (escape) {
       reasons.push({ side: "them", kind: "chance", text: escape.outcome.opponentAction });
       return {
-        result: escape.outcome.label === "countered" || escape.outcome.label === "reversal" ? "countered" : "failed",
+        result: outcomeResult(escape.outcome.label),
         label: escape.outcome.label,
         to: escape.outcome.to,
         reasons,
@@ -1114,8 +1253,14 @@ class RollImpl implements Roll {
 
   private resolveThreatFinish(threat: { id: string; name: string; to: string; tell: string; answers: string[] }, sim: ThreatSim | undefined, state: MicroState, youChoice: InternalChoice, youOutcome: BeatOutcome, reasons: ResolutionReason[]): BeatOutcome {
     const control = submissionControl(threat.name, sim?.tag ?? "") ?? "arm-isolated";
+    const authoredThreat = !threat.id.startsWith("finish.");
     const sameControl = this.finish?.by === "them" && this.finish.control === control ? this.finish : null;
-    const active = sameControl ?? this.ensureFinish("them", threat.name, sim?.tag ?? "finish", undefined, threat.id, undefined, sim?.needs ?? [], threat.to);
+    const active = sameControl ?? this.ensureFinish("them", threat.name, sim?.tag ?? "finish", undefined, threat.id, undefined, sim?.needs ?? [], threat.to,
+      authoredThreat ? { kind: "threat", id: threat.id } : undefined);
+    if (sameControl && authoredThreat) {
+      sameControl.source = { kind: "threat", id: threat.id };
+      if (this.isTapTarget(threat.to, "you-lose")) sameControl.terminalTo = threat.to;
+    }
     const report = this.needsReport(state, sim?.needs ?? []);
     const answers = (youChoice.option && threat.answers.includes(youChoice.option.id))
       || (sim?.counteredBy.includes(youChoice.tag) ?? false)
@@ -1130,6 +1275,7 @@ class RollImpl implements Roll {
         active.stage = (active.stage + 1) as 1 | 2;
         const gained = this.gainPrerequisite(state, sim?.needs ?? [], "them", control);
         this.setFinishControl(state, "them", control, active.stage === 1 ? 1 : 2);
+        this.logSubmission("them", active, active.stage === 1 ? "entry" : "lock");
         reasons.push({
           side: "them",
           kind: "setup",
@@ -1149,7 +1295,23 @@ class RollImpl implements Roll {
       return { result: "failed", label: null, to: null, reasons, effects: [] };
     }
     const pFinish = this.finishChance(state, report, active, defenseP);
+    if (defended && youOutcome.result === "success") {
+      // The learner ran the authored answer to this finish cleanly: the lock comes off the line, not a
+      // coin-flip tap through a correct defence. Drop a stage and make him re-secure the angle.
+      const quality = controlQuality(state, "them", control);
+      if (quality > 1) {
+        this.setFinishControl(state, "them", control, (quality - 1) as 1 | 2);
+        active.stage = 1;
+        reasons.push({ side: "you", kind: "counter", text: `Your ${youChoice.name} breaks the angle: the ${prettyTag(control)} drops to quality ${quality - 1}.` });
+      } else {
+        state.controls = state.controls.filter(c => !(c.by === "them" && c.kind === control));
+        this.finish = null;
+        reasons.push({ side: "you", kind: "counter", text: `Your ${youChoice.name} strips the ${prettyTag(control)}.` });
+      }
+      return { result: "failed", label: null, to: null, reasons, effects: [] };
+    }
     if (this.rng.next() < pFinish) {
+      this.logSubmission("them", active, "finish", threat.to);
       this.finish = null;
       reasons.push({ side: "them", kind: "setup", text: `The ${prettyTag(control)} finishes: you tap.` });
       return { result: "success", label: "success", to: threat.to, reasons, effects: [] };
@@ -1171,10 +1333,14 @@ class RollImpl implements Roll {
     if (active) {
       active.terminalTo = tapped.id;
     } else {
-      active = this.ensureFinish("them", name, "finish", undefined, `finish.${tapped.id}`, undefined, [], tapped.id);
+      active = this.ensureFinish("them", name, "finish", undefined, `finish.${tapped.id}`, undefined, [], tapped.id,
+        youChoice.choice.kind === "option" ? { kind: "option", id: youChoice.choice.id } : undefined);
     }
+    if (youChoice.choice.kind === "option") active.source = { kind: "option", id: youChoice.choice.id };
+    const previousStage = active.stage;
     active.stage = Math.max(active.stage, 1) as 1 | 2;
     this.setFinishControl(this.state, "them", control, active.stage >= 2 ? 2 : 1);
+    if (active.stage > previousStage) this.logSubmission("them", active, active.stage === 1 ? "entry" : "lock");
     reasons.push({
       side: "them",
       kind: "counter",
@@ -1375,6 +1541,117 @@ class RollImpl implements Roll {
     this.state = dest;
   }
 
+  /**
+   * Defect A: a submission does not follow the bodies into an unrelated position. After a move, keep the live finish
+   * only when the destination authors the same lock or a finish option/threat, and when it has an authored tap in
+   * that same position (so the label names where the tap happened). Otherwise drop it and say why.
+   */
+  private revalidateFinishAfterMove(to: string, reasons: ResolutionReason[]): void {
+    const active = this.finish;
+    if (!active) return;
+    const dest = this.ix.sit.get(to);
+    if (!dest || dest.terminal) return;
+    const continuation = this.continuationAt(to, active);
+    if (!continuation) {
+      this.dropFinish(active, to, reasons);
+      return;
+    }
+    active.terminalTo = continuation.terminalTo;
+    if (continuation.option) {
+      const sim = this.optionSim.get(continuation.option.id);
+      const failures = continuation.option.outcomes
+        .filter(outcome => outcome.label !== "success" && outcome.label !== "partial")
+        .map(outcome => outcome.opponentAction);
+      const plan = defensePlan(sim?.counteredBy ?? [], failures, active.control);
+      active.optionId = continuation.option.id;
+      active.name = continuation.option.name;
+      active.needs = sim?.needs ?? [];
+      active.early = plan.early;
+      active.late = plan.late;
+      active.source = { kind: "option", id: continuation.option.id };
+    } else if (continuation.threat) {
+      active.threatId = continuation.threat.id;
+      active.name = continuation.threat.name;
+      active.needs = this.threatSim.get(continuation.threat.id)?.needs ?? [];
+      active.source = { kind: "threat", id: continuation.threat.id };
+    } else {
+      // The destination authors the grip itself, not a named action: the state is the author from here on.
+      delete active.source;
+    }
+    const needed = active.stage >= 2 ? 2 : 1;
+    if (controlQuality(this.state, active.by, active.control) < needed) {
+      this.setFinishControl(this.state, active.by, active.control, needed as 1 | 2);
+    }
+    reasons.push({
+      side: "them",
+      kind: "setup",
+      text: active.by === "them"
+        ? `He keeps the ${prettyTag(active.control)} through the move: the ${lockNoun(active.control)} is still live in "${dest.name}".`
+        : `The ${lockNoun(active.control)} follows you into "${dest.name}": the ${prettyTag(active.control)} is still on.`,
+    });
+  }
+
+  /** The authored continuation of a live finish at the destination, or null when the new situation has none. */
+  private continuationAt(id: string, active: ActiveFinish): Continuation | null {
+    const dest = this.ix.sit.get(id);
+    if (!dest) return null;
+    const destState = this.baseStates.get(id);
+    // `arm-isolated` is a generic "trapped arm", not a lock name: only an authored finish option/threat can carry it.
+    const grip = active.control !== "arm-isolated" && !!destState && controlQuality(destState, active.by, active.control) > 0;
+    let option: Option | undefined;
+    let threat: Threat | undefined;
+    if (active.by === "you") {
+      option = (this.ix.optionsFrom.get(id) ?? []).find(candidate => {
+        const tag = this.optionSim.get(candidate.id)?.tag ?? tagForName(candidate.name);
+        if (submissionControl(candidate.name, tag) !== active.control) return false;
+        return candidate.outcomes.some(outcome =>
+          (outcome.label === "success" || outcome.label === "partial") && this.isTapTarget(outcome.to, "you-win"));
+      });
+    } else {
+      threat = (this.ix.threatsFrom.get(id) ?? []).find(candidate => {
+        const tag = this.threatSim.get(candidate.id)?.tag ?? "finish";
+        if (submissionControl(candidate.name, tag) !== active.control) return false;
+        return this.isTapTarget(candidate.to, "you-lose");
+      });
+    }
+    if (!grip && !option && !threat) return null;
+    const terminalTo = this.finishTerminalAt(dest, active, option, threat);
+    if (!terminalTo) return null;
+    return { terminalTo, ...(option ? { option } : {}), ...(threat ? { threat } : {}) };
+  }
+
+  /** A tap for this lock in the destination's own position, so the finish label names where it happened. */
+  private finishTerminalAt(dest: Situation, active: ActiveFinish, option?: Option, threat?: Threat): string | null {
+    if (option) {
+      const target = option.outcomes.find(outcome =>
+        (outcome.label === "success" || outcome.label === "partial") && this.isTapTarget(outcome.to, "you-win"));
+      if (target) return target.to;
+    }
+    if (threat && this.isTapTarget(threat.to, "you-lose")) return threat.to;
+    const expected = active.by === "you" ? "you-win" : "you-lose";
+    for (const situation of this.world.situations) {
+      if (situation.positionId !== dest.positionId || situation.terminal?.kind !== expected) continue;
+      const control = submissionControl(`${situation.name} ${situation.terminal.note}`, "");
+      if (control === active.control) return situation.id;
+    }
+    return null;
+  }
+
+  private dropFinish(active: ActiveFinish, to: string, reasons: ResolutionReason[]): void {
+    this.finish = null;
+    const base = this.baseStates.get(to);
+    if (!base || controlQuality(base, active.by, active.control) === 0) {
+      this.state.controls = this.state.controls.filter(control => !(control.by === active.by && control.kind === active.control));
+    }
+    const dest = this.ix.sit.get(to);
+    const next = (this.ix.threatsFrom.get(to) ?? []).find(threat => this.isTapTarget(threat.to, "you-lose"));
+    const subject = active.by === "them"
+      ? `The ${lockNoun(active.control)} is left behind: "${dest?.name ?? to}" does not keep his ${prettyTag(active.control)}, so he loses the submission`
+      : `Your ${lockNoun(active.control)} does not survive the move: "${dest?.name ?? to}" does not keep your ${prettyTag(active.control)}, so the finish is gone`;
+    const tail = active.by === "them" && next ? `; his next attack is ${thirdPersonName(next.name)}` : "";
+    reasons.push({ side: "you", kind: "chance", text: `${subject}${tail}.` });
+  }
+
   private stateFor(id: string): MicroState {
     const base = this.baseStates.get(id);
     return base ? cloneState(base) : emptyState();
@@ -1503,6 +1780,41 @@ class RollImpl implements Roll {
       best = Math.max(best, this.expectedChoiceValue(probe, situationId, state, likely, id => this.valueOf(id)));
     }
     return best;
+  }
+
+  /** Which simultaneous move reaches the new position first. Terminal beats initiative; ties stay with him (the
+   * authored resolver always let the opponent's successful move win a contested beat). */
+  private raceWinner(from: string, youOutcome: BeatOutcome, oppOutcome: BeatOutcome, youChoice: InternalChoice, opp: OpponentAction): Side {
+    if (youOutcome.to && this.ix.sit.get(youOutcome.to)?.terminal?.kind === "you-win") return "you";
+    if (oppOutcome.to && this.ix.sit.get(oppOutcome.to)?.terminal?.kind === "you-lose") return "them";
+    const initiative = this.ix.sit.get(from)?.initiative;
+    if (initiative === "you") return "you";
+    if (initiative === "them") return "them";
+    // His action is the authored threat/micro and is assumed to be one beat; a multi-beat learner commitment is
+    // read and beaten, while a two-beat threat loses to a one-beat learner move.
+    const yourBeats = youChoice.optionSim?.beats ?? 1;
+    const theirBeats = opp.threatSim ? 1 : 1;
+    if (yourBeats < theirBeats) return "you";
+    if (theirBeats < yourBeats) return "them";
+    return "them";
+  }
+
+  /** One line explaining which timing/grip/posture fact won the race. */
+  private preemptWhy(winner: Side, from: string, state: MicroState, youChoice: InternalChoice, opp: OpponentAction): string {
+    const initiative = this.ix.sit.get(from)?.initiative;
+    if (winner === "them" && initiative === "them") return `He had the initiative — "${opp.name}" was already moving.`;
+    if (winner === "you" && initiative === "you") return `You had the initiative — "${youChoice.name}" was already moving.`;
+    if (winner === "them") {
+      const hisControl = state.controls.find(control => control.by === "them"
+        && ["head-control", "crossface", "collar-tie", "underhook", "front-headlock", "rnc-grip", "wrist-tie"].includes(control.kind));
+      if (hisControl) return `He got there first — his ${prettyTag(hisControl.kind)} was already on you.`;
+      if (state.you.posture < 0.4) return "He got there first — your posture was already broken.";
+      return `He got there first — "${opp.name}" resolved before your move.`;
+    }
+    const yourControl = state.controls.find(control => control.by === "you"
+      && ["head-control", "crossface", "collar-tie", "underhook", "wrist-tie"].includes(control.kind));
+    if (yourControl) return `You got there first — your ${prettyTag(yourControl.kind)} was already on him.`;
+    return `You got there first — "${youChoice.name}" resolved before his move.`;
   }
 
   /**

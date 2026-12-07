@@ -514,6 +514,15 @@ export const MICRO: MicroAction[] = [
     cue: "Cup the heel with the blade of the wrist, toes turned up, and keep the knee line turned; the grip without the clamp is a race.",
   },
   {
+    id: "micro.turn-knee-out", name: "Turn the knee out and strip the heel", tag: "hide-heel", where: [...LEG_TOP], by: "both",
+    needs: [bd("you", "mobility", ">=", 0.25, "the trapped knee can turn down and away")],
+    effects: [lose("them", "heel-exposed"), lose("them", "leg-entanglement"), dial("you", "mobility", 0.06)],
+    counteredBy: ["finish", "leg-entanglement", "pressure"],
+    forces: [f("you", "near-knee", "near-ankle", "twist", 0.6, "knee turning down and away from the heel line")],
+    effort: 0.06,
+    cue: "Turn the trapped knee down and away before you pull; the heel comes free when the knee line clears, not when you pull harder.",
+  },
+  {
     id: "micro.foot-on-hip", name: "Foot on the hip", tag: "foot-on-hip", where: ["open.bottom", "butterfly.bottom", "dlr.bottom", "kguard.bottom", "xguard.bottom", "slx.bottom", "ashi.bottom", "fifty.neutral"], by: "both",
     needs: [bd("you", "mobility", ">=", 0.25, "the foot can reach the hip")],
     effects: [g("you", "foot-on-hip", 2), dial("them", "pressure", -0.05)],

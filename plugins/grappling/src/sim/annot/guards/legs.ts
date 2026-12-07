@@ -389,10 +389,10 @@ export const options: OptionSim[] = [
     beats: 2, effort: 0.32,
   }),
   opt("opt.ashi.bottom.entangled.come-on-top", "pass-knee-slice", {
-    needs: [needBody("them", "base", "<=", 0.45, "his weight must be back off the trapped leg"), needCtl("you", "single-leg", "the ankle grip keeps the leg as you ride up", 2)],
+    needs: [needBody("them", "base", "<=", 0.45, "his weight must be back off the trapped leg", true), needCtl("you", "single-leg", "the ankle grip keeps the leg as you ride up", 2)],
     effects: [gain("you", "near-hip-block", 1), dial("them", "base", -0.25), dial("you", "fatigue", 0.08)],
     fail: [dial("you", "fatigue", 0.09)],
-    counter: ["pressure", "sweep-hip-bump"],
+    counter: ["pressure", "sweep-hip-bump", "hide-heel"],
     forces: [force("you", "near-ankle", "near-hip", "lift", 0.8, "your outside hook drives his far hip"), force("you", "chest", "near-leg", "drive-forward", 0.7, "your chest turns over the trapped leg")],
     beats: 2, effort: 0.32,
   }),

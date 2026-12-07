@@ -579,6 +579,20 @@ export function gradeBeats(beats: readonly BeatResult[], ctx: BeatGradeContext =
         due,
       };
     }
+    if (beat.you.result === "preempted") {
+      return {
+        beat: beat.index,
+        rating: better ? 3 : 4,
+        kind: better ? "acceptable" : "best",
+        headline: better
+          ? "Clear second choice; he beat you to the position."
+          : "Best decision; he beat you to the position.",
+        lesson: better ? `Better: ${better.name}. ${better.why}` : tell ? `His tell: ${tell}.` : "The read was sound; his action resolved first.",
+        due,
+        ...(better ? { better: { name: better.name, why: better.why } } : {}),
+      };
+    }
+
     // A live submission answer that is a soft requirement miss is still weak, even if a better line exists.
     if (!good && needReason) {
       return {

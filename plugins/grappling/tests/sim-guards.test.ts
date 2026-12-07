@@ -251,6 +251,45 @@ test("decision grades: ranked play is mostly the best line, not a wall of 2s", (
   assert.ok((ratings[1] + ratings[2]) / total < 0.2, `ranked play still grades weak too often: ${JSON.stringify(ratings)}`);
 });
 
+// ---- Simultaneous resolution ------------------------------------------------------------------------------------
+
+test("no beat reports both sides landed while only one position change took effect (500 rolls)", () => {
+  let beats = 0;
+  let bothMoved = 0;
+  let preempted = 0;
+  let compatibleBoth = 0;
+  for (let r = 0; r < 500; r++) {
+    const seed = (1 + r * 7919) | 0;
+    const roll = createRoll(WORLD, SIM, cfg(WORLD.start, seed));
+    let a = (seed * 2654435761) | 0;
+    const next = (): number => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let beat = 0; beat < 200; beat++) {
+      const view = roll.view();
+      if (view.over) break;
+      roll.step(view.choices[Math.floor(next() * view.choices.length)]!.choice);
+    }
+    for (const beat of roll.view().beats) {
+      beats++;
+      const youLanded = beat.you.result === "success" || beat.you.result === "partial";
+      const themLanded = beat.them.result === "success" || beat.them.result === "partial";
+      if (youLanded && themLanded) {
+        compatibleBoth++;
+        if (beat.fromSituation !== beat.toSituation) bothMoved++;
+      }
+      if (beat.you.result === "preempted" || beat.them.result === "preempted") preempted++;
+    }
+  }
+  assert.ok(beats > 30000, `expected a real soak, got ${beats} beats`);
+  assert.equal(bothMoved, 0, `both sides landed while the position changed ${bothMoved} times`);
+  assert.ok(compatibleBoth > 0, "compatible simultaneous successes must still be possible");
+  assert.ok(preempted > 0, "the race must actually preempt one side sometimes");
+});
+
 // ---- Grade distribution over the soak ---------------------------------------------------------------------------
 
 interface GradeDistribution {
