@@ -16,9 +16,9 @@ athlete profile (belt, weight, height, body notes, current game).
 
 | Tab | Purpose |
 | --- | --- |
-| **Map** | Interactive graph (SVG, hand-rolled clustered layout, zoom/pan, level-of-detail labels) of 58 positions, 52 submissions, 22 principles and 290 edges. Filters: perspective, layer, family, hub, ruleset legality. Nodes are coloured by mastery; decaying items get an amber dashed ring. Click a node or edge for the panel: details, outgoing techniques, dilemmas ("if they …"), principles, clips, mastery, **Mark…**, **Teach me this**, recall check. A running roll is highlighted live. |
+| **Map** | Interactive graph (SVG, hand-rolled clustered layout, zoom/pan, level-of-detail labels) of 58 positions, 53 submissions, 22 principles and 304 edges (93 dilemmas). Filters: perspective, layer, family, hub, ruleset legality. Nodes are coloured by mastery; decaying items get an amber dashed ring. Dilemma labels are placed with collision avoidance (`src/ui/labels.ts`); labels with no free spot appear on hover. Click a node or edge for the panel: details, outgoing techniques, dilemmas ("if …"), principles, clips, mastery, **Mark…**, **Teach me this**, recall check. A running roll is highlighted live. |
 | **Encyclopedia** | Every submission grouped by family with the four required attributes (control prerequisites, mechanism, early-stage counter, late-stage escape), legality per ruleset, entries, dilemma pivots, principles and search. |
-| **Curriculum** | Phase 1 breadth-first skeleton (all 15 hubs, all 5 families), then the seven dilemma systems in plan order: front-headlock web, kimura trap web, mount triad, survival, judo top game, back control, leg entanglements. Progress comes from mastery. Each unit can copy a teaching goal. **Export game plan** builds a Mermaid/SVG one-pager of your A-game. |
+| **Curriculum** | Phase 1 breadth-first skeleton (all 15 hubs, all 5 families), then the seven dilemma systems in plan order: front-headlock web, kimura trap web, mount triad, survival, judo top game, back control, leg entanglements. Progress comes from mastery. **Teach me this unit** opens a native teaching session with the goal prefilled (`ctx.app.startTeaching`; older hosts fall back to copying the goal and opening Home). **Export game plan** builds a Mermaid/SVG one-pager of your A-game. |
 | **Mat log** | Voice or text dump after training, with date and partner notes. A debrief worker maps it onto graph ids, then you get a **holes report** (no known escape or advance, high failure rate, recurring missing prerequisites) and **2–3 pre-session micro-drills** with a win condition and a reset rule. Unknown techniques become proposals you confirm. |
 | **Spar** | Text roll simulator: choose a start position, your perspective and an opponent style. The opponent plays the highest-percentage counter from the graph and never concedes a finish on the first attempt. A tool updates the roll's position (the Map follows). Ending the roll runs a short debrief recorded as *simulated* evidence. |
 
@@ -43,8 +43,9 @@ Four layers (`src/types.ts`, validated by `src/schema.ts`):
 4. **Edges**: technique edges typed `transition`, `pass`, `sweep`, `takedown`, `throw`, `submission-entry`, `escape`, `retention`, `back-take`, and **dilemma edges** labelled with the opponent's reaction, for example `arm triangle --[frames neck, turns away]--> back`.
 
 The seed covers all required dilemma systems and the judo throws (collar tie, underhook, ko-uchi,
-o-soto, uchi-mata, harai-goshi, sumi-gaeshi, tani-otoshi) with transitions into kesa, ushiro kesa, kuzure kesa and north-south. Slam-type techniques are flagged and gated by ruleset.
-`npm test` checks that the seed has no dangling references, every submission has all four attributes, every family and system is present and nothing is orphaned.
+o-soto, uchi-mata, harai-goshi, kata-guruma, de-ashi-harai, okuri-ashi-harai, sumi-gaeshi, tani-otoshi) with transitions into kesa, ushiro kesa, kuzure kesa, kata-gatame and north-south. Slam-type techniques are flagged and gated by ruleset.
+Legality is cited per ruleset at the top of `src/seed/subs.ts` (IBJJF table 6.2.3 incl. the 2027 changes, ADCC, EBI-style beginner sub-only). `src/seed/REVIEW.md` lists sources, changes and what still needs a coach's eye.
+`npm test` checks that the seed has no dangling references or unresolved legality, every submission has all four attributes with real content, every family and system is present and nothing is orphaned.
 
 ## Mastery
 
@@ -68,6 +69,22 @@ Domain-gated instructions ("when the session's subject is grappling …, otherwi
 - In practice act as a resisting opponent with the most common counter before accepting a finish.
 
 Tools (all agents): `grappling_graph_query` (subgraph around a position/technique, with legality and mastery), `grappling_record_taught` (adds or patches nodes, edges and attributes; user-taught data overrides seed; atomic and validated), `grappling_record_practice`, `grappling_mastery` (weak / decaying / failing items).
+
+### Practice problem types
+
+Registered with `registerProblemType` / `registerProblemRenderer` for native practice sessions (`src/practice/`, `src/ui/practice.ts`):
+
+| Tool | Learner does | `processSubmission` observations (never a verdict) |
+| --- | --- | --- |
+| `grappling_scenario` | Reads a live situation (position, role, grips, opponent reaction, ruleset; small SVG diagram) and states a priority and the next 2–3 moves, optional why. | Fuzzy-matched graph techniques/edges, principles they imply, legality under the ruleset. |
+| `grappling_sequence` | Reorders shuffled steps (drag or keyboard); shuffle is deterministic from the pose. | Out-of-order positions, longest correct run. |
+| `grappling_dilemma` | Picks or types the follow-up that punishes the opponent's reaction. | Whether it matches the dilemma destination, alternatives that also punish. |
+
+The practice agent is told to prefer these for grappling, to answer a finish with the most common counter, and to conclude only after a revision handles it.
+
+![Scenario problem](docs/practice-scenario.png)
+![Sequence problem](docs/practice-sequence.png)
+![Dilemma problem](docs/practice-dilemma-submitted.png)
 
 ## Clips and game plan
 

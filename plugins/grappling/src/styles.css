@@ -182,3 +182,58 @@
 .gr-video { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; }
 .gr-predict { margin-top: 10px; padding: 10px; border: 1px solid #e879f9; border-radius: 8px; }
 .gr-predict[hidden] { display: none; }
+.gr-edge-hover { stroke-width: 4px; }
+
+/* Native practice problem renderers (outside .gr-root, so they carry their own base rules). */
+.grp-root { display: flex; flex-direction: column; gap: 8px; color: var(--foreground); font-size: 13px; }
+.grp-root * { box-sizing: border-box; }
+.grp-situation { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.grp-diagram { width: 168px; height: 88px; flex: none; color: var(--foreground); }
+.grp-diagram-label { font-size: 9px; font-weight: 600; }
+.grp-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; flex: 1; min-width: 200px; }
+.grp-facts dt { opacity: .6; }
+.grp-facts dd { margin: 0; }
+.grp-field { display: flex; flex-direction: column; gap: 3px; }
+.grp-caption { font-size: 11px; opacity: .65; }
+.grp-moves { display: flex; flex-direction: column; gap: 4px; }
+.grp-root input[type="text"], .grp-root textarea { background: transparent; color: inherit; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font: inherit; width: 100%; }
+.grp-root textarea { resize: vertical; }
+.grp-q { margin: 2px 0 0; font-weight: 600; }
+.grp-options { display: flex; flex-direction: column; gap: 4px; }
+.grp-option { display: flex; gap: 8px; align-items: flex-start; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.grp-option:has(input:checked) { border-color: #4c8dff; background: color-mix(in oklab, #4c8dff 12%, transparent); }
+.grp-hint { margin: 0; font-size: 11.5px; opacity: .65; }
+.grp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.grp-step { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+.grp-steps:not(.grp-steps-ro) .grp-step { cursor: grab; }
+.grp-step:focus-visible { outline: 2px solid #4c8dff; outline-offset: 1px; }
+.grp-step.grp-grabbed { border-color: #4c8dff; background: color-mix(in oklab, #4c8dff 16%, transparent); box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.grp-step.grp-dragging { opacity: .45; }
+.grp-step.grp-over { border-color: #4c8dff; border-style: dashed; }
+.grp-step.grp-right { border-color: #2fb457; }
+.grp-step.grp-wrong { border-color: #e5484d; }
+.grp-step.grp-run { background: color-mix(in oklab, #2fb457 14%, transparent); }
+.grp-grip { opacity: .45; letter-spacing: -2px; }
+.grp-n { opacity: .6; min-width: 1.4em; text-align: right; font-variant-numeric: tabular-nums; }
+.grp-step-text { flex: 1; }
+.grp-mark { font-weight: 700; }
+.grp-right .grp-mark { color: #2fb457; }
+.grp-wrong .grp-mark { color: #e5484d; }
+.grp-mini { appearance: none; border: 1px solid var(--border); background: transparent; color: inherit; border-radius: 5px; width: 24px; height: 22px; line-height: 1; cursor: pointer; font: inherit; }
+.grp-mini:disabled { opacity: .3; cursor: default; }
+.grp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.grp-answer { margin: 0; padding-left: 20px; }
+.grp-why { margin: 0; opacity: .85; }
+.grp-obs { padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px; margin-top: 4px; }
+.grp-obs h4 { margin: 0 0 4px; font-size: 11.5px; opacity: .7; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.grp-line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 3px 0; }
+.grp-k { opacity: .6; min-width: 8.5em; }
+.grp-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.grp-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; border: 1px solid var(--border); }
+.grp-ok { border-color: #2fb457; color: #2fb457; }
+.grp-warn { border-color: #f0a020; color: #f0a020; }
+.grp-bad { border-color: #e5484d; color: #e5484d; }
+p.grp-bad { border: 0; margin: 0; }
+.grp-muted { opacity: .6; }
+.grp-match em { opacity: .6; font-style: normal; font-size: 11px; }
+.grp-raw { white-space: pre-wrap; font-size: 11px; margin: 0; }

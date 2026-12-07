@@ -56,7 +56,7 @@ export function actionRow(app: App, id: string, signal: AbortSignal, opts: { map
   handles.push(mark);
   handles.push(mountButton(app, teachHost, {
     label: "Teach me this", variant: "secondary", size: "sm",
-    title: "Copies a teaching goal to the clipboard and opens Home. Paste it into a new teaching session.",
+    title: "Opens a new teaching session with this goal prefilled. On older hosts it copies the goal and opens Home instead.",
     onClick: () => app.teachNode(id),
   }, signal));
   if (opts.map) {

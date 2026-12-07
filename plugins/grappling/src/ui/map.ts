@@ -1,6 +1,7 @@
 import { availability, itemName, reactionLabel, searchNodes, type GraphIndex } from "../graph.ts";
 import { computeLayout, type Layout } from "../layout.ts";
-import { FAMILIES, FAMILY_LABEL, type Family, type GraphEdge, type GraphNode, type Perspective } from "../types.ts";
+import { FAMILIES, FAMILY_LABEL, type DilemmaEdge, type Family, type GraphEdge, type GraphNode, type Perspective } from "../types.ts";
+import { placeLabels, type Box } from "./labels.ts";
 import { App, STATE_COLOR } from "./app.ts";
 import { clipsSection } from "./clips.ts";
 import { h, svg, clear, pct } from "./dom.ts";
@@ -52,8 +53,8 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     defs.append(svg("marker", { id: `gr-arrow-${key}`, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: "auto", markerUnits: "userSpaceOnUse" }, svg("path", { d: "M0,0 L10,5 L0,10 z", fill: color })));
   }
   const world = svg("g", { class: "gr-world" });
-  const hubLayer = svg("g"), edgeLayer = svg("g"), tempLayer = svg("g"), nodeLayer = svg("g"), labelLayer = svg("g");
-  world.append(hubLayer, edgeLayer, tempLayer, nodeLayer, labelLayer);
+  const hubLayer = svg("g"), edgeLayer = svg("g"), tempLayer = svg("g"), nodeLayer = svg("g"), labelLayer = svg("g"), hoverLayer = svg("g");
+  world.append(hubLayer, edgeLayer, tempLayer, nodeLayer, labelLayer, hoverLayer);
   canvas.append(defs, world);
   canvasWrap.append(canvas);
 
@@ -82,6 +83,18 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     const hit = svg("line", { x1, y1, x2, y2, class: "gr-edge-hit" });
     const dot = svg("circle", { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, r: 4, class: "gr-edge-dot" });
     hit.addEventListener("click", ev => { ev.stopPropagation(); select(e.id); });
+    if (e.kind === "dilemma") {
+      const full = svg("title");
+      full.textContent = reactionLabel(e.reaction);
+      hit.append(full);
+      hit.addEventListener("pointerenter", () => {
+        const t = svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 6, class: "gr-edge-label gr-edge-hover", "text-anchor": "middle" });
+        t.textContent = reactionLabel(e.reaction);
+        clear(hoverLayer);
+        hoverLayer.append(t);
+      });
+      hit.addEventListener("pointerleave", () => clear(hoverLayer));
+    }
     edgeLayer.append(line, hit, dot);
     edgeEls.set(e.id, { edge: e, line, hit, dot });
   }
@@ -145,6 +158,7 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
 
   // ---- viewport ---------------------------------------------------------------------------------------------
   const size = () => ({ w: canvasWrap.clientWidth || 800, h: canvasWrap.clientHeight || 600 });
+  let labelledAt = 0;
   function applyView(): void {
     world.setAttribute("transform", `translate(${vp.tx},${vp.ty}) scale(${vp.k})`);
     canvas.style.setProperty("--gr-inv", String(1 / vp.k));
@@ -153,6 +167,7 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     canvas.classList.toggle("gr-lod-sub", vp.k >= 0.8);
     canvas.classList.toggle("gr-lod-edge", vp.k >= 1.1);
     canvas.classList.toggle("gr-lod-far", vp.k < 0.55);
+    if (vp.k !== labelledAt) { labelledAt = vp.k; drawLabels(); }
   }
   function fit(): void {
     const { w, h: hh } = size();
@@ -232,6 +247,35 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     if (hubSet && !hubSet.has(n.id)) return false;
     return true;
   }
+  /** Dilemma labels only for the selection, placed so they overlap neither each other nor the nodes. Edges with no free spot show theirs on hover. */
+  function drawLabels(): void {
+    clear(labelLayer);
+    const sel = vp.selected;
+    if (!sel) return;
+    const e = ix.edge.get(sel);
+    const wanted = (e ? [e] : [...(ix.out.get(sel) ?? []), ...(ix.inc.get(sel) ?? [])])
+      .filter((ed): ed is DilemmaEdge => ed.kind === "dilemma" && edgeEls.get(ed.id)?.line.style.display !== "none" && !!L.pos[ed.from] && !!L.pos[ed.to])
+      .slice(0, 16);
+    if (!wanted.length) return;
+    const obstacles: Box[] = [];
+    for (const [id, el] of nodeEls) {
+      const p = L.pos[id];
+      if (!p || el.g.style.display === "none") continue;
+      const r = NODE_R * Math.max(1, Math.min(2.4, 0.7 / vp.k)) + 2;
+      obstacles.push({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r });
+      if (vp.k >= 0.55) {
+        const nf = Math.min(30, Math.max(11, 11 / vp.k));
+        const w = el.node.name.length * nf * 0.55;
+        obstacles.push({ x: p.x - w / 2, y: p.y + 25 - nf, w, h: nf * 1.3 });
+      }
+    }
+    const { placed } = placeLabels(wanted.map(ed => ({ id: ed.id, a: L.pos[ed.from]!, b: L.pos[ed.to]!, text: reactionLabel(ed.reaction) })), obstacles, vp.k);
+    for (const lab of placed) {
+      const t = svg("text", { x: lab.x, y: lab.y, class: "gr-edge-label", "text-anchor": "middle" });
+      t.textContent = lab.text;
+      labelLayer.append(t);
+    }
+  }
   function restyle(): void {
     const sel = vp.selected;
     let hubSet: Set<string> | null = null;
@@ -307,20 +351,8 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
         const b = L.pos[pid];
         if (b) tempLayer.append(svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "gr-principle-link" }));
       }
-      const labelled = e ? [e] : [...(ix.out.get(sel) ?? [])];
-      let slot = 0;
-      for (const ed of labelled) {
-        if (ed.kind !== "dilemma") continue;
-        const pa = L.pos[ed.from], pb = L.pos[ed.to];
-        if (!pa || !pb || edgeEls.get(ed.id)?.line.style.display === "none") continue;
-        // stagger along the edge so labels from one node do not stack on each other
-        const frac = e ? 0.5 : 0.4 + 0.1 * (slot % 5);
-        const t = svg("text", { x: pa.x + (pb.x - pa.x) * frac, y: pa.y + (pb.y - pa.y) * frac - 6 + (slot % 3) * 2, class: "gr-edge-label", "text-anchor": "middle" });
-        t.textContent = reactionLabel(ed.reaction);
-        labelLayer.append(t);
-        slot++;
-      }
     }
+    drawLabels();
     // live roll highlight
     const live_ = app.state.activeSpar?.currentPosition;
     const lp = live_ ? L.pos[live_] : undefined;

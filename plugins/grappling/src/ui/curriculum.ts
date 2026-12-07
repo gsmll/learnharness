@@ -60,7 +60,7 @@ export function mountCurriculum(app: App, container: HTMLElement, signal: AbortS
     const actions = h("div", { class: "gr-actions" });
     const teach = h("span"), map = h("span");
     actions.append(teach, map);
-    mountButton(app, teach, { label: "Teach me this unit", size: "sm", variant: "secondary", title: "Copies a teaching goal to the clipboard and opens Home. Paste it into a new teaching session.", onClick: () => app.teachUnit(u) }, sig);
+    mountButton(app, teach, { label: "Teach me this unit", size: "sm", variant: "secondary", title: "Opens a new teaching session with this goal prefilled. On older hosts it copies the goal and opens Home instead.", onClick: () => app.teachUnit(u) }, sig);
     mountButton(app, map, { label: "Open in map", size: "sm", variant: "ghost", disabled: !u.focus.length, onClick: () => { const first = u.focus[0]; if (first) app.showOnMap(first); } }, sig);
     el.append(actions);
     if (isOpen) {

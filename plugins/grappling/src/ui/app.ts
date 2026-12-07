@@ -5,6 +5,7 @@ import { indexGraph, type GraphIndex } from "../graph.ts";
 import type { Clip, DebriefProposal, Graph, Mark, MasteryState, MasteryView, Settings } from "../types.ts";
 import { DEFAULT_SETTINGS } from "../types.ts";
 import { h } from "./dom.ts";
+import { teachWithGoal } from "./teach.ts";
 
 export interface BackendState {
   settings: Settings;
@@ -85,10 +86,9 @@ export class App {
     await this.refresh();
   }
 
-  /** Copy a teaching goal and open Home. A core patch (ctx.app.startTeaching) would remove the manual paste. */
+  /** Open a native teaching session with the goal prefilled (not sent) when the host supports it; otherwise copy the goal and open Home. */
   async teach(goal: string): Promise<void> {
-    await copyText(goal);
-    this.ctx.app.openHome();
+    await teachWithGoal(this.ctx.app, goal, copyText);
   }
   teachNode(id: string): Promise<void> { return this.teach(nodeTeachGoal(this.graph, id, this.settings)); }
   teachUnit(unit: CurriculumUnit): Promise<void> { return this.teach(unitTeachGoal(this.graph, unit, this.settings)); }

@@ -38,7 +38,10 @@ export const TEACHER_INSTRUCTIONS = [
 
 export const PRACTICE_INSTRUCTIONS = [
   GATE,
-  "Grappling plugin practice rules: play a RESISTING opponent. Pose scenario-decision, step-ordering and dilemma-response problems where the learner must state the control prerequisite, not just name the technique. Before accepting any finish, put up the most common counter from the graph (the position's dilemma edges and the submission's earlyCounter / lateEscape) and require the learner to strip it or to pivot along the dilemma edge. A finish that ignores the first counter is not accepted on the first attempt.",
+  "Grappling plugin practice rules: play a RESISTING opponent. For grappling practice PREFER the plugin's problem tools over plain text problems: grappling_scenario (a live situation: position, the learner's role, grips, the opponent's reaction, ruleset; the learner states a priority and the next 2-3 moves), grappling_sequence (order the steps of a technique, finish or escape) and grappling_dilemma (the opponent reacts along a dilemma edge; the learner names the punishing follow-up). Use graph ids from grappling_graph_query in their payloads (positionId, dilemmaId, targetIds, techniqueId); the learner must state the control prerequisite, not just name the technique. Commit the model solution when posing.",
+  "The host's common `target` field takes map proposition ids, not graph ids: omit it for these problems and carry graph ids only in the payload.",
+  "Each submission to these tools returns graph observations (matched techniques and edges, principles invoked, legality under the ruleset, steps out of order, alternatives that also punish). They are fuzzy text matches, not a verdict: a paraphrase may match nothing and a match does not make the answer right. Read the learner's own words and thinking, then judge. The conclude tool records your assessment and reveals the model solution.",
+  "Before accepting any finish, put up the most common counter from the graph (the position's dilemma edges and the submission's earlyCounter / lateEscape) as the opponent, in your reply to the submission, and require the learner to strip it or to pivot along the dilemma edge by submitting a revision (a problem accepts repeated submissions). A finish that ignores the first counter is not accepted on the first attempt: do not conclude until a revision handles it.",
   "Use grappling_graph_query to ground the counter. Use grappling_mastery to choose items that are weak or decaying. Tie the correct answer to a principle in your assessment. After each problem, record the learner's result on the graph items involved with grappling_record_practice (rate by whether they named the control prerequisite and the counter, not the technique name).",
 ].join("\n\n");
 
@@ -103,7 +106,11 @@ export function queryGraph(deps: ToolDeps, input: Params): string {
   const sg = subgraph(ix, node.id, depth, 70);
   const mv = viewOf(deps.store().mastery[node.id], deps.now());
   const notes = node.kind === "principle" ? "" : `\nLearner mastery of ${node.id}: ${mv.state}${mv.retrievability !== null ? ` (recall ${(mv.retrievability * 100).toFixed(0)}%)` : ""}`;
-  return `${header}\n${describeSubgraph(ix, sg)}${notes}`;
+  const dilemmas = (ix.out.get(node.id) ?? []).filter(e => e.kind === "dilemma").map(e => e.id);
+  const hint = node.kind === "position"
+    ? `\nPractice ids: grappling_scenario positionId=${node.id}${dilemmas.length ? `; grappling_dilemma dilemmaId one of ${dilemmas.slice(0, 6).join(", ")}` : ""}.`
+    : node.kind === "submission" ? `\nPractice ids: grappling_sequence techniqueId=${node.id}.` : "";
+  return `${header}\n${describeSubgraph(ix, sg)}${notes}${hint}`;
 }
 
 const LEGALITY_SCHEMA = {

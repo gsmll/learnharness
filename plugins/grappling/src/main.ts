@@ -7,6 +7,7 @@ import { mountEncyclopedia } from "./ui/encyclopedia.ts";
 import { mountMap } from "./ui/map.ts";
 import { mountMatLog } from "./ui/matlog.ts";
 import { mountSpar } from "./ui/spar.ts";
+import { registerPracticeRenderers } from "./ui/practice.ts";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "map", label: "Map" }, { id: "encyclopedia", label: "Encyclopedia" }, { id: "curriculum", label: "Curriculum" }, { id: "matlog", label: "Mat log" }, { id: "spar", label: "Spar" },
@@ -61,6 +62,8 @@ export function activate(ctx: PluginFrontendContext): () => void {
   }));
   disposers.push(ctx.onResync(() => void refresh(true)));
   void refresh(true).catch(() => undefined);
+  // Native practice renderers for the grappling_scenario / grappling_sequence / grappling_dilemma problem types.
+  disposers.push(...registerPracticeRenderers(ctx, app));
 
   // ---- view ---------------------------------------------------------------------------------------------------------
   ctx.registerView({
