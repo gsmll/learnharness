@@ -45,6 +45,14 @@ Both plugins check for these APIs before using them and fall back on hosts that 
 If upstream merges equivalent APIs, take upstream's version when resolving conflicts.
 Still open: a mastery overlay hook on the native graph view (plan item M3).
 
+## Fork-only config change
+
+- `tsconfig.json` excludes `plugins/mandarin` and `plugins/grappling`. They are community plugins,
+  not part of the host build, and have their own stricter tsconfigs. Including them made the
+  Next build's type-check run out of memory on the 2 GB macOS runner. On a merge conflict, keep
+  upstream's file and re-add these two `exclude` lines.
+- `.github/workflows/fork-plugins.yml` typechecks, tests and builds both plugins instead.
+
 ## Generated file noise
 
 `next build` rewrites `next-env.d.ts` to point at `.next/types`, and `next dev` points it back
