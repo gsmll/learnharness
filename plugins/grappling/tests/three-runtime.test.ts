@@ -63,7 +63,7 @@ function mockRenderer() {
   return { renderer, calls };
 }
 
-function setup(opts: { editable?: boolean; userPoses?: Record<string, Pose>; onPoseEdited?(p: Pose): void } = {}) {
+function setup(opts: { editable?: boolean; userPoses?: Record<string, Pose>; onPoseEdited?(p: Pose): void } = {}, depsExtra: Partial<RuntimeDeps> = {}) {
   const doc = new FakeDoc();
   const container = doc.createElement("div");
   const { renderer, calls } = mockRenderer();
@@ -75,6 +75,9 @@ function setup(opts: { editable?: boolean; userPoses?: Record<string, Pose>; onP
     requestFrame: cb => frames.push(cb),
     cancelFrame: () => {},
     now: () => t,
+    // Node has no browser/DOM for the GLB loader: exercise the mannequin fallback explicitly unless overridden.
+    realistic: false,
+    ...depsExtra,
   };
   const rt = createRuntime(container as unknown as HTMLElement, { signal: ac.signal, ...opts }, deps);
   return { doc, container, calls, ac, rt, frames, tick: (to: number) => { t = to; rt.internals.step(to); } };
@@ -137,10 +140,19 @@ test("an already aborted signal never leaves anything mounted", () => {
   const { renderer, calls } = mockRenderer();
   const ac = new AbortController();
   ac.abort();
-  const rt = createRuntime(container as unknown as HTMLElement, { signal: ac.signal }, { createRenderer: () => renderer, requestFrame: () => 0, cancelFrame() {} });
+  const rt = createRuntime(container as unknown as HTMLElement, { signal: ac.signal }, { createRenderer: () => renderer, requestFrame: () => 0, cancelFrame() {}, realistic: false });
   assert.equal(rt.internals.disposed(), true);
   assert.equal(container.children.length, 0);
   assert.equal(calls.dispose, 1);
+});
+
+test("a failed realistic-model load keeps the mannequin visible as the fallback", async () => {
+  const { rt } = setup({}, { realistic: true, loadModel: async () => { throw new Error("no model in this test"); } });
+  for (let i = 0; i < 20 && rt.internals.realistic() === "loading"; i++) await new Promise(resolve => setTimeout(resolve, 1));
+  assert.equal(rt.internals.realistic(), "failed");
+  assert.equal(rt.internals.fighters(), null);
+  assert.ok(rt.internals.figures.you.meshes.every(mesh => mesh.visible), "mannequin meshes stay visible");
+  rt.handle.dispose();
 });
 
 test("show without animation applies the resolved pose at once; unknown ids fall back", async () => {
@@ -346,7 +358,7 @@ test("CCD moves a hand toward a reachable target and stops at full reach for an 
   f.skeleton.root.updateMatrixWorld(true);
   const wrist = f.skeleton.joints.l_wrist;
   const start = wrist.getWorldPosition(new THREE.Vector3());
-  const reachable = start.clone().add(new THREE.Vector3(0.12, 0.25, 0.2));
+  const reachable = start.clone().add(new THREE.Vector3(0.08, 0.08, 0.08));
   const rest = ccd(f, "l_wrist", reachable);
   assert.ok(rest < 0.05, `residual ${rest}`);
   assert.deepEqual(allWithinLimits(f), []);

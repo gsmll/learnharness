@@ -208,6 +208,12 @@ O("closed.bottom.wrist-control", "arm-drag-back", "Arm drag to the back", "back-
 B("closed.bottom.wrist-control", "bicep-slicer", "Bicep slicer", "ill",
   "The bicep slicer is a compression lock and is banned under IBJJF white-belt rules (graph: illegal IBJJF white and submission-only; legal ADCC).",
   "Compete under ADCC rules or in an open-mat no-restriction setting.", { g: "s.bicep-slicer", leg: LEG.adccOnly });
+B("closed.bottom.wrist-control", "cross-collar", "Cross-collar choke", "miss",
+  "It needs a gi collar to grip; this is a no-gi syllabus, so there is nothing to hold. Gi-only.",
+  "Gi training only.", { g: "s.cross-collar" });
+B("closed.bottom.wrist-control", "loop-choke", "Loop choke", "miss",
+  "It needs a deep gi collar grip to roll the forearm across the neck; no-gi has no collar. Gi-only.",
+  "Gi training only.", { g: "s.loop" });
 B("closed.bottom.wrist-control", "wrist-lock", "Crank the wrist", "ill",
   "Attacking the wrist as a joint is illegal in IBJJF; it also lets them retain the arm and strip your grip.",
   "Use the wrist as a handle for kimura/armbar.", { g: "s.wrist-lock", leg: LEG.ankle });
@@ -220,6 +226,14 @@ O("closed.bottom.overhook-angle", "omoplata", "Omoplata from the angle", "submis
   "overhook | their hands not clamped on your shin", "angle fulcrum isolate",
   [["closed.bottom.tap-omoplata", 3, "s", "Has no outlet from the shoulder lock"], ["closed.bottom.stacked", 2, "c", "Stacks or posts hard to relieve the shoulder"], ["closed.bottom.they-postured", 3, "x", "Pulls the arm out"]],
   { g: "t.closed-omoplata" });
+O("closed.bottom.overhook-angle", "gogoplata", "Climb the leg for the gogoplata", "submission",
+  "With the near arm overhooked and the hips already off the centreline, the high leg is available: slide the shin across the throat, not the jaw, and pull the head into it. It is legal but needs hip mobility; treat it as a chain option, not a force.",
+  "Keep the overhook on the near arm | Bring the near leg high over the shoulder and slide the shin or instep across the front of the throat | Clasp your hands behind their head or on your shin | Pull the head down into the shin and, if needed, bring the other leg over the back of the head",
+  "If the shin lands on the jaw or the hip mobility fails, cranking the neck is a foul and they can stack; switch to the triangle, omoplata or armbar.",
+  "overhook on the near arm | hips off the centreline | shin can cross the throat",
+  "angle isolate head-position",
+  [["closed.bottom.tap-gogoplata", 2, "s", "Cannot strip the shin before the head is pulled in"], ["closed.bottom.overhook-angle", 3, "p", "the shin lands on the jaw and you keep the angle"], ["closed.bottom.stacked", 2, "c", "stacks you as the leg climbs"], ["closed.bottom.they-postured", 2, "x", "postures back and clears the shin"]],
+  { g: "s.gogoplata" });
 O("closed.bottom.overhook-angle", "back-take", "Crab ride to the back", "back-take",
   "Exit the angle toward their back: scoot to the side and tie the seatbelt.",
   "Open the guard, put the outside foot on the mat | Hip up and follow with the shoulder behind their near arm | Tie the seatbelt and bring your hips behind them | Pull in the hooks",
@@ -272,8 +286,8 @@ B("closed.bottom.head-low", "guillotine-open-legs", "Guillotine with the guard o
   "If your legs are not closed they just walk the knees around the hips and pass, and the neck pressure is only your arms.",
   "Close the guard first and use the legs and hips for power.");
 B("closed.bottom.head-low", "gogoplata", "Gogoplata from a low head", "low",
-  "The gogoplata needs a trapped arm, high hips and flexibility; for a white belt it is mostly a way to lose position when the shin does not go across the throat.",
-  "Learn the guillotine and triangle first.", { g: "t.closed-gogoplata" });
+  "The gogoplata needs a trapped arm, high hips and flexibility; from a low head with the hips flat it is mostly a way to lose position when the shin does not go across the throat.",
+  "Learn the guillotine and triangle first, or climb to the high guard in the overhook angle.", { g: "s.gogoplata" });
 
 // stacked
 O("closed.bottom.stacked", "unstack-hip-turn", "Turn the hips to unstack", "escape",
@@ -312,6 +326,7 @@ TERM("closed.bottom.tap-triangle", "closed.bottom", "you-win", "Triangle: they t
 TERM("closed.bottom.tap-armbar-guard", "closed.bottom", "you-win", "Armbar from guard: they tap", "Elbow over your hip, thumb up, hips lifted: the arm straightens and they tap.", "s.armbar-guard");
 TERM("closed.bottom.tap-kimura", "closed.bottom", "you-win", "Kimura from guard: they tap", "Figure-four on their wrist, arm bent behind their back, shoulder locked: they tap.", "s.kimura");
 TERM("closed.bottom.tap-omoplata", "closed.bottom", "you-win", "Omoplata: they tap", "Your leg traps the shoulder, hips forward; the shoulder lock finishes slowly and they tap.", "s.omoplata");
+TERM("closed.bottom.tap-gogoplata", "closed.bottom", "you-win", "Gogoplata: they tap", "The shin or instep is across the front of the throat and your hands pull the head into it; they tap to the air choke.", "s.gogoplata");
 TERM("closed.bottom.tap-guillotine", "closed.bottom", "you-win", "Guillotine: they tap", "Neck wrapped, hips lifted, elbow to your chest: choke finishes and they tap.", "s.guillotine");
 
 // ======================================================================================================

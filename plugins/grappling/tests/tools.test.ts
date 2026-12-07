@@ -151,7 +151,7 @@ test("store: atomic versioned persistence and refusal of newer schemas", () => {
   a.save();
   assert.deepEqual(fs.readdirSync(dir).filter(f => f.endsWith(".tmp")), []);
   const b = new StoreFile(dir).load();
-  assert.equal(b.data.version, 1);
+  assert.equal(b.data.version, 2);
   assert.equal(b.data.mastery["x"]!.counts.live, 1);
   assert.throws(() => migrateStore({ version: STORE_VERSION + 1 }), /newer than this plugin supports/);
   fs.writeFileSync(path.join(dir, "store.json"), JSON.stringify({ version: 99 }));
@@ -207,7 +207,7 @@ test("spar: start registers a per-roll agent, the position tool updates the map 
   assert.match(workers.calls[0]!.prompt, /simulated roll/);
   assert.match(workers.calls[0]!.prompt, /back\.hooks\.top via t\.mount-back-exposed: advanced/);
   const view = service.state().mastery["s.arm-triangle-mount"]!;
-  assert.equal(view.state, "drilled");
+  assert.equal(view.state, "rehearsed");
   assert.equal(view.counts.sim, 1);
   assert.equal(view.counts.live, 0);
   assert.equal(service.state().activeSpar, null);
@@ -223,4 +223,33 @@ test("clips validate targets, urls and pause points", () => {
   assert.throws(() => service.clipAdd({ target: "s.rnc", url: "https://a.b/c", start: 20, end: 10 }), /end must be after start/);
   service.clipRemove({ id: clip.id });
   assert.deepEqual(service.store.data.clips, []);
+});
+
+test("mastery tool reports holes, channels and recurring missing prerequisites", () => {
+  const { service } = makeService();
+  const s = service.store.data;
+  s.mastery["side.bottom"] = applyEvent(undefined, { kind: "live", rating: 1, source: "matlog" }, T0);
+  s.matlog.push({
+    id: "log-1", date: "2026-06-01", partnerNotes: "", text: "pinned", createdAt: T0,
+    debrief: {
+      status: "succeeded",
+      result: {
+        summary: "pinned", rounds: [], proposals: [],
+        events: [{ target: "side.bottom", mode: "live", outcome: "failure", missingPrerequisite: "near underhook before the shrimp" }],
+      },
+    },
+  });
+  const text = masteryReport(service.deps, {});
+  assert.match(text, /Holes \(/);
+  assert.match(text, /Missing prerequisites from debriefs/);
+  assert.match(text, /near underhook before the shrimp/);
+  assert.match(text, /can read/);
+  assert.match(masteryReport(service.deps, { filter: "holes" }), /Holes \(/);
+});
+
+test("graph query points an agent at the authored Study situations for a position", () => {
+  const { service } = makeService();
+  const text = queryGraph(service.deps, { center: "side.bottom" });
+  assert.match(text, /Study situations for side\.bottom/);
+  assert.match(text, /sit\.side\.bottom\./);
 });

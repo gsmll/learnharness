@@ -4,12 +4,15 @@
  *
  * - `available()` splits a situation's options into legal / illegal under the ruleset and adds blocked moves,
  *   threats and mastery hints.
- * - `choose()` resolves an option by weighted outcome. In Live mode the weights move with the learner's mastery of
- *   the option's graph item and the opponent level. In Explore mode the authored weights stand, a specific outcome can
- *   be forced ("what if"), and the run can be rewound freely.
+ * - `choose()` resolves an option by weighted outcome. In Live mode only the opponent level moves the weights: the
+ *   learner's mastery is *not* fed back into the dice (that made luck a rich-get-richer loop). The decision is graded
+ *   before the roll by `scoreDecision`, and that grade — not the result — is what mastery evidence records.
+ *   In Explore mode the authored weights stand, a specific outcome can be forced ("what if"), and the run can be
+ *   rewound freely.
  * - `hesitate()` lets the opponent act first when the learner has the initiative taken from them.
  */
 import { RULESET_LABEL, type Legal, type MasteryState, type OpponentLevel, type PlayMode, type Ruleset, type RunRecord, type RunStep } from "../types.ts";
+import { scoreDecision, type DecisionScore } from "./decide.ts";
 import type { Blocked, Option, Outcome, OutcomeLabel, Situation, Threat, World } from "./types.ts";
 
 // ---- seeded RNG -----------------------------------------------------------------------------------------------------
@@ -70,16 +73,16 @@ export interface EngineEnv {
   /** Legality of a graph node/edge under a ruleset, used when an option has no `legality` of its own. */
   legality?: (graphId: string, ruleset: Ruleset) => Legal | undefined;
   mastery?: (graphId: string) => MasteryLookup | undefined;
+  /** Hard requirements the learner is missing for this option (graph prerequisites, sim needs). */
+  missingRequires?: (option: Option, situation: Situation) => string[] | undefined;
 }
 
 // ---- weights ----------------------------------------------------------------------------------------------------------
-const MASTERY_FACTOR: Record<MasteryState, number> = { unknown: 0.85, learned: 0.95, drilled: 1.05, "hit-live": 1.2, failing: 0.8 };
 const LEVEL_FACTOR: Record<OpponentLevel, number> = { beginner: 1.4, equal: 1, advanced: 0.65 };
 
-/** Skill multiplier for an option: >1 helps the learner, <1 hurts. */
-export function skillFactor(mastery: MasteryLookup | undefined, level: OpponentLevel): number {
-  const m = mastery ? MASTERY_FACTOR[mastery.state] * (mastery.decaying ? 0.92 : 1) : MASTERY_FACTOR.unknown;
-  return m * LEVEL_FACTOR[level];
+/** Skill multiplier for an option: the opponent's level only. Mastery is deliberately not an input. */
+export function skillFactor(level: OpponentLevel): number {
+  return LEVEL_FACTOR[level];
 }
 
 export interface OutcomeView {
@@ -93,12 +96,12 @@ export interface OutcomeView {
   authored: boolean;
 }
 
-/** Adjusted outcome probabilities. Successes scale with skill, failures with its inverse, partials with its root. */
-export function adjustOutcomes(outcomes: Outcome[], opts: { mode: PlayMode; level: OpponentLevel; mastery?: MasteryLookup | undefined }): { base: number[]; probability: number[] } {
+/** Adjusted outcome probabilities. Successes scale with the opponent level, failures with its inverse, partials with its root. */
+export function adjustOutcomes(outcomes: Outcome[], opts: { mode: PlayMode; level: OpponentLevel }): { base: number[]; probability: number[] } {
   const norm = (ws: number[]) => { const t = ws.reduce((s, w) => s + w, 0) || 1; return ws.map(w => w / t); };
   const base = norm(outcomes.map(o => Math.max(0, o.weight)));
   if (opts.mode === "explore") return { base, probability: base };
-  const f = skillFactor(opts.mastery, opts.level);
+  const f = skillFactor(opts.level);
   const adj = outcomes.map(o => Math.max(0, o.weight) * (o.label === "success" ? f : o.label === "partial" ? Math.sqrt(f) : 1 / f));
   return { base, probability: norm(adj) };
 }
@@ -106,10 +109,12 @@ export function adjustOutcomes(outcomes: Outcome[], opts: { mode: PlayMode; leve
 // ---- availability -----------------------------------------------------------------------------------------------------
 export interface OptionView {
   option: Option;
-  /** Chance of a clean success (Live: adjusted). */
+  /** Chance of a clean success (Live: adjusted by the opponent level only). */
   likelihood: number;
   /** Chance of a partial result. */
   partial: number;
+  /** Every success outcome returns to this same situation: it buys time, it does not advance. */
+  holds: boolean;
   outcomes: OutcomeView[];
   /** Legality is `check` under this ruleset: verify the rulebook. */
   uncertain: boolean;
@@ -118,6 +123,12 @@ export interface OptionView {
   hint?: string;
   /** Threat ids this option answers. */
   answers: string[];
+}
+
+/** The same situation is the target of every success outcome. */
+export function holdsPosition(o: Option, situation: Situation): boolean {
+  const successes = o.outcomes.filter(x => x.label === "success" && x.weight > 0);
+  return successes.length > 0 && successes.every(x => x.to === situation.id);
 }
 export interface IllegalView { option: Option; reason: string }
 export type TerminalInfo = NonNullable<Situation["terminal"]> & { situationId: string };
@@ -155,12 +166,12 @@ export function availableFor(ix: WorldIndex, sit: Situation, cfg: Config, env: E
     const l = o.legality?.[cfg.ruleset] ?? (o.graphId ? env.legality?.(o.graphId, cfg.ruleset) : undefined);
     if (l === "illegal") { illegal.push({ option: o, reason: `Not allowed under ${RULESET_LABEL[cfg.ruleset]}. ${o.risk}`.trim() }); continue; }
     const mastery = o.graphId ? env.mastery?.(o.graphId) : undefined;
-    const adj = adjustOutcomes(o.outcomes, { mode: cfg.mode, level: cfg.level, mastery });
+    const adj = adjustOutcomes(o.outcomes, { mode: cfg.mode, level: cfg.level });
     const outcomes = o.outcomes.map((outcome, index): OutcomeView => ({ index, outcome, probability: adj.probability[index]!, base: adj.base[index]!, authored: ix.sit.has(outcome.to) }));
     const sum = (label: OutcomeLabel) => outcomes.filter(x => x.outcome.label === label).reduce((s, x) => s + x.probability, 0);
     const hint = masteryHint(mastery);
     options.push({
-      option: o, likelihood: sum("success"), partial: sum("partial"), outcomes, uncertain: l === "check", answers: answers.get(o.id) ?? [],
+      option: o, likelihood: sum("success"), partial: sum("partial"), holds: holdsPosition(o, sit), outcomes, uncertain: l === "check", answers: answers.get(o.id) ?? [],
       ...(mastery ? { mastery } : {}), ...(hint ? { hint } : {}),
     });
   }
@@ -172,6 +183,38 @@ export function availableFor(ix: WorldIndex, sit: Situation, cfg: Config, env: E
   const failing = options.filter(x => x.mastery?.state === "failing").length;
   if (failing) hints.push(`${failing} option${failing > 1 ? "s" : ""} here you have been failing.`);
   return { situation: sit, options, illegal, blocked, threats, hints, stuck: !terminal && options.length === 0, terminal };
+}
+
+/** Grade one option in its situation. Exported so the UI and tests can ask the same rubric the engine uses. */
+export function gradeChoice(ix: WorldIndex, sit: Situation, optionId: string, cfg: Config, env: EngineEnv = {}, why?: string): DecisionScore {
+  const avail = availableFor(ix, sit, cfg, env);
+  const illegal = new Set(avail.illegal.map(x => x.option.id));
+  return scoreDecision(sit, optionId, {
+    options: avail.options.map(x => x.option),
+    allOptions: (ix.optionsFrom.get(sit.id) ?? []).filter(o => o.outcomes.length > 0),
+    threats: avail.threats,
+    blocked: avail.blocked,
+    situations: id => ix.sit.get(id),
+    illegal: o => illegal.has(o.id),
+    missing: o => env.missingRequires?.(o, sit) ?? [],
+    ...(why ? { why } : {}),
+  });
+}
+
+function hesitationDecision(sit: Situation, threats: Threat[]): DecisionScore {
+  return {
+    rating: threats.length ? 1 : 2,
+    acceptable: false,
+    reasons: [threats.length ? `They have the initiative: waiting hands them ${threats[0]!.name.toLowerCase()}.` : "You had the initiative; waiting gives it away."],
+    matchedOptionId: null,
+    matchedOptionName: null,
+    threatAnswers: [],
+    holds: true,
+    cueMissed: threats[0]?.tell ?? null,
+    expert: [],
+    rubric: { requires: [], threats: threats.map(t => `${t.name}: ${t.tell}`), principles: sit.principles },
+    matchedPrinciple: null,
+  };
 }
 
 // ---- engine -----------------------------------------------------------------------------------------------------------
@@ -187,6 +230,10 @@ export interface ChoiceResult {
   advanced: boolean;
   /** The opponent moved first (hesitation). */
   forced: boolean;
+  /** The decision was graded before the outcome was rolled. Evidence comes from this, never from the label. */
+  decision: DecisionScore;
+  /** The odds the learner was shown (or would have been shown) at commit time. */
+  chance: { success: number; partial: number; holds: boolean } | null;
   terminal: TerminalInfo | null;
 }
 
@@ -227,6 +274,9 @@ export class Engine {
     this.rng = new Rng(this.seed, o.draws ?? 0);
     this.env = o.env ?? {};
     this.steps = o.steps ? [...o.steps] : [];
+    // A run with a Live step stays Live even if a caller edits the record's mode: the mode is the contract that
+    // the moves stick and that no retry can farm fresh evidence.
+    if (this.steps.some(s => s.mode === "live")) this.mode = "live";
     this.now = o.now ?? (() => 0);
   }
 
@@ -258,13 +308,16 @@ export class Engine {
     // Hesitation on a threatened position: the opponent moves first.
     if (option.kind === "wait" && from.initiative === "them" && avail.threats.length) return this.hesitate(rng, {}, option);
     const view = avail.options.find(x => x.option.id === optionId)!;
+    const decision = gradeChoice(this.ix, from, optionId, this.config, this.env);
     let index: number;
     if (opts.outcomeIndex !== undefined && this.mode === "explore") {
       if (!Number.isInteger(opts.outcomeIndex) || opts.outcomeIndex < 0 || opts.outcomeIndex >= option.outcomes.length) throw new Error("Unknown outcome.");
       index = opts.outcomeIndex;
     } else index = pickWeighted(view.outcomes.map(x => x.probability), rng);
     const outcome = option.outcomes[index]!;
-    return this.apply(from, { kind: "option", optionId, outcomeIndex: index, to: outcome.to, label: outcome.label }, { option, outcome });
+    return this.apply(from, { kind: "option", optionId, outcomeIndex: index, to: outcome.to, label: outcome.label }, {
+      option, outcome, decision, chance: { success: view.likelihood, partial: view.partial, holds: view.holds },
+    });
   }
 
   /** The learner hesitates ("wait" / no answer). With threats present the opponent acts, weighted by threat weights. */
@@ -272,20 +325,25 @@ export class Engine {
     const from = this.requireSituation();
     if (from.terminal) throw new Error("This run has ended. Restart or rewind.");
     const threats = this.ix.threatsFrom.get(from.id) ?? [];
+    const available = availableFor(this.ix, from, this.config, this.env);
+    const wait = waitOption ?? available.options.find(y => y.option.kind === "wait")?.option;
+    const waitView = wait ? available.options.find(y => y.option.id === wait.id) : undefined;
+    const decision = wait ? gradeChoice(this.ix, from, wait.id, this.config, this.env) : hesitationDecision(from, threats);
+    const chance = waitView ? { success: waitView.likelihood, partial: waitView.partial, holds: waitView.holds } : null;
     if (!threats.length) {
       const step: RunStep = { from: from.id, kind: "stall", outcomeIndex: 0, to: from.id, label: "stall", mode: this.mode, t: this.now() };
       this.steps.push(step);
-      return { step, from, to: from, ...(waitOption ? { option: waitOption } : {}), advanced: true, forced: false, terminal: null };
+      return { step, from, to: from, ...(waitOption ? { option: waitOption } : {}), advanced: true, forced: false, decision, chance, terminal: null };
     }
     let threat: Threat | undefined;
     if (opts.threatId !== undefined && this.mode === "explore") {
       threat = threats.find(t => t.id === opts.threatId);
       if (!threat) throw new Error("Unknown threat.");
     } else threat = threats[pickWeighted(threats.map(t => t.weight), rng)]!;
-    return this.apply(from, { kind: "threat", threatId: threat.id, outcomeIndex: 0, to: threat.to, label: "threat" }, { threat, ...(waitOption ? { option: waitOption } : {}) });
+    return this.apply(from, { kind: "threat", threatId: threat.id, outcomeIndex: 0, to: threat.to, label: "threat" }, { threat, ...(waitOption ? { option: waitOption } : {}), decision, chance });
   }
 
-  private apply(from: Situation, partial: Omit<RunStep, "from" | "mode" | "t">, extra: { option?: Option; outcome?: Outcome; threat?: Threat }): ChoiceResult {
+  private apply(from: Situation, partial: Omit<RunStep, "from" | "mode" | "t">, extra: { option?: Option; outcome?: Outcome; threat?: Threat; decision: DecisionScore; chance: ChoiceResult["chance"] }): ChoiceResult {
     const step: RunStep = { from: from.id, ...partial, mode: this.mode, t: this.now() };
     const to = this.ix.sit.get(step.to);
     if (to) this.steps.push(step);
@@ -302,10 +360,14 @@ export class Engine {
   }
 
   // ---- rewind ---------------------------------------------------------------------------------------------------------
-  /** Explore rewinds freely. Live commits you to your moves; once the run has ended you may take the last move back. */
+  /** Live commits you to your moves: a run with any Live step cannot rewind, switch to Explore and retry, or edit its mode. */
+  modeLocked(): boolean {
+    return this.steps.some(s => s.mode === "live");
+  }
+  /** Explore rewinds freely. A Live run is locked once it has a step; it never rewinds, not even after the end. */
   canRewind(): boolean {
-    if (!this.steps.length) return false;
-    return this.mode === "explore" || this.terminal() !== null;
+    if (!this.steps.length || this.modeLocked()) return false;
+    return this.mode === "explore";
   }
   rewind(n = 1): boolean {
     if (!this.canRewind()) return false;

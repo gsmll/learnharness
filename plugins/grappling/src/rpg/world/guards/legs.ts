@@ -374,6 +374,22 @@ O("saddle.bottom.locked", "calf-slicer", "Calf slicer", "submission",
   "isolate fulcrum knee-line",
   [["saddle.bottom.tap-calf-slicer", 2, "s", "Cannot straighten the leg out of the compression"], ["saddle.bottom.locked", 2, "p", "Straightens the leg but you keep the saddle"], ["saddle.bottom.they-hide-heel", 2, "x", "Clears the calf and turns the knee"]],
   { g: "t.saddle-calf-slicer", leg: LEG.adccOnly });
+O("saddle.bottom.locked", "estima-lock", "Estima lock on the exposed foot", "submission",
+  "The saddle holds the knee and the clamp controls the hip; if the foot is exposed, trapping it against your ribs or armpit and rotating the ankle is a second, lower-commitment finish on the same leg.",
+  "Keep the clamp and the knee line | Pull their foot against your ribs or armpit with the toes up | Wrap your arm around the Achilles in a rear-naked-choke-style grip | Rotate your torso and the ankle together, slowly",
+  "If the knee takes the rotation instead of the ankle, stop: this is an ankle lock and the knee is the vulnerable bystander.",
+  "foot exposed and clamp secure | knee line pinched",
+  "heel-line isolate fulcrum",
+  [["saddle.bottom.tap-estima-lock", 2, "s", "Cannot pull the foot out of the armpit"], ["saddle.bottom.locked", 2, "p", "Hides the foot but keeps the clamp"], ["saddle.bottom.they-hide-heel", 2, "x", "Curves the foot away and turns the knee"]],
+  { g: "t.saddle-estima", leg: LEG.adccOnly });
+O("saddle.bottom.locked", "knee-slicer", "Knee slicer from the saddle", "submission",
+  "With the knee already bent and the thigh clamped, sliding the shin behind the knee and folding the leg is a compression finish; legal under ADCC, banned at IBJJF white and in sub-only.",
+  "Keep the clamp and the knee bent | Slide your shin behind the knee, into the crease | Trap their foot against your chest | Squeeze the knees and pull the foot toward their buttock",
+  "If the leg straightens the slicer becomes a kneebar; do not chase the compression through a straight leg.",
+  "knee bent and thigh clamped | shin can pass behind the knee",
+  "knee-line isolate fulcrum",
+  [["saddle.bottom.tap-knee-slicer", 2, "s", "Cannot straighten the leg out of the compression"], ["saddle.bottom.locked", 2, "p", "Straightens the leg but you keep the saddle"], ["saddle.bottom.they-hide-heel", 2, "x", "Clears the shin and turns the knee"]],
+  { g: "t.saddle-knee-slicer", leg: LEG.adccOnly });
 O("saddle.bottom.locked", "back-take-saddle", "Ride the turn to the back", "back-take",
   "When they turn their shoulders away to hide the heel, the same rotation presents their back; keep the leg and climb.",
   "Keep the clamp and the leg grip | Sit up as they turn away | Slide your chest to their back | Release the leg and lock a seatbelt",
@@ -440,6 +456,12 @@ O("saddle.bottom.they-hide-heel", "bail-ashi", "Bail to ashi and keep the leg", 
 B("saddle.bottom.they-hide-heel", "chase-the-foot", "Chase the foot with your hands as it leaves", "low",
   "A foot that has cleared the armpit cannot be re-caught by hand; you only open your own clamp and get passed.",
   "Re-turn the knee or bail to ashi.");
+B("saddle.bottom.they-hide-heel", "estima-illegal", "Estima lock on the hidden foot", "ill",
+  "The Estima is a twisting foot-and-ankle lock: illegal at IBJJF white (rows 15 and 18) and in EBI-style sub-only; legal in ADCC. At white belt, re-expose the heel or take the kneebar instead.",
+  "Compete under ADCC rules, where the same entry is offered from the locked saddle.", { g: "s.estima-lock", leg: LEG.adccOnly });
+B("saddle.bottom.they-hide-heel", "knee-slicer-illegal", "Knee slicer on the bent leg", "ill",
+  "The knee slicer is a compression lock: illegal at IBJJF white (row 13 family; the table is not exhaustive) and in EBI-style sub-only; legal in ADCC.",
+  "Compete under ADCC rules, where the same entry is offered from the locked saddle.", { g: "s.knee-slicer", leg: LEG.adccOnly });
 
 // ------------------------------------------------------------------------------------------------------
 S("saddle.top.caught", "saddle.top", "Saddle: your leg is trapped", "them", 3,
@@ -643,6 +665,14 @@ O("fifty.neutral.they-standing", "sit-up-take-ankle", "Sit up and take the ankle
   "heel-line fulcrum isolate",
   [["fifty.neutral.tap-straight-ankle", 2, "s", "Cannot free the foot before the bridge"], ["fifty.neutral.they-standing", 3, "x", "Steps the leg free and circles"], [X.sideFlat, 1, "c", "Steps over your hips and passes"]],
   { g: "t.ashi-ankle", leg: LEG.ankle });
+O("fifty.neutral.they-standing", "banana-split", "Banana split when the free leg is exposed", "submission",
+  "When they stand and their free leg is extended, the trapped leg can be locked with your legs while you take the far thigh above the knee: the split is legal at IBJJF white (row 1 restricts only ages 4-12) and is a groin/hip lock, not a knee lock. It is a low-percentage branch from the 50/50; the truck and lockdown are its natural homes.",
+  "Keep their trapped leg hooked with your legs | Catch the far leg above the knee with your arm or your legs | Pull your elbows to your ribs and push the thighs apart with your hips | Extend slowly and release on the tap",
+  "A fast split tears the groin; and if you let the trapped leg straighten you lose the position and get passed. Do not chase it when the far leg is tucked.",
+  "trapped leg still hooked | far thigh reachable above the knee | their base broken",
+  "fulcrum isolate hip-mobility",
+  [["fifty.neutral.tap-banana-split", 1.5, "s", "Cannot close the far leg before the split"], ["fifty.neutral.they-standing", 3, "p", "Tucks the far leg and keeps standing"], ["fifty.neutral.they-standing", 2, "x", "Steps the trapped leg free as you reach"], [X.sideFlat, 2, "c", "Steps over your hips and passes"]],
+  { g: "t.fifty-banana" });
 O("fifty.neutral.they-standing", "switch-to-ashi", "Switch to outside ashi", "transition",
   "Standing straightens their leg; re-threading to ashi puts the heel back in your control.",
   "Keep the ankle grip and sit up | Swing your outside leg over their thigh | Put the inside foot on their hip | Pinch the knee line and pull the heel to your ribs",
@@ -684,6 +714,9 @@ TERM("saddle.bottom.tap-inside-heel-hook", "saddle.bottom", "you-win", "Inside h
 TERM("saddle.bottom.tap-kneebar", "saddle.bottom", "you-win", "Kneebar from the saddle: they tap", "Their knee is clamped and your bridge extends it; they tap.", "s.kneebar");
 TERM("saddle.bottom.tapped-kneebar", "saddle.bottom", "you-lose", "Kneebar: you tap", "They straighten the leg, put your heel on their hip and bridge; you tap before the knee is hurt.", "s.kneebar");
 TERM("saddle.bottom.tap-calf-slicer", "saddle.bottom", "you-win", "Calf slicer: they tap", "Their calf is compressed between your shin and their foot; they tap.", "s.calf-slicer");
+TERM("saddle.bottom.tap-estima-lock", "saddle.bottom", "you-win", "Estima lock: they tap", "Their foot is clamped in your armpit and the ankle is rotated and compressed; they tap.", "s.estima-lock");
+TERM("saddle.bottom.tap-knee-slicer", "saddle.bottom", "you-win", "Knee slicer: they tap", "Their bent knee is compressed around your shin and their own shin; the joint loads and they tap.", "s.knee-slicer");
+TERM("fifty.neutral.tap-banana-split", "fifty.neutral", "you-win", "Banana split: they tap", "Their trapped leg is held while the far thigh is split across; the groin and hip stretch and they tap.", "s.banana-split");
 TERM("saddle.top.tapped-inside-heel-hook", "saddle.top", "you-lose", "Inside heel hook: you tap", "Your heel is under their armpit and the knee line is pinched; you tap immediately, before the knee is loaded.", "s.inside-heel-hook");
 TERM("saddle.top.tapped-kneebar", "saddle.top", "you-lose", "Kneebar: you tap", "Your knee is pinned and they bridge; you tap early.", "s.kneebar");
 

@@ -1,7 +1,9 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { OPPONENT_STYLES } from "./opponents.ts";
 import { describeNode, describeSubgraph, indexGraph, resolveNode, slugify, subgraph, itemName, type GraphIndex } from "./graph.ts";
-import { applyEvent, viewOf } from "./mastery.ts";
+import { computeHoles, situationsAt } from "./holes.ts";
+import { applyEvent, viewAll, viewOf } from "./mastery.ts";
+import type { WorldIndex } from "./rpg/engine.ts";
 import { validateEdgeShape, validateGraph, validateNodeShape } from "./schema.ts";
 import {
   EDGE_TYPES, FAMILIES, RULESET_LABEL, SYSTEM_IDS, type GraphEdge, type GraphNode, type Legality, type Settings, type SparSession, type Store,
@@ -13,6 +15,8 @@ export interface ToolDeps {
   save: () => void;
   now: () => number;
   notify: (topic: string) => void;
+  /** Authored situations, so agents can point at a playable Study situation. */
+  world?: () => WorldIndex;
 }
 
 const GATE = "When the session's subject is grappling, Brazilian jiu-jitsu, submission wrestling or judo for grappling, follow this section; otherwise ignore it completely.";
@@ -105,12 +109,18 @@ export function queryGraph(deps: ToolDeps, input: Params): string {
   const depth = Math.min(3, Math.max(1, Number(input.depth) || 1));
   const sg = subgraph(ix, node.id, depth, 70);
   const mv = viewOf(deps.store().mastery[node.id], deps.now());
-  const notes = node.kind === "principle" ? "" : `\nLearner mastery of ${node.id}: ${mv.state}${mv.retrievability !== null ? ` (recall ${(mv.retrievability * 100).toFixed(0)}%)` : ""}`;
+  const notes = node.kind === "principle"
+    ? ""
+    : `\nLearner mastery of ${node.id}: ${mv.state}${mv.retrievability !== null ? ` (recall ${(mv.retrievability * 100).toFixed(0)}%)` : ""}; can read: ${mv.canRead ? "yes" : "no"}, can do: ${mv.canDo ? "yes" : "no"}.`;
   const dilemmas = (ix.out.get(node.id) ?? []).filter(e => e.kind === "dilemma").map(e => e.id);
+  const situationLines = node.kind === "position" && deps.world
+    ? situationsAt(deps.world(), node.id).slice(0, 6).map(s => `${s.id} (${s.name}${s.terminal ? ", terminal" : ""})`)
+    : [];
+  const study = situationLines.length ? `\nStudy situations for ${node.id}: ${situationLines.join("; ")}. Use play.start with one of these ids to put the learner in it.` : "";
   const hint = node.kind === "position"
     ? `\nPractice ids: grappling_scenario positionId=${node.id}${dilemmas.length ? `; grappling_dilemma dilemmaId one of ${dilemmas.slice(0, 6).join(", ")}` : ""}.`
     : node.kind === "submission" ? `\nPractice ids: grappling_sequence techniqueId=${node.id}.` : "";
-  return `${header}\n${describeSubgraph(ix, sg)}${notes}${hint}`;
+  return `${header}\n${describeSubgraph(ix, sg)}${notes}${study}${hint}`;
 }
 
 const LEGALITY_SCHEMA = {
@@ -247,6 +257,7 @@ export function masteryReport(deps: ToolDeps, input: Params): string {
   const limit = Math.min(60, Math.max(1, Number(input.limit) || 20));
   const rows: { id: string; line: string; score: number }[] = [];
   for (const [id, m] of Object.entries(store.mastery)) {
+    if (filter === "holes") break;
     const v = viewOf(m, now);
     if (!ix.node.has(id) && !ix.edge.has(id)) continue;
     const weak = v.state === "failing" || v.decaying;
@@ -254,13 +265,22 @@ export function masteryReport(deps: ToolDeps, input: Params): string {
     if (filter === "decaying" && !v.decaying) continue;
     if (filter === "failing" && v.state !== "failing") continue;
     const score = (v.state === "failing" ? 2 : 0) + (v.decaying ? 1 : 0) + (1 - (v.retrievability ?? 1));
-    rows.push({ id, score, line: `${id} | ${itemName(ix, id)} | ${v.state}${v.decaying ? " (decaying)" : ""} | recall ${v.retrievability === null ? "n/a" : (v.retrievability * 100).toFixed(0) + "%"} | live ${v.counts.live} drilled ${v.counts.drill} sim ${v.counts.sim} fails ${v.counts.fail}` });
+    rows.push({ id, score, line: `${id} | ${itemName(ix, id)} | ${v.state}${v.decaying ? " (decaying)" : ""} | recall ${v.retrievability === null ? "n/a" : (v.retrievability * 100).toFixed(0) + "%"} | can read ${v.canRead ? "yes" : "no"} / can do ${v.canDo ? "yes" : "no"} | review ${v.counts.review} decide ${v.counts.decide} drill ${v.counts.drill} live ${v.counts.live} sim ${v.counts.sim} fails ${v.counts.fail}` });
   }
   rows.sort((a, b) => b.score - a.score);
   const known = Object.keys(store.mastery).length;
   const lines = [`Mastery overview: ${known} graph items have any evidence out of ${ix.graph.nodes.length + ix.graph.edges.length}. Filter: ${filter}.`, "id | name | state | recall | evidence"];
   lines.push(...rows.slice(0, limit).map(r => r.line));
-  if (!rows.length) lines.push("(nothing matches)");
+  if (!rows.length && filter !== "holes") lines.push("(nothing matches)");
+  const report = computeHoles(ix, viewAll(store.mastery, now), store.mastery, store.matlog, { ruleset: store.settings.ruleset });
+  lines.push("", `Holes (${report.holes.length}): the learner can read or attempt these but has no drill/live evidence of the exit.`);
+  for (const hole of report.holes.slice(0, 8)) {
+    lines.push(`- ${hole.positionId} (${hole.kind}, severity ${hole.severity.toFixed(1)}): ${hole.reason}${hole.missingPrerequisite ? ` Missing ingredient: ${hole.missingPrerequisite}.` : ""} Try: ${hole.suggestions.map(s => itemName(ix, s)).join(", ") || "none"}.`);
+  }
+  if (!report.holes.length) lines.push("- none yet");
+  lines.push("", `Missing prerequisites from debriefs (${report.missingPrerequisites.length}):`);
+  for (const m of report.missingPrerequisites.slice(0, 8)) lines.push(`- ${m.text} (${m.count}×; ${m.targets.map(t => itemName(ix, t)).join(", ")})`);
+  if (!report.missingPrerequisites.length) lines.push("- none yet");
   return lines.join("\n");
 }
 
@@ -296,7 +316,7 @@ export const GRAPH_QUERY_SCHEMA = {
 export const MASTERY_SCHEMA = {
   type: "object", additionalProperties: false,
   properties: {
-    filter: { type: "string", enum: ["weak", "decaying", "failing", "all"], description: "Default weak = failing or decaying." },
+    filter: { type: "string", enum: ["weak", "decaying", "failing", "holes", "all"], description: "Default weak = failing or decaying. The holes and missing prerequisites are always appended." },
     limit: { type: "number" },
   },
 } as const;

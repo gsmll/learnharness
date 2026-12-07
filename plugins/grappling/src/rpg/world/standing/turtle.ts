@@ -58,8 +58,17 @@ export function turtle(r: Region): void {
       [[`${TT}.flattened`, 45, "success", "Collapses to the stomach"],
        [I.TURTLE_RIDING, 30, "stuffed", "Holds up"],
        [`${TT}.they-sitting-out`, 25, "countered", "Sits out as you pull"]])
-    .b("clock-choke", "Clock choke (collar grips)", "missing-prerequisite", "The clock choke needs a gi collar; this is a no-gi syllabus.", "Use the short choke or bulldog.", { g: "s.clock" })
-    .b("crucifix", "Crucifix and crank the neck", "illegal", "Crucifix neck cranks are encoded illegal in all three rulesets here (conservative reading of the neck-crank rule: ADCC may stop it, IBJJF white row 22).", "Use the seatbelt and a legal choke.", { g: "t.back-crucifix", legal: "XXX" })
+    .o("bulldog", "Bulldog choke from the side of the turtle", "submission", ["Their chin is lifted or their head is posted up", "Your chest is on their back and your near knee is at their hip"],
+      "When the head comes up, thread the near arm under the chin from the side and clamp your head and shoulder on the near side of their neck: the bulldog is the side-on rear choke that does not need the seatbelt.",
+      "If their chin is down and their elbows are tight, the arm cannot get under the chin; forcing it lets them sit out.",
+      ["Thread the near arm under the chin from the side, elbow crook at the point of the chin", "Clamp your head and shoulder against the near side of their neck", "Keep your chest on their back and your knee at their hip", "Squeeze the elbow and expand the chest"],
+      "head-position back-line isolate",
+      [[`${TT}.tap-bulldog`, 3, "success", "posts the head up and cannot strip the arm"],
+       [I.TURTLE_RIDING, 2.5, "stuffed", "keeps the chin tucked and the elbows in"],
+       [`${TT}.they-sitting-out`, 2, "countered", "sits out as the arm slides under"],
+       [`${TB}.base-up`, 1.5, "countered", "drives up to standing before the clamp sets"]], { g: "s.bulldog" })
+    .b("clock-choke", "Clock choke (collar grips)", "missing-prerequisite", "The clock choke needs a gi collar; this is a no-gi syllabus. Gi-only.", "Use the short choke or bulldog.", { g: "s.clock" })
+    .b("crucifix", "Crucifix and crank the neck", "illegal", "Crucifix neck cranks are encoded illegal in all three rulesets here (conservative reading of the neck-crank rule: ADCC may stop it, IBJJF white row 22). The crucifix position itself is legal.", "Use the seatbelt and a legal choke.", { g: "s.crucifix-crank", legal: "XXX" })
     .b("twister-from-ride", "Twister (spine crank) from the ride", "illegal", "Twisters are illegal for IBJJF white belts and beginner open mats; legal in ADCC.", "Take the back.", { g: "s.twister", legal: "XLX" })
     .b("lie-on-top", "Lie your whole weight flat on them", "low-percentage", "Flat on top you lose the hips: they can sit out or roll to guard.", "Keep your hips behind theirs and your chest forward.")
     .t("sit-out", "They sit out", 35, `${TT}.they-sitting-out`, "Their hips drop to one side and one foot steps through", ["seatbelt", "near-hook"])
@@ -441,7 +450,9 @@ export function turtle(r: Region): void {
   r.end(`${TT}.tap-short-choke`, "turtle.top", "Tap: short choke", "you-win", "s.short-choke",
     "The choking arm is under the chin, your clamp hand is behind their head and your chest is on their back: they tap. Release the choke at once.", "Short choke finish.")
     .end(`${TB}.tapped-short-choke`, "turtle.bottom", "Tapped: short choke", "you-lose", "s.short-choke",
-      "The arm slid under your chin and closed: you tapped. Review the tell: your chin lifted when you tried to stand.", "Lost to a short choke from the turtle.");
+      "The arm slid under your chin and closed: you tapped. Review the tell: your chin lifted when you tried to stand.", "Lost to a short choke from the turtle.")
+    .end(`${TT}.tap-bulldog`, "turtle.top", "Tap: bulldog choke", "you-win", "s.bulldog",
+      "The choking arm is under the chin from the side and your head and shoulder close the other side of the neck: they tap. Release the clamp at once.", "Bulldog choke from the turtle ride.");
 
   void N;
   void BT;

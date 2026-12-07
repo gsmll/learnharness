@@ -13,6 +13,7 @@
     "poses:build": "tsx src/rpg/poses/author/build.ts"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.12.0",
     "three": "0.187.0",
     "ts-fsrs": "6.0.1"
   },

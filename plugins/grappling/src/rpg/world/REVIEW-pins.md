@@ -203,12 +203,12 @@ sending the learner to bottom situations after the opponent merely "recovered ha
 - **Mounted triangle finish angle.** Sources disagree on "roll to the side of the leg under the head"
   vs "pivot away from the trapped arm". I used the trapped-arm side, which matches the finish-side
   descriptions; a live check is needed.
-- **Arm triangle finish.** The side-control branch walks the hips to the head; the mount branch
-  dismounts to the trapped-arm side. The exact hip walk and how far to square up should be checked
-  against the coach's finish.
-- **Americana timing.** Published sources disagree on whether the elbow lifts during the drag or only
-  at the end. The app now teaches wrist flat, elbow low, drag to the hip, lift only at the end. A coach
-  may prefer the earlier elbow lift.
+- **Americana timing.** Sources disagree on whether the elbow lifts during the drag or only at the
+  end. This pass follows the audit and the paintbrush descriptions: wrist flat, drag to the hip, elbow
+  lifts as it travels, never pushed toward the head. A coach may prefer a later lift.
+- **Arm triangle finish.** Both branches dismount to the **trapped-arm side** (the side your head is on,
+  where their arm is pressed), keep the head low and walk the hips past their centreline. The exact hip
+  walk and how far to square up should be checked against the coach's finish.
 - **KOB→mount order.** The app teaches base leg first, then knee; some schools teach knee first. Both
   exist; confirm the house version.
 - **Ezekiel hand path.** No-gi Ezekiel with the free hand behind the head is the version taught here.

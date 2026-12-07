@@ -1,4 +1,4 @@
-import type { FigSpec, FigureKey, PoseSpec } from "../solve.ts";
+import type { FigSpec, FigureKey, PoseSpec, TargetSpec } from "../solve.ts";
 import { duo, flat, foot, hand, on, other, stand, supine } from "../kit.ts";
 
 type Kind = "slx" | "ashi" | "saddle" | "kguard" | "xguard" | "dlr";
@@ -13,6 +13,73 @@ type Kind = "slx" | "ashi" | "saddle" | "kguard" | "xguard" | "dlr";
  * - kguard: A's knee shield against B's inner thigh, other foot on B's hip, hand on B's ankle.
  * - xguard: A under B's hips, one leg under B's thigh, the other across the shin (an X), both hands on the ankle.
  */
+const ENTANGLE_TARGETS: Partial<Record<Kind, TargetSpec[]>> = {
+  ashi: [
+    { who: "a", joint: "pelvis", to: [0, 0.12, 0], weight: 4 },
+    { who: "a", joint: "chest", to: [0, 0.3, -0.26], weight: 2 },
+    { who: "a", joint: "head", to: [0, 0.18, -0.52], weight: 1 },
+    { who: "a", joint: "l_ankle", to: [0.12, 0.52, 0.38], weight: 1 },
+    { who: "a", joint: "r_ankle", to: [0.0, 0.45, 0.2], weight: 1 },
+    { who: "a", joint: "l_wrist", to: [0.08, 0.45, 0.42], weight: 1 },
+    { who: "a", joint: "r_wrist", to: [-0.04, 0.42, 0.42], weight: 1 },
+    { who: "b", joint: "pelvis", to: [0, 0.78, 0.55], weight: 4 },
+    { who: "b", joint: "chest", to: [0, 0.96, 0.4], weight: 2 },
+    { who: "b", joint: "head", to: [0, 1.1, 0.34], weight: 1 },
+    { who: "b", joint: "r_ankle", to: [0.06, 0.42, 0.55], weight: 1 },
+    { who: "b", joint: "l_ankle", to: [-0.2, 0.09, 0.82], weight: 1 },
+    { who: "b", joint: "l_wrist", to: [-0.1, 0.68, 0.22], weight: 1 },
+    { who: "b", joint: "r_wrist", to: [0.1, 0.68, 0.22], weight: 1 },
+  ],
+  saddle: [
+    { who: "a", joint: "pelvis", to: [0, 0.12, 0], weight: 4 },
+    { who: "a", joint: "chest", to: [0.12, 0.2, -0.12], weight: 2 },
+    { who: "a", joint: "head", to: [0.18, 0.26, -0.32], weight: 1 },
+    { who: "a", joint: "l_ankle", to: [0.02, 0.26, 0.38], weight: 1 },
+    { who: "a", joint: "r_ankle", to: [0.14, 0.22, 0.3], weight: 1 },
+    { who: "a", joint: "l_wrist", to: [0.1, 0.32, 0.28], weight: 1 },
+    { who: "a", joint: "r_wrist", to: [-0.02, 0.3, 0.24], weight: 1 },
+    { who: "b", joint: "pelvis", to: [0, 0.58, 0.36], weight: 4 },
+    { who: "b", joint: "chest", to: [0, 0.83, 0.22], weight: 2 },
+    { who: "b", joint: "head", to: [0, 0.98, 0.12], weight: 1 },
+    { who: "b", joint: "r_ankle", to: [0.04, 0.22, 0.5], weight: 1 },
+    { who: "b", joint: "l_ankle", to: [-0.48, 0.09, 0.45], weight: 1 },
+    { who: "b", joint: "l_wrist", to: [-0.08, 0.55, 0.05], weight: 1 },
+    { who: "b", joint: "r_wrist", to: [0.08, 0.55, 0.05], weight: 1 },
+  ],
+  kguard: [
+    { who: "a", joint: "pelvis", to: [0, 0.12, 0], weight: 4 },
+    { who: "a", joint: "chest", to: [0, 0.3, -0.28], weight: 2 },
+    { who: "a", joint: "head", to: [0, 0.18, -0.54], weight: 1 },
+    { who: "a", joint: "l_ankle", to: [0.42, 0.38, 0.08], weight: 1 },
+    { who: "a", joint: "r_ankle", to: [0.16, 0.5, 0.4], weight: 1 },
+    { who: "a", joint: "l_wrist", to: [0.12, 0.42, 0.4], weight: 1 },
+    { who: "a", joint: "r_wrist", to: [-0.08, 0.4, -0.2], weight: 1 },
+    { who: "b", joint: "pelvis", to: [0, 0.78, 0.56], weight: 4 },
+    { who: "b", joint: "chest", to: [0, 0.95, 0.4], weight: 2 },
+    { who: "b", joint: "head", to: [0, 1.1, 0.34], weight: 1 },
+    { who: "b", joint: "r_ankle", to: [0.18, 0.09, 0.7], weight: 1 },
+    { who: "b", joint: "l_ankle", to: [-0.2, 0.09, 0.85], weight: 1 },
+    { who: "b", joint: "l_wrist", to: [-0.12, 0.66, 0.2], weight: 1 },
+    { who: "b", joint: "r_wrist", to: [0.12, 0.66, 0.2], weight: 1 },
+  ],
+  xguard: [
+    { who: "a", joint: "pelvis", to: [0, 0.1, 0], weight: 4 },
+    { who: "a", joint: "chest", to: [0, 0.22, -0.2], weight: 2 },
+    { who: "a", joint: "head", to: [0, 0.16, -0.45], weight: 1 },
+    { who: "a", joint: "l_ankle", to: [0.08, 0.52, 0.22], weight: 1 },
+    { who: "a", joint: "r_ankle", to: [0.2, 0.42, 0.3], weight: 1 },
+    { who: "a", joint: "l_wrist", to: [0.1, 0.45, 0.4], weight: 1 },
+    { who: "a", joint: "r_wrist", to: [-0.04, 0.42, 0.4], weight: 1 },
+    { who: "b", joint: "pelvis", to: [0, 0.76, 0.36], weight: 4 },
+    { who: "b", joint: "chest", to: [0, 0.95, 0.24], weight: 2 },
+    { who: "b", joint: "head", to: [0, 1.1, 0.2], weight: 1 },
+    { who: "b", joint: "r_ankle", to: [0.1, 0.36, 0.42], weight: 1 },
+    { who: "b", joint: "l_ankle", to: [-0.2, 0.09, 0.82], weight: 1 },
+    { who: "b", joint: "l_wrist", to: [-0.1, 0.64, 0.2], weight: 1 },
+    { who: "b", joint: "r_wrist", to: [0.1, 0.64, 0.2], weight: 1 },
+  ],
+};
+
 function entangle(a: FigureKey, kind: Kind): PoseSpec {
   const b = other(a);
   let top: FigSpec;
@@ -97,20 +164,23 @@ function entangle(a: FigureKey, kind: Kind): PoseSpec {
       });
       break;
   }
-  return duo(a, bottom, top, { order: [`${b}.lf`, `${b}.rf`, `${a}.lf`, `${a}.rf`, `${a}.lh`, `${a}.rh`, `${b}.lh`, `${b}.rh`] });
+  return duo(a, bottom, top, {
+    order: [`${b}.rf`, `${b}.lf`, `${a}.lf`, `${a}.rf`, `${a}.lh`, `${a}.rh`, `${b}.lh`, `${b}.rh`],
+    ...(ENTANGLE_TARGETS[kind] ? { targets: ENTANGLE_TARGETS[kind] } : {}),
+  });
 }
 
 /** 50/50: both players semi-seated on their backs, mirrored, each with one leg through the other's. */
 function fifty(): PoseSpec {
   return {
-    you: supine(0, -0.5, 180, {
+    you: supine(0, -0.45, 180, {
       bend: [55, 0, 0], look: on("them", "head"),
-      lh: hand([0.3, 0.07, -0.88], [0.4, -1, -0.3], [0, 0, -1]), rh: hand([-0.3, 0.07, -0.88], [-0.4, -1, -0.3], [0, 0, -1]),
+      lh: hand(on("them", "l_ankle", [0, 0, 0]), [0.4, -1, -0.3], [0, 0, -1]), rh: hand(on("them", "r_ankle", [0, 0, 0]), [-0.4, -1, -0.3], [0, 0, -1]),
       lf: foot([0.16, 0.2, 0.3], { knee: [1, 0.6, 0] }), rf: foot([-0.2, 0.42, 0.28], { knee: [-1, 0.8, 0] }),
     }),
-    them: supine(0, 0.5, 0, {
+    them: supine(0, 0.45, 0, {
       bend: [55, 0, 0], look: on("you", "head"),
-      lh: hand([-0.3, 0.07, 0.88], [-0.4, -1, 0.3], [0, 0, 1]), rh: hand([0.3, 0.07, 0.88], [0.4, -1, 0.3], [0, 0, 1]),
+      lh: hand(on("you", "l_ankle", [0, 0, 0]), [-0.4, -1, 0.3], [0, 0, 1]), rh: hand(on("you", "r_ankle", [0, 0, 0]), [0.4, -1, 0.3], [0, 0, 1]),
       lf: foot([-0.16, 0.2, -0.3], { knee: [-1, 0.6, 0] }), rf: foot([0.2, 0.42, -0.28], { knee: [1, 0.8, 0] }),
     }),
   };

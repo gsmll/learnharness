@@ -436,7 +436,71 @@ export function sideBottom(r: Region) {
   r.blk(NW, "chase-hips", "Chase their hips by crawling", "low-percentage", "Crawling after a moving hip exposes the arm and does not recover position.", "Re-frame the hip first.");
   r.thr(NW, "land", "Finish the walk to north-south", 5, NSB, "head control and circling hips", ["turn-turtle", "reframe-hip", "hug-and-sit"]);
 
+  // ---------------------------------------------------------------- buggy choke
+  const BG = "sit.side.bottom.buggy";
+  r.opt(FLAT, "buggy-entry", "Turn on your side and throw the legs over (buggy choke)", "submission", {
+    g: "s.buggy", req: ["their head is low and their near arm is across your waist or chest", "you can turn onto your side and bring your near knee to your chest"],
+    why: "The buggy choke is a sweep and a submission at once: when they keep the head low and the near arm across your body, your legs can wrap the head and arm before they posture. It is the learner's own bottom-side-control attack.",
+    risk: "If their head is high or their arm is outside your legs, the legs close on nothing and you are still flat under side control with your hips open.",
+    steps: ["Turn onto your side facing them as if you were shrimping", "Bring your near knee to your chest and shoot that arm under the knee in an uppercut motion", "Wrap the top leg over their head and near arm and clasp your hands under your own knee", "Triangle your legs and crunch onto your outside hip"],
+    p: ["isolate", "angle", "chain"],
+  }, [
+    [BG, 2.5, "success", "keeps the head low and the near arm across your body"],
+    [FR, 2, "partial", "lifts their head and you keep the frames instead"],
+    [FLAT, 3, "stuffed", "postures up and pulls the head and arm out before the legs close"],
+    [KT, 1, "countered", "takes the kimura grip on the arm you shoot under the knee"],
+  ]);
+  r.blk(FLAT, "buggy-high-head", "Throw the legs over while their head is high", "missing-prerequisite", "The inverted triangle needs their head and near arm below your hip line; if their head is up and their arm is outside your legs there is nothing to wrap, and you open your own guard for the pass.", "Wait for their head to drop, or turn to your side and build frames first.");
+  r.blk(FR, "buggy-flat-back", "Buggy choke with your back flat", "low-percentage", "The choke needs you on your side to close the triangle and crunch; flat on your back you cannot bring the knee and hip into the neck, and they can simply posture and step over.", "Turn onto your side first.");
+
+  r.sit(BG, "side.bottom", "Side control bottom: buggy choke closing",
+    "Your back is on the mat and your legs are wrapped over their head and near arm; your hands are clasped under your own knee and their trapped shoulder is pressed against the side of your neck. Their head is low, their near arm is trapped across your chest and their hands are on your hips.",
+    "Close the triangle and crunch onto your outside hip. If their head comes up or the arm pulls out, bail to half guard before you lose the position.",
+    { init: "you", danger: 1, you: ["legs wrapped over their head and near arm", "gable grip under my knee", "back on the mat"], them: ["head low and trapped", "near arm across my chest", "hands on my hips"], p: ["isolate", "angle", "chain"] });
+  r.opt(BG, "finish-buggy", "Close the buggy and crunch", "submission", {
+    g: "s.buggy", req: ["their head and near arm are inside your legs", "your hands are clasped under your own knee"],
+    why: "It is an inverted triangle: your thigh and their own trapped shoulder close the neck. Crunching onto your outside hip and pulling the knee toward your chest finishes it without letting them posture.",
+    risk: "Staying flat lets them stack; cranking the neck instead of squeezing the triangle is a foul and does not finish the choke.",
+    steps: ["Triangle your legs over their shoulder and lock the ankle behind your own knee", "Pull your clasped hands toward your chest and their trapped shoulder into your neck", "Crunch onto your outside hip and side-bend, like a reverse triangle", "Hold until the tap and release at once"],
+    p: ["isolate", "angle", "fulcrum"],
+  }, [
+    ["sit.side.bottom.tap-buggy", 2.5, "success", "cannot posture out of the triangle"],
+    [X.halfBottomFlat, 2, "partial", "creates enough space to relieve the neck; you keep half guard instead"],
+    ["sit.mount.bottom.flat", 1.5, "countered", "stacks your hips and steps over your legs into mount"],
+    [BG, 1.5, "stuffed", "keeps their base low and waits out the squeeze"],
+  ]);
+  r.opt(BG, "buggy-sweep", "Roll them over with the buggy", "sweep", {
+    g: "s.buggy", req: ["their weight is forward over your chest", "their near hand is posted on your hip or the mat"],
+    why: "When they post to stop the choke, the same triangle is a sweep: their head and arm are trapped, so rolling onto your hip takes them over.",
+    risk: "If their hips are back and their legs are wide, the roll stalls and you end up underneath with the legs open.",
+    steps: ["Keep the triangle and the clasped hands", "Turn onto your outside hip and drive your knee across their neck", "Roll their trapped shoulder toward the mat", "Follow the roll and settle on top in side control"],
+    p: ["kuzushi", "angle", "chain"],
+  }, [
+    [TOP, 2.5, "success", "posts on the mat and has no base against the roll"],
+    ["sit.side.bottom.buggy", 2, "stuffed", "bases wide and keeps their hips back"],
+    ["sit.side.bottom.framed", 1.5, "partial", "the roll stalls but you end with frames"],
+    ["sit.mount.bottom.flat", 1.5, "countered", "steps over your legs and takes mount"],
+  ]);
+  r.opt(BG, "bail-half", "Open the legs and recover half guard", "escape", {
+    req: ["their head is rising or the arm is slipping out", "their near knee is inside your hip line"],
+    why: "A buggy that is losing is a worse position than half guard: open the legs on your terms, get the near knee inside and lock the half before they settle.",
+    risk: "Opening the legs without the knee inside lets them step over to mount.",
+    steps: ["Release the clasp and slide the top leg off their head", "Bring the near knee inside their hip line", "Lock your legs around their trapped thigh", "Turn onto your side and hunt the underhook"],
+    p: ["frames", "hip-mobility", "inside-space"],
+  }, [
+    [X.halfBottomFlat, 3, "success", "is slow to follow the leg as it opens"],
+    [X.halfBottomUnderhook, 1.5, "success", "leaves the underhook open as you turn"],
+    [BG, 2, "stuffed", "drives their shoulder back into your neck"],
+    ["sit.mount.bottom.flat", 2, "countered", "steps over the opening legs into mount"],
+  ]);
+  r.blk(BG, "crank-neck", "Crank their neck with the leg instead of squeezing", "illegal", "A neck crank is a spinal lock (IBJJF row 22, illegal at every belt; banned in sub-only and ADCC as a neck crank). The buggy is legal only as a choke: squeeze the triangle, do not lever the head.", "Close the triangle and pull their shoulder into the neck.");
+  r.thr(BG, "posture", "They posture up and pull the head and arm out", 4, FLAT, "their chest lifts, their hands push your top knee and their near elbow slides toward your hip", ["finish-buggy", "bail-half"]);
+  r.thr(BG, "stack", "They stack and step over your legs", 3, "sit.mount.bottom.flat", "their hips rise and their near knee walks toward your head", ["buggy-sweep", "bail-half"]);
+  r.thr(BG, "kimura", "They take the kimura on the arm under your knee", 2, KT, "their far hand cups the wrist of the arm you shot under your knee", ["finish-buggy", "buggy-sweep"]);
+
   // ---------------------------------------------------------------- terminals (they win)
+  r.term("sit.side.bottom.tap-buggy", "side.bottom", "Tap: buggy choke",
+    "The inverted triangle is closed, their own trapped shoulder presses one carotid and your thigh the other; they tap.", "you-win", "You finished the buggy choke from the bottom.", "s.buggy");
   r.term("sit.side.bottom.tapped-kimura", "side.bottom", "Tapped: kimura from side control",
     "Your arm is rotated behind your back with the elbow pinned, so you tap before the shoulder tears.", "you-lose", "They finished the kimura from the top.", "s.kimura");
   r.term("sit.side.bottom.tapped-arm-triangle-side", "side.bottom", "Tapped: head-and-arm choke from side control",

@@ -48,31 +48,37 @@ const SPINE = (min: Vec3, max: Vec3) => ({ kind: "ball" as const, signs: [1, -1,
 const limb = (side: 1 | -1, min: Vec3, max: Vec3, rest: Vec3 = [0, 0, 0]) => ({ kind: "ball" as const, signs: [-1, side, side] as Vec3, min, max, rest });
 const hinge = (sign: 1 | -1, min: number, max: number, rest = 0) => ({ kind: "hinge" as const, signs: [sign, 0, 0] as Vec3, min: [min, 0, 0] as Vec3, max: [max, 0, 0] as Vec3, rest: [rest, 0, 0] as Vec3 });
 
+/**
+ * Bone lengths, matched to the realistic CC0 Quaternius skeleton (assets/models/quaternius-fighter.glb) so a data-rig
+ * IK target lands on the same body point after retargeting. Real bind lengths: thigh 0.429, shin 0.459, foot 0.159,
+ * upper arm 0.251, forearm 0.244; pelvis→spine_01 0.123, spine_01→spine_03 0.234, spine_03→neck 0.209.
+ */
 export const DIMS = {
-  pelvisWidth: 0.18,
-  hipDrop: 0.05,
-  abdomen: 0.21,
-  chest: 0.29,
-  shoulderHalf: 0.19,
-  shoulderRise: 0.25,
-  neck: 0.09,
+  pelvisWidth: 0.21,
+  hipDrop: 0.03,
+  abdomen: 0.234,
+  chest: 0.209,
+  shoulderHalf: 0.212,
+  shoulderRise: 0.144,
+  shoulderBack: 0.072,
+  neck: 0.08,
   headCentre: 0.10,
-  upperArm: 0.31,
-  forearm: 0.27,
-  hand: 0.15,
-  thigh: 0.42,
-  shin: 0.41,
+  upperArm: 0.251,
+  forearm: 0.244,
+  hand: 0.12,
+  thigh: 0.429,
+  shin: 0.459,
   ankleHeight: 0.085,
-  footForward: 0.14,
+  footForward: 0.159,
   /** Pelvis centre height when standing with straight legs. */
-  standHeight: 0.085 + 0.41 + 0.42 + 0.05,
+  standHeight: 0.085 + 0.459 + 0.429 + 0.03,
 } as const;
 
 function side(prefix: "l" | "r"): JointDef[] {
   const s: 1 | -1 = prefix === "l" ? 1 : -1;
   const x = s * DIMS.shoulderHalf;
   return [
-    { name: `${prefix}_arm`, parent: "chest", ...at(limb(s, [-70, -80, -150], [185, 95, 150], [0, 7, 0]), [x, DIMS.shoulderRise, 0]) },
+    { name: `${prefix}_arm`, parent: "chest", ...at(limb(s, [-70, -80, -150], [185, 95, 150], [0, 7, 0]), [x, DIMS.shoulderRise, -DIMS.shoulderBack]) },
     { name: `${prefix}_elbow`, parent: `${prefix}_arm`, ...at(hinge(-1, -5, 152, 14), [0, -DIMS.upperArm, 0]) },
     { name: `${prefix}_wrist`, parent: `${prefix}_elbow`, ...at(limb(s, [-85, -45, -90], [85, 45, 90]), [0, -DIMS.forearm, 0]) },
     { name: `${prefix}_leg`, parent: "root", ...at(limb(s, [-35, -50, -50], [145, 85, 65]), [s * DIMS.pelvisWidth / 2, -DIMS.hipDrop, 0]) },

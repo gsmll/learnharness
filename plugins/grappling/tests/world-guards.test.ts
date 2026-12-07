@@ -14,7 +14,7 @@ const GUARDS_CANONICAL = [
 const OTHER_CANONICAL = [
   "sit.stand.neutral.distance", "sit.fh.top.snapped", "sit.fh.bottom.caught", "sit.turtle.top.riding",
   "sit.turtle.bottom.turtled", "sit.back.seatbelt.top.secured", "sit.back.hooks.top.hooks-in", "sit.back.bottom.seatbelt-on",
-  "sit.side.top.settled", "sit.side.bottom.flat", "sit.side.bottom.framed", "sit.mount.top.settled",
+  "sit.side.top.settled", "sit.side.bottom.flat", "sit.side.bottom.framed", "sit.side.bottom.buggy", "sit.mount.top.settled",
   "sit.mount.bottom.flat", "sit.kesa.top.settled", "sit.kesa.bottom.trapped", "sit.kob.top.settled",
   "sit.kob.bottom.pinned", "sit.ns.top.settled", "sit.ns.bottom.pinned",
 ];
@@ -45,7 +45,7 @@ test("terminal ids follow sit.<position>.tap-/tapped- and the direction matches"
 });
 
 test("guards content is deep enough", () => {
-  assert.ok(world.situations.length >= 80 && world.situations.length <= 110, `situations ${world.situations.length}`);
+  assert.ok(world.situations.length >= 80 && world.situations.length <= 118, `situations ${world.situations.length}`);
   assert.ok(world.options.length >= 300, `options ${world.options.length}`);
   assert.ok(world.blocked.length >= world.situations.length, `blocked ${world.blocked.length}`);
 });

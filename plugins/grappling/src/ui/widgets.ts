@@ -2,6 +2,7 @@ import { effectiveLegality, itemName, legalityOf, type Item } from "../graph.ts"
 import { RULESET_LABEL, RULESETS, type Legality, type Mark, type MasteryView, type Source } from "../types.ts";
 import { App, mountButton, STATE_COLOR, STATE_LABEL } from "./app.ts";
 import { h, pct } from "./dom.ts";
+import { coveredRecall } from "./today/recall.ts";
 
 export function statePill(view: MasteryView | undefined): HTMLElement {
   const state = view?.state ?? "unknown";
@@ -36,8 +37,18 @@ export function chip(text: string, onClick?: () => void, title?: string): HTMLEl
 
 const MARKS: [Mark, string][] = [["unknown", "Unknown (reset)"], ["learned", "Learned"], ["drilled", "Drilled"], ["hit-live", "Hit it live"], ["failing", "Failing"]];
 
-/** "Mark…" menu, "Teach me this" and "Show on map" for any graph id. */
-export function actionRow(app: App, id: string, signal: AbortSignal, opts: { map?: boolean } = {}): { el: HTMLElement; dispose: () => void } {
+/** The position a graph item can be studied or rolled from. */
+function bridgePosition(app: App, id: string): string | undefined {
+  const node = app.graph.node.get(id);
+  if (node?.kind === "position") return node.id;
+  if (node?.kind === "submission") return (app.graph.inc.get(id) ?? []).find(e => app.graph.node.get(e.from)?.kind === "position")?.from;
+  const edge = app.graph.edge.get(id);
+  if (edge) return app.graph.node.get(edge.from)?.kind === "position" ? edge.from : undefined;
+  return undefined;
+}
+
+/** "Mark…", "Teach me this", covered recall, and (on the Map) Study/Roll bridges for any graph id. */
+export function actionRow(app: App, id: string, signal: AbortSignal, opts: { map?: boolean; bridges?: boolean } = {}): { el: HTMLElement; dispose: () => void } {
   const el = h("div", { class: "gr-actions" });
   const handles: { dispose(): void }[] = [];
   const markHost = h("span");
@@ -64,14 +75,38 @@ export function actionRow(app: App, id: string, signal: AbortSignal, opts: { map
     el.append(mapHost);
     handles.push(mountButton(app, mapHost, { label: "Show on map", variant: "ghost", size: "sm", onClick: () => app.showOnMap(id) }, signal));
   }
-  // Recall check: a quick practice review (FSRS rating) without leaving the tab.
-  const recall = h("span", { class: "gr-recall", title: "Quick recall check: could you explain the control prerequisites and the counter right now?" }, h("span", { class: "gr-muted", text: "Recall:" }));
-  for (const [label, rating] of [["Forgot", 1], ["Got it", 3], ["Easy", 4]] as const) {
-    const host = h("span");
-    recall.append(host);
-    handles.push(mountButton(app, host, { label, variant: "ghost", size: "xs", onClick: async () => { await app.ctx.call("mastery.review", { id, rating, kind: "review" }); await app.refresh(); } }, signal));
+  const status = h("span", { class: "gr-error gr-small" });
+  if (opts.bridges) {
+    const position = bridgePosition(app, id);
+    if (position) {
+      const studyHost = h("span"), rollHost = h("span");
+      el.append(studyHost, rollHost);
+      handles.push(mountButton(app, studyHost, {
+        label: "Study this", variant: "secondary", size: "sm",
+        title: "Open the authored situation for this position in Study.",
+        onClick: async () => { try { await app.studyAt(position); } catch (e) { status.textContent = e instanceof Error ? e.message : String(e); } },
+      }, signal));
+      handles.push(mountButton(app, rollHost, {
+        label: "Roll from here", variant: "outline", size: "sm",
+        title: "Start a practice roll from this position with your saved setup.",
+        onClick: async () => { try { await app.rollFrom(position); } catch (e) { status.textContent = e instanceof Error ? e.message : String(e); } },
+      }, signal));
+    }
   }
-  el.append(recall);
+  // Covered recall: the prompt is shown, the answer only after the learner commits an attempt.
+  const recallHost = h("span");
+  const recallWrap = h("div", { class: "gr-recall-slot" });
+  el.append(recallHost, recallWrap);
+  let recallOpen = false;
+  handles.push(mountButton(app, recallHost, {
+    label: "Recall…", variant: "ghost", size: "sm",
+    title: "A covered recall check: say or type the answer, then reveal and rate it.",
+    onClick: () => {
+      recallOpen = !recallOpen;
+      recallWrap.replaceChildren(...(recallOpen ? [coveredRecall(app, id, signal)] : []));
+    },
+  }, signal));
+  el.append(status);
   return { el, dispose: () => { for (const hd of handles) hd.dispose(); } };
 }
 

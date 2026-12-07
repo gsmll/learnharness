@@ -5,408 +5,408 @@ import type { Pose } from "../types.ts";
 export const POSITION_POSES: Readonly<Record<string, Pose>> = {
   "stand.neutral": {
     id: "stand.neutral", source: "seed",
-    you: { position: [0, 0.895, -0.62], rotation: [0, 0, 0], joints: {
-      torso: [3.6, 0, 0], chest: [4.4, 0, 0], neck: [-4, 0, 0], head: [-4, 0, 0], l_arm: [63.5, 49.1, -64.1], l_elbow: 97.3, l_wrist: [0, 0, 0], r_arm: [42.4, 38.8, -50.6], r_elbow: 97.7, r_wrist: [0, 0, 0], l_leg: [32.6, 10, 10.3], l_knee: 40.8, l_ankle: [-6.9, -2.8, -14], r_leg: [5.9, 10.8, 12.8], r_knee: 39.9, r_ankle: [-31.7, -9.1, -14] } },
-    them: { position: [0, 0.895, 0.62], rotation: [0, 180, 0], joints: {
-      torso: [3.6, 0, 0], chest: [4.4, 0, 0], neck: [-4, 0, 0], head: [-4, 0, 0], l_arm: [63.6, -46.3, 64.2], l_elbow: 97.3, l_wrist: [0, 0, 0], r_arm: [41.5, -47.7, 49.3], r_elbow: 97.7, r_wrist: [0, 0, 0], l_leg: [32.6, 10, 10.3], l_knee: 40.8, l_ankle: [-6.9, -2.8, -14], r_leg: [5.9, 10.8, 12.8], r_knee: 39.9, r_ankle: [-31.7, -9.1, -14] } },
+    you: { position: [0, 0.933, -0.62], rotation: [0, 0, 0], joints: {
+      torso: [3.6, 0, 0], chest: [4.4, 0, 0], neck: [-4, 0, 0], head: [-4, 0, 0], l_arm: [95.4, 28.3, -87.9], l_elbow: 52.9, l_wrist: [0, 0, 0], r_arm: [77.8, 27, -73.5], r_elbow: 61.7, r_wrist: [0, 0, 0], l_leg: [32.5, 9, 11], l_knee: 40.5, l_ankle: [-7, -1.5, -14], r_leg: [7.6, 9.5, 12.8], r_knee: 39.7, r_ankle: [-30.1, -7.5, -14] } },
+    them: { position: [0, 0.933, 0.62], rotation: [0, 180, 0], joints: {
+      torso: [3.6, 0, 0], chest: [4.4, 0, 0], neck: [-4, 0, 0], head: [-4, 0, 0], l_arm: [95.5, -31, 88], l_elbow: 52.9, l_wrist: [0, 0, 0], r_arm: [78.7, -39.9, 75.1], r_elbow: 61.7, r_wrist: [0, 0, 0], l_leg: [32.5, 9, 11], l_knee: 40.5, l_ankle: [-7, -1.5, -14], r_leg: [7.6, 9.5, 12.8], r_knee: 39.7, r_ankle: [-30.1, -7.5, -14] } },
   },
   "stand.collar-tie": {
     id: "stand.collar-tie", source: "seed",
-    you: { position: [0, 0.885, -0.4], rotation: [0, 0, 0], joints: {
-      torso: [4.5, 0, 0], chest: [5.5, 0, 0], neck: [4.7, 0, 0], head: [4.7, 0, 0], l_arm: [69.8, 14.7, -75.2], l_elbow: 88.2, l_wrist: [0, 0, 0], r_arm: [77.2, -7.7, -30.7], r_elbow: 44.8, r_wrist: [0, 0, 0], l_leg: [35.3, 10.7, 9.7], l_knee: 41.3, l_ankle: [-4.8, -3, -14], r_leg: [2.5, 11.6, 13.3], r_knee: 39.2, r_ankle: [-34, -10.7, -14] } },
-    them: { position: [0, 0.865, 0.42], rotation: [0, 180, 0], joints: {
-      torso: [16.4, 0, 0], chest: [26.1, -0.4, -0.8], neck: [-2.4, 0, 0.6], head: [-2.4, 0, 0.6], l_arm: [127.1, -51.4, 86.8], l_elbow: 28.2, l_wrist: [0, 0, 0], r_arm: [117.8, -63.9, 80.7], r_elbow: 41.9, r_wrist: [0, 0, 0], l_leg: [35.6, 13.2, 7.7], l_knee: 52.9, l_ankle: [-15.7, -6.1, -14], r_leg: [2.7, 13.8, 13.1], r_knee: 43.3, r_ankle: [-37.4, -12.8, -14] } },
+    you: { position: [0.002, 0.923, -0.402], rotation: [0, 0, 0], joints: {
+      torso: [7.2, 2.5, 2.2], chest: [14.4, 3.3, 12.9], neck: [16.5, -3.6, -7.7], head: [16.5, -3.6, -7.7], l_arm: [95.1, -10.8, -85], l_elbow: 53.7, l_wrist: [0, 0, 0], r_arm: [72.5, 2, -28.6], r_elbow: 43.2, r_wrist: [0, 0, 0], l_leg: [35.1, 9.6, 10.4], l_knee: 41.3, l_ankle: [-5.1, -1.7, -14], r_leg: [4.6, 10.3, 13.1], r_knee: 39.4, r_ankle: [-32.5, -8.9, -14] } },
+    them: { position: [0, 0.903, 0.42], rotation: [0, 180, 0], joints: {
+      torso: [37.6, -4.1, -3.3], chest: [45, 7.3, -40.5], neck: [-35.4, -24.9, 15.1], head: [-35, -24.9, 15.1], l_arm: [153.7, -38.5, 45.8], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [175.5, -53.7, 41.7], r_elbow: 39.2, r_wrist: [0, 0, 0], l_leg: [35.6, 12, 8.6], l_knee: 52.1, l_ankle: [-15, -4.6, -14], r_leg: [5.1, 12.4, 12.7], r_knee: 43.6, r_ankle: [-35.8, -10.9, -14] } },
   },
   "stand.underhook": {
     id: "stand.underhook", source: "seed",
-    you: { position: [0, 0.865, -0.3], rotation: [0, 0, 0], joints: {
-      torso: [6.3, 0, 0], chest: [7.7, 0, 0], neck: [0, 0, 0], head: [0, -8, 0], l_arm: [115.2, 30.1, -104.4], l_elbow: 75.1, l_wrist: [0, 0, 0], r_arm: [82.4, 18.8, -67.5], r_elbow: 48.7, r_wrist: [0, 0, 0], l_leg: [38.5, 11.5, 8.8], l_knee: 49.9, l_ankle: [-10.2, -3.4, -14], r_leg: [8, 12.7, 12.1], r_knee: 48.3, r_ankle: [-37.6, -10.6, -14] } },
-    them: { position: [0, 0.865, 0.3], rotation: [0, 180, 0], joints: {
-      torso: [6.3, 0, 0], chest: [7.7, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [129.4, -31.5, 129.5], l_elbow: 73.8, l_wrist: [0, 0, 0], r_arm: [53.7, -39.4, 65.8], r_elbow: 83.3, r_wrist: [0, 0, 0], l_leg: [38.5, 11.5, 8.8], l_knee: 49.9, l_ankle: [-10.2, -3.4, -14], r_leg: [8, 12.7, 12.1], r_knee: 48.3, r_ankle: [-37.6, -10.6, -14] } },
+    you: { position: [0, 0.903, -0.3], rotation: [0, 0, 0], joints: {
+      torso: [11.2, -1.4, -2.5], chest: [20.9, -9.2, -16.7], neck: [0, 0, 0], head: [0, -8, 0], l_arm: [131, 35.8, -105.8], l_elbow: 43.4, l_wrist: [0, 0, 0], r_arm: [112.3, -9.4, -71.6], r_elbow: 35.9, r_wrist: [0, 0, 0], l_leg: [38.3, 10.5, 9.6], l_knee: 49.4, l_ankle: [-10, -2.1, -14], r_leg: [10, 11.3, 12.1], r_knee: 47.9, r_ankle: [-35.6, -8.8, -14] } },
+    them: { position: [0, 0.903, 0.3], rotation: [0, 180, 0], joints: {
+      torso: [12.6, -0.1, -3.2], chest: [22.5, -8.8, -19.8], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [143, 6.2, 115.4], l_elbow: 38.9, l_wrist: [0, 0, 0], r_arm: [93.1, -43, 62.9], r_elbow: 38.4, r_wrist: [0, 0, 0], l_leg: [38.3, 10.5, 9.6], l_knee: 49.4, l_ankle: [-10, -2.1, -14], r_leg: [10, 11.3, 12.1], r_knee: 47.9, r_ankle: [-35.6, -8.8, -14] } },
   },
   "stand.bodylock": {
     id: "stand.bodylock", source: "seed",
-    you: { position: [0, 0.845, -0.28], rotation: [0, 0, 0], joints: {
-      torso: [15.7, -0.3, -0.6], chest: [34.3, 0.6, -4.7], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [91.6, 7.2, -70.9], l_elbow: 52.2, l_wrist: [0, 0, 0], r_arm: [93.5, -8.6, -70.4], r_elbow: 38.2, r_wrist: [0, 0, 0], l_leg: [41.6, 13.2, 7], l_knee: 55.1, l_ankle: [-12, -5.1, -14], r_leg: [10.4, 15, 11.2], r_knee: 53.5, r_ankle: [-40.2, -12.4, -14] } },
-    them: { position: [0, 0.845, 0.26], rotation: [0, 180, 0], joints: {
-      torso: [9, 0, 0], chest: [11, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [-67.1, -78.6, -101.9], l_elbow: 103.6, l_wrist: [0, 0, 0], r_arm: [105, -65.5, 103.8], r_elbow: 57.2, r_wrist: [0, 0, 0], l_leg: [40.8, 13.4, 6.9], l_knee: 56.5, l_ankle: [-14.2, -5.5, -14], r_leg: [5.5, 14.8, 12.3], r_knee: 49.8, r_ankle: [-41.1, -13.2, -14] } },
+    you: { position: [0, 0.883, -0.28], rotation: [0, 0, 0], joints: {
+      torso: [35.7, 0.2, 0.6], chest: [45, 17.5, -20.1], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [131.5, -26.4, -97.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [117.6, -5.1, -45.7], r_elbow: 41.9, r_wrist: [0, 0, 0], l_leg: [41.4, 12.1, 8], l_knee: 54.5, l_ankle: [-11.7, -3.6, -14], r_leg: [12.5, 13.5, 11.2], r_knee: 53.1, r_ankle: [-38, -10.4, -14] } },
+    them: { position: [0, 0.883, 0.26], rotation: [0, 180, 0], joints: {
+      torso: [12.2, 3.5, 1.6], chest: [22.1, 13.2, 10.8], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [155.3, -73.7, 123.2], l_elbow: 27.9, l_wrist: [0, 0, 0], r_arm: [134.4, -39.9, 115.9], r_elbow: 44.3, r_wrist: [0, 0, 0], l_leg: [40.6, 12.3, 7.9], l_knee: 55.7, l_ankle: [-13.7, -4, -14], r_leg: [7.9, 13.3, 12.1], r_knee: 49.8, r_ankle: [-39.1, -11.1, -14] } },
   },
   "stand.single-leg": {
     id: "stand.single-leg", source: "seed",
     you: { position: [0.02, 0.5, -0.3], rotation: [0, 0, 0], joints: {
-      torso: [70.9, 3.5, -1.2], chest: [45, 22.4, -13], neck: [0, 0, 0], head: [-18, 0, 0], l_arm: [156.6, -32.6, -109.1], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [138.7, 18.5, -49.2], r_elbow: 40.1, r_wrist: [0, 0, 0], l_leg: [91.2, 13, 7], l_knee: 116.2, l_ankle: [-25.1, 7.3, -12.9], r_leg: [-15.7, -1.6, 0.9], r_knee: 81.9, r_ankle: [51.5, -0.5, 1.8] } },
-    them: { position: [0, 0.765, 0.5], rotation: [0, 180, 0], joints: {
-      torso: [13.5, 0, 0], chest: [16.5, 0, 0], neck: [20.4, -0.8, -1.4], head: [20.4, -0.8, -1.4], l_arm: [-40.6, -74.8, -43.8], l_elbow: 116.9, l_wrist: [0, 0, 0], r_arm: [102.2, -74.4, 110.3], r_elbow: 89.1, r_wrist: [0, 0, 0], l_leg: [18.6, 17.9, 8.4], l_knee: 73.4, l_ankle: [-50, -13.9, -14], r_leg: [111.6, 26.6, 16.9], r_knee: 93.8, r_ankle: [0, 0, 0] } },
+      torso: [75, 7.5, -27.5], chest: [45, 28, -45], neck: [0, 0, 0], head: [-18, 0, 0], l_arm: [169.1, -19.8, -144.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [157.9, -16.3, -7.7], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [95, 11.7, 6.9], l_knee: 118.5, l_ankle: [-23.5, 7.9, -11], r_leg: [-8.6, -2.6, 1.9], r_knee: 88, r_ankle: [52.3, -0.8, 3.1] } },
+    them: { position: [0, 0.803, 0.5], rotation: [0, 180, 0], joints: {
+      torso: [16.3, 2.1, 1.6], chest: [25.5, 5.4, 11.3], neck: [13.3, -4.2, -11.1], head: [13.3, -4.2, -11.1], l_arm: [110.3, -71, 101.2], l_elbow: 51.8, l_wrist: [0, 0, 0], r_arm: [109.1, -35.7, 106.2], r_elbow: 43.2, r_wrist: [0, 0, 0], l_leg: [21.1, 16.1, 8.6], l_knee: 72.1, l_ankle: [-48.4, -11.6, -14], r_leg: [110.3, 27.4, 16.9], r_knee: 96.8, r_ankle: [0, 0, 0] } },
   },
   "fh.top": {
     id: "fh.top", source: "seed",
-    you: { position: [0, 0.805, -0.5], rotation: [0, 0, 0], joints: {
-      torso: [11, -0.9, -0.2], chest: [15, -0.3, -1.4], neck: [30.3, 2.4, 2.4], head: [30.3, 2.4, 2.4], l_arm: [17.6, -20.2, -63.3], l_elbow: 37, l_wrist: [0, 0, 0], r_arm: [23.7, 14.1, -57.8], r_elbow: 118.2, r_wrist: [0, 0, 0], l_leg: [45.1, 18.7, 0.8], l_knee: 63, l_ankle: [-16.2, -12.5, -14], r_leg: [0.3, 21.8, 13], r_knee: 49.5, r_ankle: [-44, -21.1, -14] } },
-    them: { position: [0, 0.745, 0.28], rotation: [0, 180, 0], joints: {
-      torso: [29.3, 0, 0], chest: [35.8, 0, 0], neck: [-15, 0, 0], head: [0, 0, 0], l_arm: [103.2, -60, 72.6], l_elbow: 38.7, l_wrist: [0, 0, 0], r_arm: [103.2, -60, 72.6], r_elbow: 38.7, r_wrist: [0, 0, 0], l_leg: [17.4, 22.5, 7], l_knee: 73.9, l_ankle: [-50, -19, -14], r_leg: [-10.9, 21, 17], r_knee: 49.5, r_ankle: [-50, -23, -14] } },
+    you: { position: [0, 0.902, -0.437], rotation: [0, 0, 0], joints: {
+      torso: [25.8, 0, 0], chest: [25.3, 0, 0], neck: [25, 0, 0], head: [25, 0, 0], l_arm: [46.3, -36.1, -60.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [72, -16.8, -54.6], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [29.4, 15.9, 6.9], l_knee: 42.4, l_ankle: [-10.8, -10.3, -14], r_leg: [-19.7, 12.6, 18.6], r_knee: 7.7, r_ankle: [-23.1, -17.6, -14] } },
+    them: { position: [0, 0.963, 0.22], rotation: [0, 180, 0], joints: {
+      torso: [63, 0, 0], chest: [45, 0, 0], neck: [22, 0, 0], head: [0, 0, 0], l_arm: [111.8, -75, -10.9], l_elbow: 56.8, l_wrist: [0, 0, 0], r_arm: [111.8, -75, -10.9], r_elbow: 56.8, r_wrist: [0, 0, 0], l_leg: [-14.5, 10.4, 16.7], l_knee: 7.7, l_ankle: [-19, -13.9, -14], r_leg: [-25.9, 9.9, 19.6], r_knee: 7.7, r_ankle: [-29.8, -17, -14] } },
   },
   "fh.bottom": {
     id: "fh.bottom", source: "seed",
-    you: { position: [0, 0.745, 0.28], rotation: [0, 180, 0], joints: {
-      torso: [29.3, 0, 0], chest: [35.8, 0, 0], neck: [-15, 0, 0], head: [0, 0, 0], l_arm: [103.2, -60, 72.6], l_elbow: 38.7, l_wrist: [0, 0, 0], r_arm: [103.2, -60, 72.6], r_elbow: 38.7, r_wrist: [0, 0, 0], l_leg: [17.4, 22.5, 7], l_knee: 73.9, l_ankle: [-50, -19, -14], r_leg: [-10.9, 21, 17], r_knee: 49.5, r_ankle: [-50, -23, -14] } },
-    them: { position: [0, 0.805, -0.5], rotation: [0, 0, 0], joints: {
-      torso: [11, -0.9, -0.2], chest: [15, -0.3, -1.4], neck: [30.3, 2.4, 2.4], head: [30.3, 2.4, 2.4], l_arm: [17.6, -20.2, -63.3], l_elbow: 37, l_wrist: [0, 0, 0], r_arm: [23.7, 14.1, -57.8], r_elbow: 118.2, r_wrist: [0, 0, 0], l_leg: [45.1, 18.7, 0.8], l_knee: 63, l_ankle: [-16.2, -12.5, -14], r_leg: [0.3, 21.8, 13], r_knee: 49.5, r_ankle: [-44, -21.1, -14] } },
+    you: { position: [0, 0.963, 0.22], rotation: [0, 180, 0], joints: {
+      torso: [63, 0, 0], chest: [45, 0, 0], neck: [22, 0, 0], head: [0, 0, 0], l_arm: [111.8, -75, -10.9], l_elbow: 56.8, l_wrist: [0, 0, 0], r_arm: [111.8, -75, -10.9], r_elbow: 56.8, r_wrist: [0, 0, 0], l_leg: [-14.5, 10.4, 16.7], l_knee: 7.7, l_ankle: [-19, -13.9, -14], r_leg: [-25.9, 9.9, 19.6], r_knee: 7.7, r_ankle: [-29.8, -17, -14] } },
+    them: { position: [0, 0.902, -0.437], rotation: [0, 0, 0], joints: {
+      torso: [25.8, 0, 0], chest: [25.3, 0, 0], neck: [25, 0, 0], head: [25, 0, 0], l_arm: [46.3, -36.1, -60.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [72, -16.8, -54.6], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [29.4, 15.9, 6.9], l_knee: 42.4, l_ankle: [-10.8, -10.3, -14], r_leg: [-19.7, 12.6, 18.6], r_knee: 7.7, r_ankle: [-23.1, -17.6, -14] } },
   },
   "turtle.top": {
-    id: "turtle.top", source: "seed",
-    you: { position: [0, 0.52, 0.47], rotation: [0, 180, 0], joints: {
-      torso: [37.4, 0.5, -2.2], chest: [45, -7.2, -6.8], neck: [-17.4, -5, 10], head: [-17.4, -5, 10], l_arm: [151.9, -8.8, 126.8], l_elbow: 37.8, l_wrist: [0, 0, 0], r_arm: [13.4, -53.1, 12.9], r_elbow: 104.6, r_wrist: [0, 0, 0], l_leg: [-0.7, 16.1, -15.2], l_knee: 89.9, l_ankle: [49.9, 3, -21.8], r_leg: [-0.7, 16.1, -15.2], r_knee: 89.9, r_ankle: [49.9, 3, -21.8] } },
-    them: { position: [0, 0.46, 0.15], rotation: [90, 180, 0], joints: {
-      torso: [0, 0, 0], chest: [0, 0, 0], neck: [-22, 0, 0], head: [-8, 0, 0], l_arm: [74.7, -18.2, -35], l_elbow: 71.9, l_wrist: [34.8, 29.1, -9.3], r_arm: [74.7, -18.2, -35], r_elbow: 71.9, r_wrist: [34.8, 29.1, -9.3], l_leg: [97.6, 2.8, -3.6], l_knee: 105.3, l_ankle: [45.4, 0.6, -4.5], r_leg: [97.6, 2.8, -3.6], r_knee: 105.3, r_ankle: [45.4, 0.6, -4.5] } },
+    id: "turtle.top", source: "seed", camera: { position: [1.698, 2.431, -0.592], target: [0, 0.35, 0.2] },
+    you: { position: [-0.001, 0.307, 0.491], rotation: [0, 180, 0], joints: {
+      torso: [63.4, 0.3, 0], chest: [6.6, 0.4, -1.9], neck: [-18.3, 0, 0], head: [-18.3, 0, 0], l_arm: [118.9, -24.4, 88], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [112.6, -25.2, 82.2], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [87.1, 64.3, 65], l_knee: 121.6, l_ankle: [-36.2, 35, 60], r_leg: [24.1, -50, 23.7], r_knee: 95.3, r_ankle: [70, -35, 24.1] } },
+    them: { position: [0, 0.26, 0.14], rotation: [0, 180, 0], joints: {
+      torso: [44.1, 0, 0], chest: [45, 0, 0], neck: [-20, 0, 0], head: [-10, 0, 0], l_arm: [95.5, -34.8, -42.5], l_elbow: 10.3, l_wrist: [82.4, 41, -36.3], r_arm: [95.5, -34.8, -42.5], r_elbow: 10.3, r_wrist: [82.4, 41, -36.3], l_leg: [68.8, -34.9, 61.3], l_knee: 127.9, l_ankle: [70, -35, -17], r_leg: [68.8, -34.9, 61.3], r_knee: 127.9, r_ankle: [70, -35, -17] } },
   },
   "turtle.bottom": {
-    id: "turtle.bottom", source: "seed",
-    you: { position: [0, 0.46, 0.15], rotation: [90, 180, 0], joints: {
-      torso: [0, 0, 0], chest: [0, 0, 0], neck: [-22, 0, 0], head: [-8, 0, 0], l_arm: [74.7, -18.2, -35], l_elbow: 71.9, l_wrist: [34.8, 29.1, -9.3], r_arm: [74.7, -18.2, -35], r_elbow: 71.9, r_wrist: [34.8, 29.1, -9.3], l_leg: [97.6, 2.8, -3.6], l_knee: 105.3, l_ankle: [45.4, 0.6, -4.5], r_leg: [97.6, 2.8, -3.6], r_knee: 105.3, r_ankle: [45.4, 0.6, -4.5] } },
-    them: { position: [0, 0.52, 0.47], rotation: [0, 180, 0], joints: {
-      torso: [37.4, 0.5, -2.2], chest: [45, -7.2, -6.8], neck: [-17.4, -5, 10], head: [-17.4, -5, 10], l_arm: [151.9, -8.8, 126.8], l_elbow: 37.8, l_wrist: [0, 0, 0], r_arm: [13.4, -53.1, 12.9], r_elbow: 104.6, r_wrist: [0, 0, 0], l_leg: [-0.7, 16.1, -15.2], l_knee: 89.9, l_ankle: [49.9, 3, -21.8], r_leg: [-0.7, 16.1, -15.2], r_knee: 89.9, r_ankle: [49.9, 3, -21.8] } },
+    id: "turtle.bottom", source: "seed", camera: { position: [1.698, 2.431, -0.592], target: [0, 0.35, 0.2] },
+    you: { position: [0, 0.26, 0.14], rotation: [0, 180, 0], joints: {
+      torso: [44.1, 0, 0], chest: [45, 0, 0], neck: [-20, 0, 0], head: [-10, 0, 0], l_arm: [95.5, -34.8, -42.5], l_elbow: 10.3, l_wrist: [82.4, 41, -36.3], r_arm: [95.5, -34.8, -42.5], r_elbow: 10.3, r_wrist: [82.4, 41, -36.3], l_leg: [68.8, -34.9, 61.3], l_knee: 127.9, l_ankle: [70, -35, -17], r_leg: [68.8, -34.9, 61.3], r_knee: 127.9, r_ankle: [70, -35, -17] } },
+    them: { position: [-0.001, 0.307, 0.491], rotation: [0, 180, 0], joints: {
+      torso: [63.4, 0.3, 0], chest: [6.6, 0.4, -1.9], neck: [-18.3, 0, 0], head: [-18.3, 0, 0], l_arm: [118.9, -24.4, 88], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [112.6, -25.2, 82.2], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [87.1, 64.3, 65], l_knee: 121.6, l_ankle: [-36.2, 35, 60], r_leg: [24.1, -50, 23.7], r_knee: 95.3, r_ankle: [70, -35, 24.1] } },
   },
   "closed.bottom": {
-    id: "closed.bottom", source: "seed", camera: { position: [1.348, 1.715, -2.185], target: [0, 0.4, 0.15] },
-    you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [9.9, 0, 0], chest: [12.1, 0, 0], neck: [11.4, 0, 0], head: [11.4, 0, 0], l_arm: [-15.3, -23.4, -36.6], l_elbow: 67.5, l_wrist: [0, 0, 0], r_arm: [-16, -22.2, -36.6], r_elbow: 69.1, r_wrist: [0, 0, 0], l_leg: [85.7, 17.9, 47.8], l_knee: 85.9, l_ankle: [0, 0, 0], r_leg: [85.7, 17.9, 47.8], r_knee: 85.9, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.46, 0.26], rotation: [0, 180, 0], joints: {
-      torso: [38.6, -1.3, 2.6], chest: [45, 9.6, -3.6], neck: [-11.7, 1.8, -5.6], head: [-11.7, 1.8, -5.6], l_arm: [74.6, -43, 60.5], l_elbow: 17.9, l_wrist: [0, 0, 0], r_arm: [83.8, -53.3, 84.5], r_elbow: 41.4, r_wrist: [0, 0, 0], l_leg: [-0.8, 6.5, -6.3], l_knee: 103.8, l_ankle: [38.1, 1.3, -9], r_leg: [-0.8, 6.5, -6.3], r_knee: 103.8, r_ankle: [38.1, 1.3, -9] } },
+    id: "closed.bottom", source: "seed", camera: { position: [1.976, 1.91, 1.151], target: [0, 0.4, 0.1] },
+    you: { position: [0, 0.148, 0], rotation: [-90, 0, 0], joints: {
+      torso: [6.3, 0, 0], chest: [7.7, 0, 0], neck: [8.4, 0, 0], head: [8.4, 0, 0], l_arm: [41.3, 1.7, -18.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [41.3, 1.7, -18.4], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [110.1, 32.9, 32.8], l_knee: 121.7, l_ankle: [70, 35, 43.6], r_leg: [110.1, 33.1, 32], r_knee: 123.2, r_ankle: [69.4, 35, 42.9] } },
+    them: { position: [0, 0.5, -0.02], rotation: [0, 180, 0], joints: {
+      torso: [12.6, 0, 0], chest: [15.4, 0, 0], neck: [20.8, 0, 0], head: [20.8, 0, 0], l_arm: [59.3, -10.4, 122.2], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [59.3, -10.4, 122.2], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [6.8, 9.4, -11.7], l_knee: 101.2, l_ankle: [47.4, 2.1, -14.8], r_leg: [6.8, 9.4, -11.7], r_knee: 101.2, r_ankle: [47.4, 2.1, -14.8] } },
   },
   "closed.top": {
-    id: "closed.top", source: "seed", camera: { position: [1.348, 1.715, -2.185], target: [0, 0.4, 0.15] },
-    you: { position: [0, 0.46, 0.26], rotation: [0, 180, 0], joints: {
-      torso: [1.1, 10.7, 2], chest: [25.1, -1.2, 10], neck: [12.7, -2.3, -6.7], head: [12.7, -2.3, -6.7], l_arm: [10.1, -52.5, 53.2], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [24.5, -68.4, 81.6], r_elbow: 37.7, r_wrist: [0, 0, 0], l_leg: [-0.8, 6.5, -6.3], l_knee: 103.8, l_ankle: [38.1, 1.3, -9], r_leg: [-0.8, 6.5, -6.3], r_knee: 103.8, r_ankle: [38.1, 1.3, -9] } },
-    them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [26.1, 0, 0], chest: [31.9, 0, 0], neck: [-1.6, 0, 0], head: [-1.6, 0, 0], l_arm: [55.4, -32, -18.4], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [55.4, -32, -18.4], r_elbow: 9.5, r_wrist: [0, 0, 0], l_leg: [73.1, 25.4, 64.4], l_knee: 88.8, l_ankle: [0, 0, 0], r_leg: [73.1, 25.4, 64.4], r_knee: 88.8, r_ankle: [0, 0, 0] } },
+    id: "closed.top", source: "seed", camera: { position: [1.976, 1.91, 1.151], target: [0, 0.4, 0.1] },
+    you: { position: [0, 0.5, -0.02], rotation: [0, 180, 0], joints: {
+      torso: [18.9, 0, 0], chest: [23.1, 0, 0], neck: [16.2, 0, 0], head: [16.2, 0, 0], l_arm: [71, -10.9, 123.7], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [71, -10.9, 123.7], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [6.8, 9.4, -11.7], l_knee: 101.2, l_ankle: [47.4, 2.1, -14.8], r_leg: [6.8, 9.4, -11.7], r_knee: 101.2, r_ankle: [47.4, 2.1, -14.8] } },
+    them: { position: [-0.002, 0.146, -0.001], rotation: [-90, 0, 0], joints: {
+      torso: [10.8, 0, 0], chest: [13.2, 0, 0], neck: [2.3, 0, 0], head: [2.3, 0, 0], l_arm: [50.6, 1.7, -18.3], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [50.6, 1.7, -18.3], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [110.3, 32.8, 32.9], l_knee: 122.1, l_ankle: [70, 35, 43.6], r_leg: [109.8, 33, 32.5], r_knee: 122.9, r_ankle: [69.4, 35, 42.9] } },
   },
   "halfg.bottom": {
-    id: "halfg.bottom", source: "seed", camera: { position: [2.003, 1.561, -1.753], target: [0, 0.3, 0.25] },
-    you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [17.3, -4, 9.2], chest: [42.4, -7.3, 17.8], neck: [9.2, -5.4, -19.7], head: [9.2, -5.4, -19.7], l_arm: [69, -18.5, -65.3], l_elbow: 67.3, l_wrist: [0, 0, 0], r_arm: [84, 45.5, -67], r_elbow: 45, r_wrist: [0, 0, 0], l_leg: [18.4, 15.1, 43.2], l_knee: 70.4, l_ankle: [0, 0, 0], r_leg: [21.1, -0.2, 34.9], r_knee: 62.5, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.46, 0.4], rotation: [0, 180, 0], joints: {
-      torso: [52.5, -0.7, 2], chest: [45, 12.7, -5.3], neck: [-22.9, 7.7, -10.8], head: [-22.9, 7.7, -10.8], l_arm: [87.1, -36.4, -75.9], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [161.9, 18.8, -102.9], r_elbow: 36.3, r_wrist: [0, 0, 0], l_leg: [112, 57.4, -24.6], l_knee: 108.7, l_ankle: [-7, -5.7, -60], r_leg: [2.7, -3.1, 3.4], r_knee: 105.1, r_ankle: [46.5, -1.1, 4.4] } },
+    id: "halfg.bottom", source: "seed", camera: { position: [2.025, 1.887, -0.618], target: [0, 0.3, 0.2] },
+    you: { position: [-0.006, 0.119, -0.002], rotation: [-90, 0, 0], joints: {
+      torso: [0.7, 2.9, 5.6], chest: [2.6, 5.3, 13.1], neck: [14.6, -4.8, -11.6], head: [14.6, -4.8, -11.6], l_arm: [64.1, -48.9, -72.7], l_elbow: 12.2, l_wrist: [0, 0, 0], r_arm: [67.7, 3, -34.5], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [69.5, 49.8, 44.9], l_knee: 133.4, l_ankle: [55.6, 35, 51], r_leg: [122.1, 10.5, 52.2], r_knee: 137.4, r_ankle: [61.3, -13.7, 31.3] } },
+    them: { position: [0.036, 0.374, 0.091], rotation: [0, 180, 0], joints: {
+      torso: [53.8, 0.3, 1.1], chest: [21.1, 0.5, 1.9], neck: [1.3, -0.1, -2.6], head: [1.3, -0.1, -2.6], l_arm: [100.3, -6.4, 93.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [102.6, -17.1, 89.2], r_elbow: 9.9, r_wrist: [0, 0, 0], l_leg: [-12, 26, 0], l_knee: 112, l_ankle: [22, 0, 0], r_leg: [-32.4, 25, 65], r_knee: 114.7, r_ankle: [-50, 35, -60] } },
   },
   "halfg.top": {
-    id: "halfg.top", source: "seed", camera: { position: [2.003, 1.561, -1.753], target: [0, 0.3, 0.25] },
-    you: { position: [0, 0.46, 0.4], rotation: [0, 180, 0], joints: {
-      torso: [52.6, -0.7, 2], chest: [45, 12.8, -5.3], neck: [-22.9, 7.7, -10.9], head: [-22.9, 7.7, -10.9], l_arm: [87.1, -36.4, -75.9], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [161.9, 18.8, -102.9], r_elbow: 36.2, r_wrist: [0, 0, 0], l_leg: [112, 57.4, -24.6], l_knee: 108.7, l_ankle: [-7, -5.7, -60], r_leg: [2.7, -3.1, 3.4], r_knee: 105.1, r_ankle: [46.5, -1.1, 4.4] } },
-    them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [17.3, -4, 9.2], chest: [42.4, -7.3, 17.8], neck: [9.2, -5.4, -19.8], head: [9.2, -5.4, -19.8], l_arm: [69, -18.6, -65.3], l_elbow: 67.3, l_wrist: [0, 0, 0], r_arm: [84, 45.5, -67], r_elbow: 45, r_wrist: [0, 0, 0], l_leg: [18.4, 15.1, 43.2], l_knee: 70.4, l_ankle: [0, 0, 0], r_leg: [21.1, -0.2, 34.9], r_knee: 62.5, r_ankle: [0, 0, 0] } },
+    id: "halfg.top", source: "seed", camera: { position: [2.025, 1.887, -0.618], target: [0, 0.3, 0.2] },
+    you: { position: [0.035, 0.374, 0.091], rotation: [0, 180, 0], joints: {
+      torso: [54.9, 0.3, 1.5], chest: [20.5, 0.1, 1], neck: [1.3, -0.1, -2.4], head: [1.3, -0.1, -2.4], l_arm: [100.3, -6.4, 93.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [104.1, -17, 89.3], r_elbow: 10, r_wrist: [0, 0, 0], l_leg: [-12, 26, 0], l_knee: 112, l_ankle: [22, 0, 0], r_leg: [-32.8, 25.9, 64.8], r_knee: 114.7, r_ankle: [-50, 35, -60] } },
+    them: { position: [-0.006, 0.118, -0.001], rotation: [-90, 0, 0], joints: {
+      torso: [0.5, 3, 6], chest: [2.6, 5.2, 12.5], neck: [14.6, -4.8, -11.6], head: [14.6, -4.8, -11.6], l_arm: [63.5, -51.1, -72.8], l_elbow: 12.3, l_wrist: [0, 0, 0], r_arm: [67.7, 3, -34.5], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [69.5, 49.8, 44.9], l_knee: 133.4, l_ankle: [55.6, 35, 51], r_leg: [122.1, 10.5, 52.2], r_knee: 137.4, r_ankle: [61.3, -13.7, 31.3] } },
   },
   "halfg.kneeshield.bottom": {
-    id: "halfg.kneeshield.bottom", source: "seed",
+    id: "halfg.kneeshield.bottom", source: "seed", camera: { position: [2.077, 1.887, -0.475], target: [0, 0.3, 0.2] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [12.9, -3.5, 4.9], chest: [31.4, -6.3, -1], neck: [16, -3.6, -7.8], head: [16, -3.6, -7.8], l_arm: [58.6, -16.2, -55.8], l_elbow: 40.1, l_wrist: [0, 0, 0], r_arm: [49.9, 28.7, -64.4], r_elbow: 60.2, r_wrist: [0, 0, 0], l_leg: [92.2, 9.5, 42.6], l_knee: 106.7, l_ankle: [0, 0, 0], r_leg: [21.2, -4.7, 27.3], r_knee: 57.3, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.46, 0.42], rotation: [0, 180, 0], joints: {
-      torso: [55.8, -2.6, 1.8], chest: [45, 20, -23.6], neck: [-22.5, 8.3, -11.8], head: [-22.5, 8.3, -11.8], l_arm: [69.6, -44.4, 35], l_elbow: 39.6, l_wrist: [0, 0, 0], r_arm: [155.7, 21.9, -83.8], r_elbow: 36.3, r_wrist: [0, 0, 0], l_leg: [110.4, 58, -25.6], l_knee: 112.5, l_ankle: [-11.7, -8, -60], r_leg: [2.7, -3.1, 3.4], r_knee: 105.1, r_ankle: [46.5, -1.1, 4.4] } },
+      torso: [6.3, 0, 4.2], chest: [7.7, 0, 7.8], neck: [17.1, -2.6, -5.4], head: [17.1, -2.6, -5.4], l_arm: [68.1, -19, -78], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [62.4, 13.5, -66.2], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [53.4, 7.2, -50], l_knee: 151.8, l_ankle: [6.5, -35, -56.1], r_leg: [34.4, 73.4, 65], r_knee: 128.8, r_ankle: [70, 35, 60] } },
+    them: { position: [0, 0.42, 0.36], rotation: [0, 180, 0], joints: {
+      torso: [26.1, 0, 0], chest: [31.9, 0, 0], neck: [-2.7, 0, -0.1], head: [-2.7, 0, -0.1], l_arm: [114.1, -17.4, 110.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [99.3, -6.3, 101.8], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [5, 7.1, -8.4], l_knee: 111.1, l_ankle: [36.4, 1.5, -10.9], r_leg: [5, 7.1, -8.4], r_knee: 111.1, r_ankle: [36.4, 1.5, -10.9] } },
   },
   "halfg.deep.bottom": {
-    id: "halfg.deep.bottom", source: "seed",
-    you: { position: [0, 0.125, -0.55], rotation: [-90, 180, 0], joints: {
-      torso: [12.6, 0, 0], chest: [15.4, 0, 0], neck: [10.4, 0, 0], head: [10.4, 0, 0], l_arm: [-34.3, -27.9, -109], l_elbow: 122.6, l_wrist: [0, 0, 0], r_arm: [35.6, -57, -129.6], r_elbow: 142.8, r_wrist: [0, 0, 0], l_leg: [55.5, -35.5, 15], l_knee: 99.5, l_ankle: [35.5, -18.3, -60], r_leg: [55.5, -35.5, 15], r_knee: 99.5, r_ankle: [35.5, -18.3, -60] } },
-    them: { position: [0, 0.5, 0.05], rotation: [0, 180, 0], joints: {
-      torso: [74.8, 0.1, -1.6], chest: [45, 21.7, -27], neck: [-25.9, 17.6, -18.7], head: [-25.9, 17.6, -18.7], l_arm: [123.1, -43.2, 50.4], l_elbow: 9.5, l_wrist: [26.4, -45, 13.4], r_arm: [166, -44.8, 127.2], r_elbow: 42.1, r_wrist: [27.3, -45, 17.7], l_leg: [0.5, 4.5, -4.6], l_knee: 99.8, l_ankle: [43.6, 0.9, -6.4], r_leg: [0.5, 4.5, -4.6], r_knee: 99.8, r_ankle: [43.6, 0.9, -6.4] } },
+    id: "halfg.deep.bottom", source: "seed", camera: { position: [1.229, 2.024, 0.107], target: [0, 0.2, 0.15] },
+    you: { position: [-0.12, 0.12, 0.32], rotation: [0, 90, -90], joints: {
+      torso: [6.3, 0, 0], chest: [7.7, 0, 0], neck: [15.8, -20.6, -32], head: [15.8, -20.6, -32], l_arm: [62.2, -48, -100.2], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [42.8, 0.6, 54.3], r_elbow: 39, r_wrist: [0, 0, 0], l_leg: [72.4, -6.7, 65], l_knee: 124.3, l_ankle: [70, -35, 60], r_leg: [-35, -13, 4], r_knee: 148.2, r_ankle: [-50, -35, 44.4] } },
+    them: { position: [0, 0.46, 0.04], rotation: [0, 180, 0], joints: {
+      torso: [40, 0, 0], chest: [16, 0, 0], neck: [-1.6, 0, 0], head: [-1.6, 0, 0], l_arm: [17.6, -26.2, 44.7], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [19.8, -26.7, 45.6], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [8.9, 24.4, -26.9], l_knee: 93.4, l_ankle: [70, 31.9, -17], r_leg: [-35, 22.3, 65], r_knee: 101.5, r_ankle: [-50, 31.8, 60] } },
   },
   "butterfly.bottom": {
-    id: "butterfly.bottom", source: "seed",
-    you: { position: [0, 0.14, 0], rotation: [0, 0, 0], joints: {
-      torso: [16.9, 1.5, 0.7], chest: [25.2, 7.3, 0.4], neck: [19.9, 23.4, -70], head: [19.9, 23.4, -45], l_arm: [165, -39.3, -106.9], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [169, -2.1, -102], r_elbow: 40.2, r_wrist: [0, 0, 0], l_leg: [136.4, 46.6, 41.9], l_knee: 99.5, l_ankle: [40.6, 35, 9.9], r_leg: [136.4, 46.6, 41.9], r_knee: 99.5, r_ankle: [40.6, 35, 9.9] } },
-    them: { position: [0, 0.5, 0.62], rotation: [0, 180, 0], joints: {
-      torso: [11.3, 0, 0], chest: [13.8, 0, 0], neck: [24.9, 3.3, 4.3], head: [24.9, 3.3, 4.3], l_arm: [111.6, -69.9, 131], l_elbow: 92.8, l_wrist: [0, 0, 0], r_arm: [61.1, -54.9, 97.5], r_elbow: 66, r_wrist: [0, 0, 0], l_leg: [-0.1, 12.1, -11.8], l_knee: 96.1, l_ankle: [45.3, 2.3, -16.6], r_leg: [-0.1, 12.1, -11.8], r_knee: 96.1, r_ankle: [45.3, 2.3, -16.6] } },
+    id: "butterfly.bottom", source: "seed", camera: { position: [2.342, 1.7, -0.378], target: [0, 0.3, 0.25] },
+    you: { position: [0, 0.16, -0.001], rotation: [0, 0, 0], joints: {
+      torso: [10.8, 0, 0], chest: [13.2, 0, 0], neck: [-36, 0, 0], head: [-35, 0, 0], l_arm: [147.6, -35.6, -105.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [147.6, -35.6, -105.4], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [119.9, 34.7, 65], l_knee: 103, l_ankle: [48.8, 35, 39.4], r_leg: [119.9, 34.7, 65], r_knee: 103, r_ankle: [48.8, 35, 39.4] } },
+    them: { position: [0, 0.5, 0.56], rotation: [0, 180, 0], joints: {
+      torso: [8.1, 0, 0], chest: [9.9, 0, 0], neck: [19.2, 0, 0], head: [19.2, 0, 0], l_arm: [70.3, -37.3, 104.3], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [70.3, -37.3, 104.3], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [5.5, 16, -18.4], l_knee: 95.5, l_ankle: [49.8, 3.3, -24], r_leg: [5.5, 16, -18.4], r_knee: 95.5, r_ankle: [49.8, 3.3, -24] } },
   },
   "butterfly.top": {
-    id: "butterfly.top", source: "seed",
-    you: { position: [0, 0.5, 0.62], rotation: [0, 180, 0], joints: {
-      torso: [11.3, 0, 0], chest: [13.8, 0, 0], neck: [23.4, 0, 0], head: [23.4, 0, 0], l_arm: [111, -69.5, 130.3], l_elbow: 92.2, l_wrist: [0, 0, 0], r_arm: [60.8, -55.4, 97.5], r_elbow: 66.6, r_wrist: [0, 0, 0], l_leg: [-0.1, 12.1, -11.8], l_knee: 96.1, l_ankle: [45.3, 2.3, -16.6], r_leg: [-0.1, 12.1, -11.8], r_knee: 96.1, r_ankle: [45.3, 2.3, -16.6] } },
-    them: { position: [0, 0.14, 0], rotation: [0, 0, 0], joints: {
-      torso: [16.9, 1.5, 0.7], chest: [25.2, 7.3, 0.4], neck: [20.4, 23.4, -70], head: [20.4, 23.4, -45], l_arm: [165, -39.3, -106.9], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [169, -2.1, -102], r_elbow: 40.2, r_wrist: [0, 0, 0], l_leg: [136.4, 46.6, 41.9], l_knee: 99.5, l_ankle: [40.6, 35, 9.9], r_leg: [136.4, 46.6, 41.9], r_knee: 99.5, r_ankle: [40.6, 35, 9.9] } },
+    id: "butterfly.top", source: "seed", camera: { position: [2.342, 1.7, -0.378], target: [0, 0.3, 0.25] },
+    you: { position: [0, 0.5, 0.56], rotation: [0, 180, 0], joints: {
+      torso: [8.1, 0, 0], chest: [9.9, 0, 0], neck: [21.6, 0, 0], head: [21.6, 0, 0], l_arm: [70.4, -37.3, 104.3], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [70.4, -37.3, 104.3], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [5.5, 16, -18.4], l_knee: 95.5, l_ankle: [49.8, 3.3, -24], r_leg: [5.5, 16, -18.4], r_knee: 95.5, r_ankle: [49.8, 3.3, -24] } },
+    them: { position: [0, 0.16, -0.001], rotation: [0, 0, 0], joints: {
+      torso: [10.8, 0, 0], chest: [13.2, 0, 0], neck: [-36.8, 0, 0], head: [-35, 0, 0], l_arm: [147.6, -35.6, -105.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [147.6, -35.6, -105.4], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [119.9, 34.7, 65], l_knee: 103, l_ankle: [48.8, 35, 39.4], r_leg: [119.9, 34.7, 65], r_knee: 103, r_ankle: [48.8, 35, 39.4] } },
   },
   "open.bottom": {
-    id: "open.bottom", source: "seed",
-    you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [75, 5.3, 7.2], chest: [45, 28, 19.6], neck: [5.5, -12.7, -43.7], head: [5.5, -12.7, -43.7], l_arm: [72.6, -52, -82.7], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [69.5, 8.1, 4], r_elbow: 26.3, r_wrist: [0, 0, 0], l_leg: [50.6, -15.5, 35.3], l_knee: 8, l_ankle: [0, 0, 0], r_leg: [50.6, -15.5, 35.3], r_knee: 8, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.74, 0.7], rotation: [0, 180, 0], joints: {
-      torso: [75, 30, -35], chest: [45, 28, -45], neck: [-14.9, 8.4, -18.6], head: [-14.9, 8.4, -18.6], l_arm: [66.5, 40, 30.3], l_elbow: 68.5, l_wrist: [0, 0, 0], r_arm: [155.5, -75.2, 131.8], r_elbow: 9.5, r_wrist: [0, 0, 0], l_leg: [20.6, 18.7, 7.6], l_knee: 78.7, l_ankle: [-50, -14.5, -14], r_leg: [-14.1, 16.6, 17.7], r_knee: 48.1, r_ankle: [-50, -19.8, -14] } },
+    id: "open.bottom", source: "seed", camera: { position: [2.441, 1.9, 1.189], target: [0, 0.4, 0.3] },
+    you: { position: [-0.014, 0.169, 0.049], rotation: [-90, 0, 0], joints: {
+      torso: [42.9, 0, 0], chest: [29.9, -0.7, 0.5], neck: [-3.2, 0, 0], head: [-3.2, 0, 0], l_arm: [78.8, -10, -23.5], l_elbow: 12.4, l_wrist: [0, 0, 0], r_arm: [78.6, -11.3, -23.6], r_elbow: 12.6, r_wrist: [0, 0, 0], l_leg: [62.7, 42.5, 58.1], l_knee: 106.6, l_ankle: [-27.9, 30.9, -60], r_leg: [62.6, 51.8, 54.5], r_knee: 98.6, r_ankle: [-27.9, 30.9, -60] } },
+    them: { position: [0, 0.48, 0.52], rotation: [0, 180, 0], joints: {
+      torso: [15.3, 0, 0], chest: [18.7, 0, 0], neck: [4.6, 0, 0], head: [4.6, 0, 0], l_arm: [56.2, -49.6, 63.1], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [56.2, -49.6, 63.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [-35, 65.3, 65], l_knee: 99.8, l_ankle: [-11.1, -35, 60], r_leg: [-35, 47.3, 65], r_knee: 82.1, r_ankle: [9.9, -34.5, 46.2] } },
   },
   "open.top": {
-    id: "open.top", source: "seed",
-    you: { position: [0, 0.74, 0.7], rotation: [0, 180, 0], joints: {
-      torso: [75, 30, -35], chest: [45, 28, -45], neck: [-14.9, 8.4, -18.6], head: [-14.9, 8.4, -18.6], l_arm: [66.5, 40, 30.3], l_elbow: 68.5, l_wrist: [0, 0, 0], r_arm: [155.5, -75.2, 131.8], r_elbow: 9.5, r_wrist: [0, 0, 0], l_leg: [20.6, 18.7, 7.6], l_knee: 78.7, l_ankle: [-50, -14.5, -14], r_leg: [-14.1, 16.6, 17.7], r_knee: 48.1, r_ankle: [-50, -19.8, -14] } },
-    them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [75, 5.3, 7.2], chest: [45, 28, 19.6], neck: [5.5, -12.7, -43.7], head: [5.5, -12.7, -43.7], l_arm: [72.6, -52, -82.7], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [69.5, 8.1, 4], r_elbow: 26.3, r_wrist: [0, 0, 0], l_leg: [50.6, -15.5, 35.3], l_knee: 8, l_ankle: [0, 0, 0], r_leg: [50.6, -15.5, 35.3], r_knee: 8, r_ankle: [0, 0, 0] } },
+    id: "open.top", source: "seed", camera: { position: [2.441, 1.9, 1.189], target: [0, 0.4, 0.3] },
+    you: { position: [0, 0.48, 0.52], rotation: [0, 180, 0], joints: {
+      torso: [15.3, 0, 0], chest: [18.7, 0, 0], neck: [4.6, 0, 0], head: [4.6, 0, 0], l_arm: [56.2, -49.6, 63.1], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [56.2, -49.6, 63.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [-35, 65.3, 65], l_knee: 99.8, l_ankle: [-11.1, -35, 60], r_leg: [-35, 47.3, 65], r_knee: 82.1, r_ankle: [9.9, -34.5, 46.2] } },
+    them: { position: [-0.014, 0.169, 0.049], rotation: [-90, 0, 0], joints: {
+      torso: [42.9, 0, 0], chest: [29.9, -0.7, 0.5], neck: [-3.2, 0, 0], head: [-3.2, 0, 0], l_arm: [78.8, -10, -23.5], l_elbow: 12.4, l_wrist: [0, 0, 0], r_arm: [78.6, -11.3, -23.6], r_elbow: 12.6, r_wrist: [0, 0, 0], l_leg: [62.7, 42.5, 58.1], l_knee: 106.6, l_ankle: [-27.9, 30.9, -60], r_leg: [62.6, 51.8, 54.5], r_knee: 98.6, r_ankle: [-27.9, 30.9, -60] } },
   },
   "dlr.bottom": {
     id: "dlr.bottom", source: "seed",
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [75, 30, -35], chest: [45, 28, -45], neck: [-17.5, -7, 13.4], head: [-17.5, -7, 13.4], l_arm: [-59.9, 39.1, 94.7], l_elbow: 95.6, l_wrist: [0, 0, 0], r_arm: [150.6, -79.8, -54.3], r_elbow: 9.5, r_wrist: [0, 0, 0], l_leg: [61, 46.2, 64.6], l_knee: 94.7, l_ankle: [0, 0, 0], r_leg: [61.2, 7.7, 36.7], r_knee: 8, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.865, 0.62], rotation: [0, 180, 0], joints: {
-      torso: [6.3, 0, 0], chest: [7.7, 0, 0], neck: [17.2, 0, 0], head: [17.2, 0, 0], l_arm: [14.4, -30, 107.3], l_elbow: 61.9, l_wrist: [0, 0, 0], r_arm: [14.4, -30, 107.3], r_elbow: 61.9, r_wrist: [0, 0, 0], l_leg: [-0.5, 14.9, 13.7], l_knee: 39.5, l_ankle: [-36.4, -14.6, -14], r_leg: [35.8, 12, 8.6], r_knee: 53.8, r_ankle: [-16.5, -4.6, -14] } },
+      torso: [75, 30, -35], chest: [45, 28, -45], neck: [-19.6, -7.5, 12.7], head: [-19.6, -7.5, 12.7], l_arm: [-69, 62, 106.2], l_elbow: 74.3, l_wrist: [0, 0, 0], r_arm: [136.1, -79.5, 35.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [80, 39, 41], l_knee: 93.8, l_ankle: [0, 0, 0], r_leg: [61.4, 6.6, 37.7], r_knee: 7.7, r_ankle: [0, 0, 0] } },
+    them: { position: [0, 0.903, 0.62], rotation: [0, 180, 0], joints: {
+      torso: [6.3, 0, 0], chest: [7.7, 0, 0], neck: [17.9, 0, 0], head: [17.9, 0, 0], l_arm: [26.1, -33.3, 110.3], l_elbow: 59.8, l_wrist: [0, 0, 0], r_arm: [26.1, -33.3, 110.3], r_elbow: 59.8, r_wrist: [0, 0, 0], l_leg: [2.3, 13.5, 13.2], l_knee: 40.6, l_ankle: [-35.2, -12.6, -14], r_leg: [35.8, 10.9, 9.4], r_knee: 52.7, r_ankle: [-15.7, -3.2, -14] } },
   },
   "slx.bottom": {
     id: "slx.bottom", source: "seed",
-    you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [16.2, 0, 0], chest: [19.8, 0, 0], neck: [18.2, 0, 0], head: [18.2, 0, 0], l_arm: [-6.2, 18.6, -25.5], l_elbow: 99.1, l_wrist: [0, 0, 0], r_arm: [16.4, -26.8, -24], r_elbow: 48.5, r_wrist: [0, 0, 0], l_leg: [93.5, 42.7, 46.9], l_knee: 113.1, l_ankle: [0, 0, 0], r_leg: [62.1, 9, 63.5], r_knee: 8, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.865, 0.58], rotation: [0, 180, 0], joints: {
-      torso: [10.8, 0, 0], chest: [13.2, 0, 0], neck: [26.4, 0, 0], head: [26.4, 0, 0], l_arm: [17.4, -31, 105.7], l_elbow: 63.4, l_wrist: [0, 0, 0], r_arm: [17.4, -31, 105.7], r_elbow: 63.4, r_wrist: [0, 0, 0], l_leg: [16.2, 15.7, 9.7], l_knee: 51.9, l_ankle: [-32.8, -12.1, -14], r_leg: [58.3, 5.7, 34.4], r_knee: 8, r_ankle: [0, 0, 0] } },
+    you: { position: [0.011, 0.126, 0.002], rotation: [-90, 0, 0], joints: {
+      torso: [18.5, 6.3, 2.3], chest: [30.6, 2.6, 16.3], neck: [10.5, -2.3, -8], head: [10.5, -2.3, -8], l_arm: [35.7, 9.2, -46.3], l_elbow: 79.2, l_wrist: [0, 0, 0], r_arm: [48.5, -29.5, -1.4], r_elbow: 37.4, r_wrist: [0, 0, 0], l_leg: [96, 46, 47.8], l_knee: 102.5, l_ankle: [0, 0, 0], r_leg: [63.1, 6.1, 63.9], r_knee: 23.9, r_ankle: [0, 0, 0] } },
+    them: { position: [0, 0.903, 0.58], rotation: [0, 180, 0], joints: {
+      torso: [10.8, 0, 0], chest: [13.2, 0, 0], neck: [25.7, 0, 0], head: [25.7, 0, 0], l_arm: [29.8, -32.9, 108.9], l_elbow: 58.9, l_wrist: [0, 0, 0], r_arm: [29.8, -32.9, 108.9], r_elbow: 58.9, r_wrist: [0, 0, 0], l_leg: [17.8, 14.2, 10], l_knee: 51.3, l_ankle: [-31.1, -10.2, -14], r_leg: [63.1, 10.2, 34.6], r_knee: 26.3, r_ankle: [0, 0, 0] } },
   },
   "slx.top": {
     id: "slx.top", source: "seed",
-    you: { position: [0, 0.865, 0.58], rotation: [0, 180, 0], joints: {
-      torso: [10.8, 0, 0], chest: [13.2, 0, 0], neck: [26.4, 0, 0], head: [26.4, 0, 0], l_arm: [17.4, -31, 105.7], l_elbow: 63.4, l_wrist: [0, 0, 0], r_arm: [17.4, -31, 105.7], r_elbow: 63.4, r_wrist: [0, 0, 0], l_leg: [16.2, 15.7, 9.7], l_knee: 51.9, l_ankle: [-32.8, -12.1, -14], r_leg: [58.3, 5.7, 34.4], r_knee: 8, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [16.2, 0, 0], chest: [19.8, 0, 0], neck: [18.2, 0, 0], head: [18.2, 0, 0], l_arm: [-6.2, 18.6, -25.5], l_elbow: 99.1, l_wrist: [0, 0, 0], r_arm: [16.4, -26.8, -24], r_elbow: 48.5, r_wrist: [0, 0, 0], l_leg: [93.5, 42.7, 46.9], l_knee: 113.1, l_ankle: [0, 0, 0], r_leg: [62.1, 9, 63.5], r_knee: 8, r_ankle: [0, 0, 0] } },
+    you: { position: [0, 0.903, 0.58], rotation: [0, 180, 0], joints: {
+      torso: [10.8, 0, 0], chest: [13.2, 0, 0], neck: [25.7, 0, 0], head: [25.7, 0, 0], l_arm: [29.8, -32.9, 108.9], l_elbow: 58.9, l_wrist: [0, 0, 0], r_arm: [29.8, -32.9, 108.9], r_elbow: 58.9, r_wrist: [0, 0, 0], l_leg: [17.8, 14.2, 10], l_knee: 51.3, l_ankle: [-31.1, -10.2, -14], r_leg: [63.1, 10.2, 34.6], r_knee: 26.3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.011, 0.126, 0.002], rotation: [-90, 0, 0], joints: {
+      torso: [18.5, 6.3, 2.3], chest: [30.6, 2.6, 16.3], neck: [10.5, -2.3, -8], head: [10.5, -2.3, -8], l_arm: [35.7, 9.2, -46.3], l_elbow: 79.2, l_wrist: [0, 0, 0], r_arm: [48.5, -29.5, -1.4], r_elbow: 37.4, r_wrist: [0, 0, 0], l_leg: [96, 46, 47.8], l_knee: 102.5, l_ankle: [0, 0, 0], r_leg: [63.1, 6.1, 63.9], r_knee: 23.9, r_ankle: [0, 0, 0] } },
   },
   "ashi.bottom": {
     id: "ashi.bottom", source: "seed",
-    you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [13.5, 0, 7.7], chest: [16.5, 0, 14.3], neck: [22, -5.9, -8.8], head: [22, -5.9, -8.8], l_arm: [13.6, -3.3, -53.6], l_elbow: 55.1, l_wrist: [0, 0, 0], r_arm: [7.6, -10, -10.3], r_elbow: 62.6, r_wrist: [0, 0, 0], l_leg: [55.3, 15.6, 47.7], l_knee: 34.3, l_ankle: [0, 0, 0], r_leg: [84.5, 3, 51.3], r_knee: 65.4, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.725, 0.46], rotation: [0, 180, 0], joints: {
-      torso: [8.1, 0, 0], chest: [9.9, 0, 0], neck: [30.1, 0, 0], head: [30.1, 0, 0], l_arm: [15.6, -30.3, 106.7], l_elbow: 62.4, l_wrist: [0, 0, 0], r_arm: [15.6, -30.3, 106.7], r_elbow: 62.4, r_wrist: [0, 0, 0], l_leg: [9.7, 23.5, 9.4], l_knee: 71.8, l_ankle: [-50, -21.1, -14], r_leg: [93.7, 12.7, 20.7], r_knee: 90.7, r_ankle: [0, 0, 0] } },
+    you: { position: [-0.035, 0.098, 0.059], rotation: [-90, 0, 0], joints: {
+      torso: [31.5, 3.8, 3.4], chest: [13.2, 3.2, 10.2], neck: [3.5, -2.9, -9.6], head: [15.9, -4.4, -9.6], l_arm: [53.1, -11, -48.9], l_elbow: 16.1, l_wrist: [0, 0, 0], r_arm: [43.2, -7.4, -4], r_elbow: 25.8, r_wrist: [0, 0, 0], l_leg: [76.7, 17.1, 51.8], l_knee: 54.5, l_ankle: [0, 0, 0], r_leg: [95.8, 13.5, 53.9], r_knee: 80.3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.013, 0.72, 0.531], rotation: [0, 180, 0], joints: {
+      torso: [22.2, 2.7, -0.2], chest: [-4.2, -1.1, -0.1], neck: [36.6, 0, 0], head: [29.5, 0, 0], l_arm: [41.7, -33.6, 101.2], l_elbow: 48.6, l_wrist: [0, 0, 0], r_arm: [41.7, -35, 101.7], r_elbow: 47.9, r_wrist: [0, 0, 0], l_leg: [13.9, 20.1, 9.7], l_knee: 76.4, l_ankle: [-50, -18.2, -14], r_leg: [77.6, 3.5, 16.3], r_knee: 105.3, r_ankle: [0, 0, 0] } },
   },
   "ashi.top": {
     id: "ashi.top", source: "seed",
-    you: { position: [0, 0.725, 0.46], rotation: [0, 180, 0], joints: {
-      torso: [8.1, 0, 0], chest: [9.9, 0, 0], neck: [30.1, 0, 0], head: [30.1, 0, 0], l_arm: [15.6, -30.3, 106.7], l_elbow: 62.4, l_wrist: [0, 0, 0], r_arm: [15.6, -30.3, 106.7], r_elbow: 62.4, r_wrist: [0, 0, 0], l_leg: [9.7, 23.5, 9.4], l_knee: 71.8, l_ankle: [-50, -21.1, -14], r_leg: [93.7, 12.7, 20.7], r_knee: 90.7, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [13.5, 0, 7.7], chest: [16.5, 0, 14.3], neck: [22, -5.9, -8.8], head: [22, -5.9, -8.8], l_arm: [13.6, -3.3, -53.6], l_elbow: 55.1, l_wrist: [0, 0, 0], r_arm: [7.6, -10, -10.3], r_elbow: 62.6, r_wrist: [0, 0, 0], l_leg: [55.3, 15.6, 47.7], l_knee: 34.3, l_ankle: [0, 0, 0], r_leg: [84.5, 3, 51.3], r_knee: 65.4, r_ankle: [0, 0, 0] } },
+    you: { position: [0.013, 0.72, 0.531], rotation: [0, 180, 0], joints: {
+      torso: [22.2, 2.7, -0.2], chest: [-4.2, -1.1, -0.1], neck: [36.6, 0, 0], head: [29.5, 0, 0], l_arm: [41.7, -33.6, 101.2], l_elbow: 48.6, l_wrist: [0, 0, 0], r_arm: [41.7, -35, 101.7], r_elbow: 47.9, r_wrist: [0, 0, 0], l_leg: [13.9, 20.1, 9.7], l_knee: 76.4, l_ankle: [-50, -18.2, -14], r_leg: [77.6, 3.5, 16.3], r_knee: 105.3, r_ankle: [0, 0, 0] } },
+    them: { position: [-0.035, 0.098, 0.059], rotation: [-90, 0, 0], joints: {
+      torso: [31.5, 3.8, 3.4], chest: [13.2, 3.2, 10.2], neck: [3.5, -2.9, -9.6], head: [15.9, -4.4, -9.6], l_arm: [53.1, -11, -48.9], l_elbow: 16.1, l_wrist: [0, 0, 0], r_arm: [43.2, -7.4, -4], r_elbow: 25.8, r_wrist: [0, 0, 0], l_leg: [76.7, 17.1, 51.8], l_knee: 54.5, l_ankle: [0, 0, 0], r_leg: [95.8, 13.5, 53.9], r_knee: 80.3, r_ankle: [0, 0, 0] } },
   },
   "saddle.bottom": {
     id: "saddle.bottom", source: "seed",
-    you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [9.9, 0, 10.5], chest: [12.1, 0, 19.5], neck: [24.7, -6.6, -8.4], head: [24.7, -6.6, -8.4], l_arm: [0, 35.6, -50.4], l_elbow: 136.3, l_wrist: [0, 0, 0], r_arm: [-26.6, -34.1, -29.2], r_elbow: 105.3, r_wrist: [0, 0, 0], l_leg: [76.5, 56.4, 58.8], l_knee: 108.6, l_ankle: [0, 0, 0], r_leg: [88.1, 3.3, 62.1], r_knee: 73.5, r_ankle: [0, 0, 0] } },
-    them: { position: [0.1, 0.685, 0.4], rotation: [0, 180, 0], joints: {
-      torso: [14.4, 0, 0], chest: [17.6, 0, 0], neck: [11.8, 0.6, 1.8], head: [11.8, 0.6, 1.8], l_arm: [28.5, -3.6, 78.2], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [19.9, -32, 104.3], r_elbow: 65.2, r_wrist: [0, 0, 0], l_leg: [22.9, 35.2, -1.2], l_knee: 75.1, l_ankle: [-48.5, -32.7, -14], r_leg: [67.4, -1.1, 22.2], r_knee: 8, r_ankle: [0, 0, 0] } },
+    you: { position: [-0.019, 0.148, 0.14], rotation: [-90, 0, 0], joints: {
+      torso: [40.6, 15, -3.7], chest: [20.1, 14.1, 5.4], neck: [22.5, -1.8, -8.9], head: [22.7, -6.2, -8.9], l_arm: [28.3, 43.8, -51.5], l_elbow: 115.8, l_wrist: [0, 0, 0], r_arm: [-5.7, -41.4, -9.5], r_elbow: 77.5, r_wrist: [0, 0, 0], l_leg: [68, 50.1, 55.5], l_knee: 118.5, l_ankle: [0, 0, 0], r_leg: [75.2, -10.4, 58.3], r_knee: 84.7, r_ankle: [0, 0, 0] } },
+    them: { position: [0.038, 0.661, 0.411], rotation: [0, 180, 0], joints: {
+      torso: [28.5, 7.1, 1.7], chest: [8.4, -1.6, 1.5], neck: [21, 0.2, 1.9], head: [12.3, 0.6, 1.9], l_arm: [53.6, -13.2, 79], l_elbow: 7.2, l_wrist: [0, 0, 0], r_arm: [46.9, -35, 93.6], r_elbow: 45.6, r_wrist: [0, 0, 0], l_leg: [39, 38.4, -8.5], l_knee: 71.6, l_ankle: [-46.5, -29, -14], r_leg: [53.4, -16, 16.2], r_knee: 21.8, r_ankle: [0, 0, 0] } },
   },
   "saddle.top": {
     id: "saddle.top", source: "seed",
-    you: { position: [0.1, 0.685, 0.4], rotation: [0, 180, 0], joints: {
-      torso: [14.4, 0, 0], chest: [17.6, 0, 0], neck: [11.7, 0.6, 1.9], head: [11.7, 0.6, 1.9], l_arm: [28.5, -3.6, 78.2], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [19.9, -32, 104.3], r_elbow: 65.2, r_wrist: [0, 0, 0], l_leg: [22.9, 35.2, -1.2], l_knee: 75.1, l_ankle: [-48.5, -32.7, -14], r_leg: [67.4, -1.1, 22.2], r_knee: 8, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [9.9, 0, 10.5], chest: [12.1, 0, 19.5], neck: [24.7, -6.6, -8.4], head: [24.7, -6.6, -8.4], l_arm: [0, 35.6, -50.4], l_elbow: 136.3, l_wrist: [0, 0, 0], r_arm: [-26.6, -34.1, -29.2], r_elbow: 105.3, r_wrist: [0, 0, 0], l_leg: [76.5, 56.4, 58.8], l_knee: 108.6, l_ankle: [0, 0, 0], r_leg: [88.1, 3.3, 62.1], r_knee: 73.5, r_ankle: [0, 0, 0] } },
+    you: { position: [0.038, 0.661, 0.411], rotation: [0, 180, 0], joints: {
+      torso: [28.5, 7.1, 1.7], chest: [8.4, -1.6, 1.5], neck: [20.9, 0.3, 2], head: [12.2, 0.7, 2], l_arm: [53.6, -13.2, 79], l_elbow: 7.2, l_wrist: [0, 0, 0], r_arm: [46.9, -35, 93.6], r_elbow: 45.6, r_wrist: [0, 0, 0], l_leg: [39, 38.4, -8.5], l_knee: 71.6, l_ankle: [-46.5, -29, -14], r_leg: [53.4, -16, 16.2], r_knee: 21.8, r_ankle: [0, 0, 0] } },
+    them: { position: [-0.019, 0.148, 0.14], rotation: [-90, 0, 0], joints: {
+      torso: [40.6, 15, -3.7], chest: [20.1, 14.1, 5.4], neck: [22.5, -1.8, -8.9], head: [22.7, -6.2, -8.9], l_arm: [28.3, 43.8, -51.5], l_elbow: 115.8, l_wrist: [0, 0, 0], r_arm: [-5.7, -41.4, -9.5], r_elbow: 77.5, r_wrist: [0, 0, 0], l_leg: [68, 50.1, 55.5], l_knee: 118.5, l_ankle: [0, 0, 0], r_leg: [75.2, -10.4, 58.3], r_knee: 84.7, r_ankle: [0, 0, 0] } },
   },
   "fifty.neutral": {
     id: "fifty.neutral", source: "seed",
-    you: { position: [0, 0.125, -0.5], rotation: [-90, 0, 0], joints: {
-      torso: [24.7, 0, 0], chest: [30.3, 0, 0], neck: [18.6, 0, 0], head: [18.6, 0, 0], l_arm: [-67.2, -25.5, 44.1], l_elbow: 110.2, l_wrist: [-85, 45, 90], r_arm: [-67.2, -25.5, 44.1], r_elbow: 110.2, r_wrist: [-85, 45, 90], l_leg: [19.1, 25.5, 55.3], l_knee: 48.4, l_ankle: [0, 0, 0], r_leg: [32.8, 20.7, 49.3], r_knee: 33.4, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.125, 0.5], rotation: [-90, 180, 0], joints: {
-      torso: [24.7, 0, 0], chest: [30.3, 0, 0], neck: [18.5, 0, 0], head: [18.5, 0, 0], l_arm: [-67.2, -25.5, 44.1], l_elbow: 110.2, l_wrist: [-85, 45, 90], r_arm: [-67.2, -25.5, 44.1], r_elbow: 110.2, r_wrist: [-85, 45, 90], l_leg: [19.1, 25.5, 55.3], l_knee: 48.4, l_ankle: [0, 0, 0], r_leg: [32.8, 20.7, 49.3], r_knee: 33.4, r_ankle: [0, 0, 0] } },
+    you: { position: [0.01, 0.178, -0.381], rotation: [-90, 0, 0], joints: {
+      torso: [24, 6.7, 0.4], chest: [40.7, -7.2, 10.4], neck: [14.3, -1.8, -4.4], head: [14.3, -1.8, -4.4], l_arm: [31.5, -37.7, -29.8], l_elbow: 10.3, l_wrist: [-85, -39.2, -90], r_arm: [19.6, -21.6, -27.2], r_elbow: 35.2, r_wrist: [-85, -40.1, -90], l_leg: [18.8, 18.6, 51.3], l_knee: 70.4, l_ankle: [0, 0, 0], r_leg: [27.4, 24.9, 44.8], r_knee: 60.9, r_ankle: [0, 0, 0] } },
+    them: { position: [-0.004, 0.133, 0.382], rotation: [-90, 180, 0], joints: {
+      torso: [24, 6.7, 0.4], chest: [40.7, -7.2, 10.4], neck: [14.6, -1.7, -4.1], head: [14.6, -1.7, -4.1], l_arm: [31.5, -37.7, -29.8], l_elbow: 10.3, l_wrist: [-85, -39.2, -90], r_arm: [19.6, -21.6, -27.2], r_elbow: 35.2, r_wrist: [-85, -40.1, -90], l_leg: [26.6, 24.2, 51.3], l_knee: 70.4, l_ankle: [0, 0, 0], r_leg: [35.2, 25.3, 44.8], r_knee: 60.9, r_ankle: [0, 0, 0] } },
   },
   "kguard.bottom": {
     id: "kguard.bottom", source: "seed",
-    you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [75, 30, -35], chest: [45, 28, -45], neck: [-17.6, -7.4, 14], head: [-17.6, -7.4, 14], l_arm: [-60.9, 41, 98.8], l_elbow: 91.6, l_wrist: [0, 0, 0], r_arm: [153.5, -80.4, -31.7], r_elbow: 9.5, r_wrist: [0, 0, 0], l_leg: [83.8, -1.3, -28.3], l_knee: 91.5, l_ankle: [0, 0, 0], r_leg: [58.7, 8.8, 62.5], r_knee: 8, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.865, 0.64], rotation: [0, 180, 0], joints: {
-      torso: [7.2, 0, 0], chest: [8.8, 0, 0], neck: [16.2, 0, 0], head: [16.2, 0, 0], l_arm: [15, -30.1, 107], l_elbow: 62.1, l_wrist: [0, 0, 0], r_arm: [15, -30.1, 107], r_elbow: 62.1, r_wrist: [0, 0, 0], l_leg: [-2.8, 13.3, 14.3], l_knee: 37.9, l_ankle: [-37.4, -13.5, -14], r_leg: [35.6, 13.2, 7.7], r_knee: 52.9, r_ankle: [-15.7, -6.1, -14] } },
+    you: { position: [-0.04, 0.054, -0.071], rotation: [-90, 0, 0], joints: {
+      torso: [60.9, 15.9, -35], chest: [30.9, 13.9, -45], neck: [-28, -22, 13.4], head: [-19.5, -7.9, 13.4], l_arm: [-48, 72.5, 98], l_elbow: 70.9, l_wrist: [0, 0, 0], r_arm: [130.6, -66, 42.1], r_elbow: -3.4, r_wrist: [0, 0, 0], l_leg: [108.2, 22.9, -24.6], l_knee: 95.2, l_ankle: [0, 0, 0], r_leg: [51.2, -6.4, 65], r_knee: 21.8, r_ankle: [0, 0, 0] } },
+    them: { position: [-0.001, 0.832, 0.569], rotation: [0, 180, 0], joints: {
+      torso: [21.3, -0.1, 0.2], chest: [0.8, 0, -0.2], neck: [29.9, 0, 0], head: [16.8, 0, 0], l_arm: [40.9, -30.7, 96.6], l_elbow: 45.5, l_wrist: [0, 0, 0], r_arm: [40.9, -30.5, 96.6], r_elbow: 45.5, r_wrist: [0, 0, 0], l_leg: [0.9, 12.9, 13.3], l_knee: 44.6, l_ankle: [-36.1, -11.6, -14], r_leg: [23.6, 12, 7.5], r_knee: 62.6, r_ankle: [-15, -4.6, -14] } },
   },
   "xguard.bottom": {
     id: "xguard.bottom", source: "seed",
-    you: { position: [0, 0.125, -0.05], rotation: [-90, 0, 0], joints: {
-      torso: [29.9, 30, 11.3], chest: [45, 28, -8.3], neck: [2.3, -0.4, -6.6], head: [2.3, -0.4, -6.6], l_arm: [-23.7, 76.1, 5.5], l_elbow: 108.6, l_wrist: [0, 0, 0], r_arm: [38.4, -59.9, -8.9], r_elbow: 35.7, r_wrist: [0, 0, 0], l_leg: [82.1, 62.5, 60.1], l_knee: 99.3, l_ankle: [0, 0, 0], r_leg: [144.1, -29.6, 61.7], r_knee: 112.5, r_ankle: [0, 0, 0] } },
-    them: { position: [0.12, 0.845, 0.34], rotation: [0, 180, 0], joints: {
-      torso: [8.1, 0, 0], chest: [9.9, 0, 0], neck: [31.5, 4, 3.6], head: [31.5, 4, 3.6], l_arm: [15.6, -30.3, 106.7], l_elbow: 62.4, l_wrist: [0, 0, 0], r_arm: [15.6, -30.3, 106.7], r_elbow: 62.4, r_wrist: [0, 0, 0], l_leg: [-11.3, 20.9, 17.2], l_knee: 26.6, l_ankle: [-31.9, -23.1, -14], r_leg: [42.6, 11.9, 8.1], r_knee: 54.4, r_ankle: [-10.5, -3.2, -14] } },
+    you: { position: [-0.099, 0.08, 0.044], rotation: [-90, 0, 0], joints: {
+      torso: [60.9, 15.9, -35], chest: [30.9, 13.9, -45], neck: [-45, -16, 1.9], head: [-30.9, -1.9, 1.9], l_arm: [-54.4, -8.1, 100.1], l_elbow: 141.6, l_wrist: [0, 0, 0], r_arm: [-53.4, -80, -126.3], r_elbow: 23.4, r_wrist: [0, 0, 0], l_leg: [82.2, 43.2, 65], l_knee: 106.5, l_ankle: [0, 0, 0], r_leg: [115.2, -12.6, 48.6], r_knee: 106.3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.049, 0.812, 0.355], rotation: [0, 180, 0], joints: {
+      torso: [22.2, 14.1, -0.1], chest: [11.2, -5.6, 0.5], neck: [40.7, 3.5, 3.6], head: [31, 3.8, 3.6], l_arm: [40.5, -29.1, 104.2], l_elbow: 47.6, l_wrist: [0, 0, 0], r_arm: [40, -35.6, 105.1], r_elbow: 45.3, r_wrist: [0, 0, 0], l_leg: [-15.1, 16.1, 15.9], l_knee: 35.6, l_ankle: [-32.8, -20.6, -14], r_leg: [28.6, 2.9, 12.9], r_knee: 67.8, r_ankle: [-10.3, -1.8, -14] } },
   },
   "xguard.top": {
     id: "xguard.top", source: "seed",
-    you: { position: [0.12, 0.845, 0.34], rotation: [0, 180, 0], joints: {
-      torso: [8.1, 0, 0], chest: [9.9, 0, 0], neck: [31.5, 4, 3.6], head: [31.5, 4, 3.6], l_arm: [15.6, -30.3, 106.7], l_elbow: 62.4, l_wrist: [0, 0, 0], r_arm: [15.6, -30.3, 106.7], r_elbow: 62.4, r_wrist: [0, 0, 0], l_leg: [-11.3, 20.9, 17.2], l_knee: 26.6, l_ankle: [-31.9, -23.1, -14], r_leg: [42.6, 11.9, 8.1], r_knee: 54.4, r_ankle: [-10.5, -3.2, -14] } },
-    them: { position: [0, 0.125, -0.05], rotation: [-90, 0, 0], joints: {
-      torso: [29.9, 30, 11.3], chest: [45, 28, -8.3], neck: [2.3, -0.4, -6.6], head: [2.3, -0.4, -6.6], l_arm: [-23.7, 76.1, 5.5], l_elbow: 108.6, l_wrist: [0, 0, 0], r_arm: [38.4, -59.9, -8.9], r_elbow: 35.7, r_wrist: [0, 0, 0], l_leg: [82.1, 62.5, 60.1], l_knee: 99.3, l_ankle: [0, 0, 0], r_leg: [144.1, -29.6, 61.7], r_knee: 112.5, r_ankle: [0, 0, 0] } },
+    you: { position: [0.049, 0.812, 0.355], rotation: [0, 180, 0], joints: {
+      torso: [22.2, 14.1, -0.1], chest: [11.2, -5.6, 0.5], neck: [40.7, 3.5, 3.6], head: [31, 3.8, 3.6], l_arm: [40.5, -29.1, 104.2], l_elbow: 47.6, l_wrist: [0, 0, 0], r_arm: [40, -35.6, 105.1], r_elbow: 45.3, r_wrist: [0, 0, 0], l_leg: [-15.1, 16.1, 15.9], l_knee: 35.6, l_ankle: [-32.8, -20.6, -14], r_leg: [28.6, 2.9, 12.9], r_knee: 67.8, r_ankle: [-10.3, -1.8, -14] } },
+    them: { position: [-0.099, 0.08, 0.044], rotation: [-90, 0, 0], joints: {
+      torso: [60.9, 15.9, -35], chest: [30.9, 13.9, -45], neck: [-45, -16, 1.9], head: [-30.9, -1.9, 1.9], l_arm: [-54.4, -8.1, 100.1], l_elbow: 141.6, l_wrist: [0, 0, 0], r_arm: [-53.4, -80, -126.3], r_elbow: 23.4, r_wrist: [0, 0, 0], l_leg: [82.2, 43.2, 65], l_knee: 106.5, l_ankle: [0, 0, 0], r_leg: [115.2, -12.6, 48.6], r_knee: 106.3, r_ankle: [0, 0, 0] } },
   },
   "pass.hq.top": {
     id: "pass.hq.top", source: "seed", camera: { position: [2.876, 1.511, 0.844], target: [0.1, 0.35, 0.1] },
     you: { position: [-0.12, 0.56, 0.46], rotation: [0, 180, 0], joints: {
-      torso: [14, -1.4, -0.1], chest: [31.8, 3, 0.6], neck: [3.2, -0.3, -3.8], head: [3.2, -0.3, -3.8], l_arm: [36.2, 20.2, -66.9], l_elbow: 36.2, l_wrist: [0, 0, 0], r_arm: [62.8, 42.9, -73.6], r_elbow: 44.8, r_wrist: [0, 0, 0], l_leg: [79.4, 26, -12.6], l_knee: 106.6, l_ankle: [-26.6, -17.1, -23.5], r_leg: [1.3, 2.1, -2.2], r_knee: 92.6, r_ankle: [51.8, 0.4, -3] } },
+      torso: [21.2, -5.5, 2.7], chest: [38, 0.7, 19.2], neck: [-3.4, 1.5, -15.4], head: [-3.4, 1.5, -15.4], l_arm: [66.7, -10.1, -79.3], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [100.3, 65.8, -92.8], r_elbow: 41.2, r_wrist: [0, 0, 0], l_leg: [83.7, 24, -12.6], l_knee: 110.4, l_ankle: [-26.4, -15.1, -22.6], r_leg: [7.9, 0.9, -1.2], r_knee: 97.2, r_ankle: [53.8, 0.2, -1.4] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [5.4, 0, 0], chest: [6.6, 0, 0], neck: [17.5, -1.3, -2.7], head: [17.5, -1.3, -2.7], l_arm: [-14.5, 23.3, -22.7], l_elbow: 51.6, l_wrist: [0, 0, 0], r_arm: [-14.5, 23.3, -22.7], r_elbow: 51.6, r_wrist: [0, 0, 0], l_leg: [99.1, 23.8, 27.6], l_knee: 104.6, l_ankle: [0, 0, 0], r_leg: [55.2, 34, -4.4], r_knee: 107.7, r_ankle: [30.7, 24.4, -24.8] } },
+      torso: [5.4, 0, 0], chest: [6.6, 0, 0], neck: [17.7, -1.4, -2.8], head: [17.7, -1.4, -2.8], l_arm: [-1.7, 22.1, -25.7], l_elbow: 44.5, l_wrist: [0, 0, 0], r_arm: [-1.7, 22.1, -25.7], r_elbow: 44.5, r_wrist: [0, 0, 0], l_leg: [102.1, 25.2, 26.6], l_knee: 108.3, l_ankle: [0, 0, 0], r_leg: [60.5, 32.5, -5.3], r_knee: 111.1, r_ankle: [32.9, 24.8, -22.3] } },
   },
   "pass.kneeslice.top": {
     id: "pass.kneeslice.top", source: "seed", camera: { position: [2.876, 1.511, 0.844], target: [0.1, 0.35, 0.1] },
-    you: { position: [0.3, 0.52, 0.4], rotation: [0, 180, 0], joints: {
-      torso: [75, 16.1, -11.8], chest: [45, 28, -29.5], neck: [-25.5, 20.8, -21.3], head: [-25.5, 20.8, -21.3], l_arm: [178.8, -0.8, -128.1], l_elbow: 25.2, l_wrist: [0, 0, 0], r_arm: [164.5, 30.9, -62.4], r_elbow: 35.9, r_wrist: [0, 0, 0], l_leg: [11.1, 6.2, 15.2], l_knee: 116.5, l_ankle: [54.8, 8.7, 14], r_leg: [87.4, 56.7, -4.3], r_knee: 113.5, r_ankle: [-24.9, -6.5, -56.6] } },
+    you: { position: [0.135, 0.481, 0.252], rotation: [0, 180, 0], joints: {
+      torso: [38, 0, 0], chest: [16, 0, 0], neck: [1.8, 0.3, 6.4], head: [1.8, 0.3, 6.4], l_arm: [87, -8.2, -96.6], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [100.3, -18.8, -109.2], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [10.7, 25.1, -50], l_knee: 95.4, l_ankle: [70, -1.6, -58.2], r_leg: [100.1, 17.9, -26.5], r_knee: 128.9, r_ankle: [-28.4, -23, 60] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [4.5, 0, 7], chest: [5.5, 0, 13], neck: [16.4, -0.3, -0.6], head: [16.4, -0.3, -0.6], l_arm: [3.6, 23.8, -46.8], l_elbow: 44.7, l_wrist: [0, 0, 0], r_arm: [-28.8, 15, -2.3], r_elbow: 51.9, r_wrist: [0, 0, 0], l_leg: [51.2, 21.5, -0.6], l_knee: 108.7, l_ankle: [30.4, 16.2, -14.4], r_leg: [40.5, 8.8, 14.5], r_knee: 92.8, r_ankle: [39.2, 16.7, 3] } },
+      torso: [3.6, 0, 4.9], chest: [4.4, 0, 9.1], neck: [17.6, 0.2, 0.4], head: [17.6, 0.2, 0.4], l_arm: [-14, 32.5, -28.9], l_elbow: 109.4, l_wrist: [0, 0, 0], r_arm: [-28.7, -1.7, -16.7], r_elbow: 89.9, r_wrist: [0, 0, 0], l_leg: [48.6, 47, 20.5], l_knee: 106.2, l_ankle: [-43.6, -11, -49.4], r_leg: [39.4, 31.8, 28.3], r_knee: 96.6, r_ankle: [-47.7, -3.3, -41.4] } },
   },
   "pass.overunder.top": {
     id: "pass.overunder.top", source: "seed", camera: { position: [2.876, 1.511, 0.844], target: [0.1, 0.35, 0.1] },
     you: { position: [0.22, 0.46, 0.46], rotation: [0, 180, 0], joints: {
-      torso: [30.9, 1.2, 1], chest: [41.4, 5, 3.8], neck: [12, 1.9, 5.7], head: [12, 1.9, 5.7], l_arm: [70.9, -77.8, 47.8], l_elbow: 84.3, l_wrist: [0, 0, 0], r_arm: [99.8, -57.9, 85.4], r_elbow: 39, r_wrist: [0, 0, 0], l_leg: [-1.1, 12.9, -12.2], l_knee: 100.5, l_ankle: [39.8, 2.5, -17.5], r_leg: [-1.1, 12.9, -12.2], r_knee: 100.5, r_ankle: [39.8, 2.5, -17.5] } },
+      torso: [47.4, 7.5, 4.9], chest: [45, 28, 6.5], neck: [0.3, 0, -5.9], head: [0.3, 0, -5.9], l_arm: [122.1, -65.2, 59.8], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [144.3, -35.5, 113.7], r_elbow: 41.9, r_wrist: [0, 0, 0], l_leg: [6.1, 10, -12.1], l_knee: 105.4, l_ankle: [42.4, 2.2, -15.5], r_leg: [6.1, 10, -12.1], r_knee: 105.4, r_ankle: [42.4, 2.2, -15.5] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [3.6, 0, 5.3], chest: [4.4, 0, 9.7], neck: [20.2, 0.2, 0.4], head: [20.2, 0.2, 0.4], l_arm: [-1.6, 24.5, -41.1], l_elbow: 46.1, l_wrist: [0, 0, 0], r_arm: [-26.2, 17.4, -7.5], r_elbow: 51.3, r_wrist: [0, 0, 0], l_leg: [124.3, 17.9, -19.3], l_knee: 93.3, l_ankle: [0, 0, 0], r_leg: [103.7, -17, 21.1], r_knee: 75.1, r_ankle: [0, 0, 0] } },
+      torso: [3.6, 0, 5.3], chest: [4.4, 0, 9.7], neck: [20.3, 0.3, 0.4], head: [20.3, 0.3, 0.4], l_arm: [15, 18.2, -45.4], l_elbow: 30, l_wrist: [0, 0, 0], r_arm: [-19.4, 17.9, -8.6], r_elbow: 51.9, r_wrist: [0, 0, 0], l_leg: [129, 16.6, -18.4], l_knee: 100.5, l_ankle: [0, 0, 0], r_leg: [107.5, -15.7, 23], r_knee: 81.6, r_ankle: [0, 0, 0] } },
   },
   "pass.legdrag.top": {
     id: "pass.legdrag.top", source: "seed", camera: { position: [2.589, 1.511, 1.537], target: [0.1, 0.35, 0.1] },
-    you: { position: [0.56, 0.46, 0.2], rotation: [0, -90, 0], joints: {
-      torso: [75, -29.3, 19.8], chest: [39.3, 5, 2.2], neck: [-0.6, 3.6, -53.6], head: [-0.6, 3.6, -45], l_arm: [18.9, -60, -48.8], l_elbow: 91.7, l_wrist: [0, 0, 0], r_arm: [180, 31.6, -6.3], r_elbow: 15.9, r_wrist: [0, 0, 0], l_leg: [-0.9, 8.9, -8.6], l_knee: 102.8, l_ankle: [38.6, 1.7, -12.2], r_leg: [-0.9, 8.9, -8.6], r_knee: 102.8, r_ankle: [38.6, 1.7, -12.2] } },
+    you: { position: [0.55, 0.4, 0.15], rotation: [0, -90, 0], joints: {
+      torso: [15.3, 0, 0], chest: [18.7, 0, 0], neck: [11.9, -8.3, -22.3], head: [11.9, -8.3, -22.3], l_arm: [73.1, -26.5, 137.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [73.1, -0.9, -140.4], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [4.1, 7.5, -8.5], l_knee: 112.8, l_ankle: [33.7, 1.6, -11.2], r_leg: [4.1, 7.5, -8.5], r_knee: 112.8, r_ankle: [33.7, 1.6, -11.2] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [4.5, 0, 0], chest: [5.5, 0, 0], neck: [19.1, 3.6, 6.5], head: [19.1, 3.6, 6.5], l_arm: [-14.9, 23.2, -23], l_elbow: 50.9, l_wrist: [0, 0, 0], r_arm: [-14.9, 23.2, -23], r_elbow: 50.9, r_wrist: [0, 0, 0], l_leg: [71.9, 42.7, -31.6], l_knee: 96.5, l_ankle: [0, 0, 0], r_leg: [47.2, -45.1, 9.7], r_knee: 53.4, r_ankle: [0, 0, 0] } },
+      torso: [3.6, 0, 0], chest: [4.4, 0, 0], neck: [18.8, 4.9, 8.9], head: [18.8, 4.9, 8.9], l_arm: [-3.4, 22.2, -26.1], l_elbow: 44.2, l_wrist: [0, 0, 0], r_arm: [-3.4, 22.2, -26.1], r_elbow: 44.2, r_wrist: [0, 0, 0], l_leg: [31.5, 5.7, -50], l_knee: 83, l_ankle: [50.8, -35, -39], r_leg: [87.1, -49, 50.9], r_knee: 88.7, r_ankle: [48, -25.9, 60] } },
   },
   "pass.stack.top": {
     id: "pass.stack.top", source: "seed", camera: { position: [2.876, 1.511, 0.844], target: [0.1, 0.35, 0.1] },
     you: { position: [0, 0.55, 0.38], rotation: [0, 180, 0], joints: {
-      torso: [33.5, 0.2, 1.5], chest: [45, 7.4, -3.1], neck: [-12.2, 1, -3.1], head: [-12.2, 1, -3.1], l_arm: [140.9, -44.5, 93.1], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [153.2, -45.1, 111.9], r_elbow: 41.8, r_wrist: [0, 0, 0], l_leg: [0.8, 7.7, -7.9], l_knee: 92.1, l_ankle: [51.2, 1.5, -10.9], r_leg: [0.8, 7.7, -7.9], r_knee: 92.1, r_ankle: [51.2, 1.5, -10.9] } },
+      torso: [67.6, 0.5, -4.2], chest: [45, 17.9, -45], neck: [-30.8, 4.7, -4.4], head: [-30.8, 4.7, -4.4], l_arm: [148, -53.5, 43.3], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [174.4, -29.6, 66], r_elbow: 40.3, r_wrist: [0, 0, 0], l_leg: [7.5, 5.7, -7.4], l_knee: 97.2, l_ankle: [53, 1.3, -9.2], r_leg: [7.5, 5.7, -7.4], r_knee: 97.2, r_ankle: [53, 1.3, -9.2] } },
     them: { position: [0, 0.5, -0.1], rotation: [-50, 180, 180], joints: {
-      torso: [9, 0, 0], chest: [11, 0, 0], neck: [32.2, 0, 0], head: [32.2, 0, 0], l_arm: [-26.5, 13.1, -24.9], l_elbow: 51.2, l_wrist: [0, 0, 0], r_arm: [-26.5, 13.1, -24.9], r_elbow: 51.2, r_wrist: [0, 0, 0], l_leg: [125, 8, 0], l_knee: 135, l_ankle: [25, 0, 0], r_leg: [125, 8, 0], r_knee: 135, r_ankle: [25, 0, 0] } },
+      torso: [9, 0, 0], chest: [11, 0, 0], neck: [33, 0, 0], head: [33, 0, 0], l_arm: [-20.2, 12.4, -26], l_elbow: 52.8, l_wrist: [0, 0, 0], r_arm: [-20.2, 12.4, -26], r_elbow: 52.8, r_wrist: [0, 0, 0], l_leg: [125, 8, 0], l_knee: 135, l_ankle: [25, 0, 0], r_leg: [125, 8, 0], r_knee: 135, r_ankle: [25, 0, 0] } },
   },
   "side.top": {
-    id: "side.top", source: "seed",
-    you: { position: [0.42, 0.44, -0.3], rotation: [0, -90, 0], joints: {
-      torso: [40.9, -1.4, -3.5], chest: [45, -12.8, -10.1], neck: [8.8, -2.3, -9.4], head: [8.8, -2.3, -9.4], l_arm: [137.7, -26.1, 141.3], l_elbow: 42.3, l_wrist: [0, 0, 0], r_arm: [100.5, 19.7, -100.8], r_elbow: 50.4, r_wrist: [0, 0, 0], l_leg: [-1.7, 13.4, -12.3], l_knee: 102.5, l_ankle: [37, 2.5, -18], r_leg: [-1.7, 13.4, -12.3], r_knee: 102.5, r_ankle: [37, 2.5, -18] } },
+    id: "side.top", source: "seed", camera: { position: [1.458, 2.949, -0.18], target: [0.05, 0.3, -0.18] },
+    you: { position: [0.29, 0.369, -0.109], rotation: [0, -90, 0], joints: {
+      torso: [64.7, -25.3, -0.3], chest: [16.6, -6.4, -0.1], neck: [7.8, -6.8, -26.9], head: [7.8, -6.8, -26.9], l_arm: [99, -42.4, -47.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [105.6, 47.7, -132.6], r_elbow: 38, r_wrist: [0, 0, 0], l_leg: [27.8, -50, 23.2], l_knee: 95.4, l_ankle: [70, -35, -7.6], r_leg: [-4.7, -50, 2.6], r_knee: 67.5, r_ankle: [70, -35, 17.4] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [6.2, -0.1, -0.6], chest: [16.1, 1.3, -4.2], neck: [10.5, -0.2, -0.8], head: [10.5, -0.2, -0.8], l_arm: [72.4, 1, -40.1], l_elbow: 42.7, l_wrist: [0, 0, 0], r_arm: [94.1, -10.4, -56.4], r_elbow: 43.6, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [23.9, -5, -6.8], head: [23.9, -5, -6.8], l_arm: [50.1, -22, -22.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [74.8, -23.5, -28.7], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "side.bottom": {
-    id: "side.bottom", source: "seed",
+    id: "side.bottom", source: "seed", camera: { position: [1.458, 2.949, -0.18], target: [0.05, 0.3, -0.18] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [6.2, -0.1, -0.6], chest: [16.1, 1.3, -4.2], neck: [10.5, -0.2, -0.8], head: [10.5, -0.2, -0.8], l_arm: [72.4, 1, -40.1], l_elbow: 42.7, l_wrist: [0, 0, 0], r_arm: [94.1, -10.4, -56.4], r_elbow: 43.6, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
-    them: { position: [0.42, 0.44, -0.3], rotation: [0, -90, 0], joints: {
-      torso: [40.9, -1.4, -3.5], chest: [45, -12.8, -10.1], neck: [8.8, -2.3, -9.4], head: [8.8, -2.3, -9.4], l_arm: [137.7, -26.1, 141.3], l_elbow: 42.3, l_wrist: [0, 0, 0], r_arm: [100.5, 19.7, -100.8], r_elbow: 50.3, r_wrist: [0, 0, 0], l_leg: [-1.7, 13.4, -12.3], l_knee: 102.5, l_ankle: [37, 2.5, -18], r_leg: [-1.7, 13.4, -12.3], r_knee: 102.5, r_ankle: [37, 2.5, -18] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [23.8, -4.9, -6.7], head: [23.8, -4.9, -6.7], l_arm: [50.1, -22, -22.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [74.8, -23.5, -28.7], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.29, 0.369, -0.109], rotation: [0, -90, 0], joints: {
+      torso: [64.7, -25.3, -0.3], chest: [16.6, -6.4, -0.1], neck: [7.6, -6.9, -27.7], head: [7.6, -6.9, -27.7], l_arm: [99, -42.4, -47.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [105.6, 47.7, -132.6], r_elbow: 38, r_wrist: [0, 0, 0], l_leg: [27.8, -50, 23.2], l_knee: 95.4, l_ankle: [70, -35, -7.6], r_leg: [-4.7, -50, 2.6], r_knee: 67.5, r_ankle: [70, -35, 17.4] } },
   },
   "side.kimura.top": {
-    id: "side.kimura.top", source: "seed",
-    you: { position: [0.42, 0.44, -0.3], rotation: [0, -90, 0], joints: {
-      torso: [60.7, -7.3, -1.6], chest: [45, -15.5, -8.4], neck: [1.4, -0.5, -12.3], head: [1.4, -0.5, -12.3], l_arm: [151.9, -21.6, 140.9], l_elbow: 17.6, l_wrist: [0, 0, 0], r_arm: [164.8, -0.4, -136.8], r_elbow: 40.3, r_wrist: [0, 0, 0], l_leg: [-1.7, 13.4, -12.3], l_knee: 102.5, l_ankle: [37, 2.5, -18], r_leg: [-1.7, 13.4, -12.3], r_knee: 102.5, r_ankle: [37, 2.5, -18] } },
+    id: "side.kimura.top", source: "seed", camera: { position: [1.458, 2.949, -0.18], target: [0.05, 0.3, -0.18] },
+    you: { position: [0.271, 0.369, -0.109], rotation: [0, -90, 0], joints: {
+      torso: [69.4, -25.4, -3.3], chest: [25.6, -13.4, -5], neck: [7.8, -6.8, -26.9], head: [7.8, -6.8, -26.9], l_arm: [121.1, -29.6, -39.6], l_elbow: 2.9, l_wrist: [0, 0, 0], r_arm: [118.3, 27.1, -82.4], r_elbow: 10.5, r_wrist: [0, 0, 0], l_leg: [27.8, -50, 23.2], l_knee: 95.4, l_ankle: [70, -35, -7.6], r_leg: [-4.7, -50, 2.6], r_knee: 67.5, r_ankle: [70, -35, 17.4] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [15.5, -1, -2.3], head: [15.5, -1, -2.3], l_arm: [31, -13.2, -28.3], l_elbow: 93.2, l_wrist: [0, 0, 0], r_arm: [-63.3, 24.3, 129.7], r_elbow: 149.7, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [23.9, -5, -6.8], head: [23.9, -5, -6.8], l_arm: [50.1, -22, -22.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [-27.6, 75.8, 83.5], r_elbow: 140, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "kesa.top": {
-    id: "kesa.top", source: "seed",
-    you: { position: [0.33, 0.13, -0.36], rotation: [0, 180, 0], joints: {
-      torso: [8.3, 22.4, 0.6], chest: [16.3, 28, 1.9], neck: [19.8, 9.1, 14.8], head: [19.8, 9.1, 14.8], l_arm: [-35.7, -49.9, 10.7], l_elbow: 116.8, l_wrist: [0, 0, 0], r_arm: [27.6, -59.8, -26.6], r_elbow: 38.1, r_wrist: [0, 0, 0], l_leg: [137.8, -19.9, 62.1], l_knee: 104, l_ankle: [0, 0, 0], r_leg: [13.1, 50.3, -42.9], r_knee: 129.5, r_ankle: [0, 0, 0] } },
+    id: "kesa.top", source: "seed", camera: { position: [1.686, 2.484, -0.155], target: [0.1, 0.3, -0.1] },
+    you: { position: [0.271, 0.309, -0.129], rotation: [0, 180, 0], joints: {
+      torso: [29.4, 30, 3.7], chest: [25.4, 27.9, 14.9], neck: [11.1, 3.9, 12.4], head: [11.1, 3.9, 12.4], l_arm: [56.8, 7, -22.6], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [96.6, -29.4, 100.8], r_elbow: 18.6, r_wrist: [0, 0, 0], l_leg: [124.7, -39.5, -12.2], l_knee: 81, l_ankle: [-50, 31.8, 60], r_leg: [-35, -10.6, -20.2], r_knee: 88.9, r_ankle: [58.1, -20.2, -10.6] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [11.6, 0.4, 1.4], head: [11.6, 0.4, 1.4], l_arm: [61.4, 17, -75.2], l_elbow: 97.7, l_wrist: [0, 0, 0], r_arm: [-51.7, -14.3, -65.9], r_elbow: 111.2, r_wrist: [0, 0, 0], l_leg: [22.5, 5.6, -2.3], l_knee: 49.2, l_ankle: [-10, -5.8, -1.8], r_leg: [22.5, 5.6, -2.3], r_knee: 49.2, r_ankle: [-10, -5.8, -1.8] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [22.2, -1.7, -2.6], head: [22.2, -1.7, -2.6], l_arm: [37.4, -19.4, -58], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [16.3, -59.3, -15.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "kesa.bottom": {
-    id: "kesa.bottom", source: "seed",
+    id: "kesa.bottom", source: "seed", camera: { position: [1.686, 2.484, -0.155], target: [0.1, 0.3, -0.1] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [12, 0.6, 1.8], head: [12, 0.6, 1.8], l_arm: [61.4, 17, -75.2], l_elbow: 97.7, l_wrist: [0, 0, 0], r_arm: [-51.7, -14.3, -65.9], r_elbow: 111.2, r_wrist: [0, 0, 0], l_leg: [22.5, 5.6, -2.3], l_knee: 49.2, l_ankle: [-10, -5.8, -1.8], r_leg: [22.5, 5.6, -2.3], r_knee: 49.2, r_ankle: [-10, -5.8, -1.8] } },
-    them: { position: [0.33, 0.13, -0.36], rotation: [0, 180, 0], joints: {
-      torso: [8.3, 22.4, 0.6], chest: [16.3, 28, 1.9], neck: [19.9, 9.1, 14.9], head: [19.9, 9.1, 14.9], l_arm: [-35.7, -49.9, 10.7], l_elbow: 116.8, l_wrist: [0, 0, 0], r_arm: [27.6, -59.8, -26.6], r_elbow: 38.1, r_wrist: [0, 0, 0], l_leg: [137.8, -19.9, 62.1], l_knee: 104, l_ankle: [0, 0, 0], r_leg: [13.1, 50.3, -42.9], r_knee: 129.5, r_ankle: [0, 0, 0] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [22.3, -1.7, -2.5], head: [22.3, -1.7, -2.5], l_arm: [37.4, -19.4, -58], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [16.3, -59.3, -15.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.271, 0.309, -0.129], rotation: [0, 180, 0], joints: {
+      torso: [29.4, 30, 3.7], chest: [25.4, 27.9, 14.9], neck: [11, 3.7, 11.9], head: [11, 3.7, 11.9], l_arm: [56.8, 7, -22.6], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [96.6, -29.4, 100.8], r_elbow: 18.6, r_wrist: [0, 0, 0], l_leg: [124.7, -39.5, -12.2], l_knee: 81, l_ankle: [-50, 31.8, 60], r_leg: [-35, -10.6, -20.2], r_knee: 88.9, r_ankle: [58.1, -20.2, -10.6] } },
   },
   "ushiro-kesa.top": {
-    id: "ushiro-kesa.top", source: "seed",
-    you: { position: [0.33, 0.13, -0.18], rotation: [0, 0, 0], joints: {
-      torso: [7.2, -17.1, 0], chest: [8.8, -20.9, 0], neck: [19, -17.5, -25.4], head: [19, -17.5, -25.4], l_arm: [7.1, -63.4, 107.9], l_elbow: 64.5, l_wrist: [0, 0, 0], r_arm: [-37.4, -35.7, 89.1], r_elbow: 101.3, r_wrist: [0, 0, 0], l_leg: [141, 3.6, -40.2], l_knee: 112.6, l_ankle: [0, 0, 0], r_leg: [13.1, -44.5, 62.7], r_knee: 113.2, r_ankle: [0, 0, 0] } },
+    id: "ushiro-kesa.top", source: "seed", camera: { position: [1.686, 2.484, -0.155], target: [0.1, 0.3, -0.1] },
+    you: { position: [0.296, 0.252, -0.092], rotation: [0, 0, 0], joints: {
+      torso: [10.2, -30, -4.5], chest: [4.4, -28, -1.2], neck: [14, -18.5, -32.9], head: [14, -18.5, -32.9], l_arm: [-14.9, -49.2, -140.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [116.6, 80.6, 113], r_elbow: 100.4, r_wrist: [0, 0, 0], l_leg: [115.1, -1.3, -6.8], l_knee: 65, l_ankle: [-50, 6.7, -60], r_leg: [-22.3, -50, -22.4], r_knee: 97.5, r_ankle: [70, -35, -4.2] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2, 17.7, 0.8], chest: [4.2, 28, 0.5], neck: [25.8, 3.9, 4.9], head: [25.8, 3.9, 4.9], l_arm: [47.6, 8.3, -100.9], l_elbow: 48.4, l_wrist: [0, 0, 0], r_arm: [-52.6, -71.7, -86.4], r_elbow: 35.9, r_wrist: [0, 0, 0], l_leg: [22.5, 5.6, -2.3], l_knee: 49.2, l_ankle: [-10, -5.8, -1.8], r_leg: [22.5, 5.6, -2.3], r_knee: 49.2, r_ankle: [-10, -5.8, -1.8] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [27.7, -2.3, -2.6], head: [27.7, -2.3, -2.6], l_arm: [39.9, -26.3, -55.6], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [18.5, -35, -23.8], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "ushiro-kesa.bottom": {
-    id: "ushiro-kesa.bottom", source: "seed",
+    id: "ushiro-kesa.bottom", source: "seed", camera: { position: [1.686, 2.484, -0.155], target: [0.1, 0.3, -0.1] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2, 17.7, 0.8], chest: [4.2, 28, 0.5], neck: [25.7, 3.8, 4.7], head: [25.7, 3.8, 4.7], l_arm: [47.6, 8.3, -100.9], l_elbow: 48.4, l_wrist: [0, 0, 0], r_arm: [-52.6, -71.7, -86.4], r_elbow: 35.9, r_wrist: [0, 0, 0], l_leg: [22.5, 5.6, -2.3], l_knee: 49.2, l_ankle: [-10, -5.8, -1.8], r_leg: [22.5, 5.6, -2.3], r_knee: 49.2, r_ankle: [-10, -5.8, -1.8] } },
-    them: { position: [0.33, 0.13, -0.18], rotation: [0, 0, 0], joints: {
-      torso: [7.2, -17.1, 0], chest: [8.8, -20.9, 0], neck: [19, -17.5, -25.4], head: [19, -17.5, -25.4], l_arm: [7.1, -63.4, 107.9], l_elbow: 64.5, l_wrist: [0, 0, 0], r_arm: [-37.4, -35.7, 89.1], r_elbow: 101.3, r_wrist: [0, 0, 0], l_leg: [141, 3.6, -40.2], l_knee: 112.6, l_ankle: [0, 0, 0], r_leg: [13.1, -44.5, 62.7], r_knee: 113.2, r_ankle: [0, 0, 0] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [26.8, -1.9, -2.3], head: [26.8, -1.9, -2.3], l_arm: [39.9, -26.3, -55.6], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [18.5, -35, -23.8], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.296, 0.252, -0.092], rotation: [0, 0, 0], joints: {
+      torso: [10.2, -30, -4.5], chest: [4.4, -28, -1.2], neck: [14, -18.5, -32.9], head: [14, -18.5, -32.9], l_arm: [-14.9, -49.2, -140.4], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [116.6, 80.6, 113], r_elbow: 100.4, r_wrist: [0, 0, 0], l_leg: [115.1, -1.3, -6.8], l_knee: 65, l_ankle: [-50, 6.7, -60], r_leg: [-22.3, -50, -22.4], r_knee: 97.5, r_ankle: [70, -35, -4.2] } },
   },
   "kuzure-kesa.top": {
-    id: "kuzure-kesa.top", source: "seed",
-    you: { position: [0.33, 0.13, -0.36], rotation: [0, 180, 0], joints: {
-      torso: [8.6, 15.1, -0.3], chest: [26.2, -8.4, 9.7], neck: [24.1, 10.4, 13.3], head: [24.1, 10.4, 13.3], l_arm: [46.8, 38.6, -133.4], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [18, 35.2, -62.1], r_elbow: 40.1, r_wrist: [85, 45, -69.6], l_leg: [137.8, -19.9, 62.1], l_knee: 104, l_ankle: [0, 0, 0], r_leg: [13.1, 50.3, -42.9], r_knee: 129.5, r_ankle: [0, 0, 0] } },
+    id: "kuzure-kesa.top", source: "seed", camera: { position: [1.686, 2.484, -0.155], target: [0.1, 0.3, -0.1] },
+    you: { position: [0.271, 0.309, -0.123], rotation: [0, 180, 0], joints: {
+      torso: [8.1, 30, -7.1], chest: [-0.6, 14.1, -8.7], neck: [11.1, 3.9, 12.4], head: [11.1, 3.9, 12.4], l_arm: [7.2, 2.9, 62.6], l_elbow: 52.2, l_wrist: [0, 0, 0], r_arm: [93.7, -58.9, 104.9], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [124.7, -39.5, -12.2], l_knee: 81, l_ankle: [-50, 31.8, 60], r_leg: [-35, -10.6, -20.2], r_knee: 88.9, r_ankle: [58.1, -20.2, -10.6] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [11.6, 0.4, 1.4], head: [11.6, 0.4, 1.4], l_arm: [61.4, 17, -75.2], l_elbow: 97.7, l_wrist: [0, 0, 0], r_arm: [-51.7, -14.3, -65.9], r_elbow: 111.2, r_wrist: [0, 0, 0], l_leg: [22.5, 5.6, -2.3], l_knee: 49.2, l_ankle: [-10, -5.8, -1.8], r_leg: [22.5, 5.6, -2.3], r_knee: 49.2, r_ankle: [-10, -5.8, -1.8] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [22.2, -1.7, -2.6], head: [22.2, -1.7, -2.6], l_arm: [36, -15.9, -58.9], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [16.3, -59.3, -15.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "kuzure-kesa.bottom": {
-    id: "kuzure-kesa.bottom", source: "seed",
+    id: "kuzure-kesa.bottom", source: "seed", camera: { position: [1.686, 2.484, -0.155], target: [0.1, 0.3, -0.1] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [12, 0.6, 1.8], head: [12, 0.6, 1.8], l_arm: [61.4, 17, -75.2], l_elbow: 97.7, l_wrist: [0, 0, 0], r_arm: [-51.7, -14.3, -65.9], r_elbow: 111.2, r_wrist: [0, 0, 0], l_leg: [22.5, 5.6, -2.3], l_knee: 49.2, l_ankle: [-10, -5.8, -1.8], r_leg: [22.5, 5.6, -2.3], r_knee: 49.2, r_ankle: [-10, -5.8, -1.8] } },
-    them: { position: [0.33, 0.13, -0.36], rotation: [0, 180, 0], joints: {
-      torso: [8.6, 15.1, -0.3], chest: [26.2, -8.4, 9.7], neck: [24.1, 10.4, 13.3], head: [24.1, 10.4, 13.3], l_arm: [46.8, 38.6, -133.4], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [18, 35.2, -62.1], r_elbow: 40.1, r_wrist: [85, 45, -69.6], l_leg: [137.8, -19.9, 62.1], l_knee: 104, l_ankle: [0, 0, 0], r_leg: [13.1, 50.3, -42.9], r_knee: 129.5, r_ankle: [0, 0, 0] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [22.3, -1.7, -2.5], head: [22.3, -1.7, -2.5], l_arm: [36, -15.9, -58.9], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [16.3, -59.3, -15.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.271, 0.309, -0.123], rotation: [0, 180, 0], joints: {
+      torso: [8.1, 30, -7.1], chest: [-0.6, 14.1, -8.7], neck: [11, 3.7, 11.9], head: [11, 3.7, 11.9], l_arm: [7.2, 2.9, 62.6], l_elbow: 52.2, l_wrist: [0, 0, 0], r_arm: [93.7, -58.9, 104.9], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [124.7, -39.5, -12.2], l_knee: 81, l_ankle: [-50, 31.8, 60], r_leg: [-35, -10.6, -20.2], r_knee: 88.9, r_ankle: [58.1, -20.2, -10.6] } },
   },
   "kob.top": {
-    id: "kob.top", source: "seed",
-    you: { position: [0.3, 0.62, -0.08], rotation: [0, -90, 0], joints: {
-      torso: [75, -30, 31.8], chest: [45, -7.5, 9.6], neck: [1.9, -4.3, -44], head: [1.9, -4.3, -44], l_arm: [87.8, -71.2, -57.3], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [147.5, 71.1, -92.7], r_elbow: 35.5, r_wrist: [0, 0, 0], l_leg: [26.5, -41.1, 10.1], l_knee: 76.9, l_ankle: [-50, 35, 10.1], r_leg: [83.6, -3.6, 52.6], r_knee: 92.6, r_ankle: [70, 35, 60] } },
+    id: "kob.top", source: "seed", camera: { position: [1.672, 2.33, -1.286], target: [0.05, 0.35, -0.15] },
+    you: { position: [0.359, 0.366, -0.02], rotation: [0, -90, 0], joints: {
+      torso: [26, -8, 0], chest: [12, -4, 0], neck: [14.2, -10.7, -23.4], head: [14.2, -10.7, -23.4], l_arm: [62.5, -43.8, -99.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [66.1, -10, -87.6], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [-35, 2.3, -50], l_knee: 121.9, l_ankle: [-8.4, 8.3, -60], r_leg: [75, 10.9, 37.2], r_knee: 129.3, r_ankle: [70, -35, -60] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [-0.4, 6, -1.9], chest: [-16.2, 12.1, -13.9], neck: [20, 7.8, 12.8], head: [20, 7.8, 12.8], l_arm: [-26.6, 79, -90.8], l_elbow: 121.2, l_wrist: [0, 0, 0], r_arm: [-68.2, -15.6, -92], r_elbow: 38.4, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [17.4, 0.8, 1.7], head: [17.4, 0.8, 1.7], l_arm: [6, -17.9, -29.1], l_elbow: 61.9, l_wrist: [0, 0, 0], r_arm: [-0.4, -32.5, -28.3], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "kob.bottom": {
-    id: "kob.bottom", source: "seed",
+    id: "kob.bottom", source: "seed", camera: { position: [1.672, 2.33, -1.286], target: [0.05, 0.35, -0.15] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [-0.4, 6, -1.9], chest: [-16.2, 12.1, -13.9], neck: [20, 7.8, 12.8], head: [20, 7.8, 12.8], l_arm: [-26.6, 79, -90.8], l_elbow: 121.2, l_wrist: [0, 0, 0], r_arm: [-68.2, -15.6, -92], r_elbow: 38.4, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
-    them: { position: [0.3, 0.62, -0.08], rotation: [0, -90, 0], joints: {
-      torso: [75, -30, 31.8], chest: [45, -7.5, 9.6], neck: [1.9, -4.3, -44], head: [1.9, -4.3, -44], l_arm: [87.8, -71.2, -57.3], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [147.5, 71.1, -92.7], r_elbow: 35.5, r_wrist: [0, 0, 0], l_leg: [26.5, -41.1, 10.1], l_knee: 76.9, l_ankle: [-50, 35, 10.1], r_leg: [83.6, -3.6, 52.6], r_knee: 92.6, r_ankle: [70, 35, 60] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [17.4, 1, 2.1], head: [17.4, 1, 2.1], l_arm: [6, -17.9, -29.1], l_elbow: 61.9, l_wrist: [0, 0, 0], r_arm: [-0.4, -32.5, -28.3], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
+    them: { position: [0.359, 0.366, -0.02], rotation: [0, -90, 0], joints: {
+      torso: [26, -8, 0], chest: [12, -4, 0], neck: [14, -10.7, -23.6], head: [14, -10.7, -23.6], l_arm: [62.5, -43.8, -99.5], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [66.1, -10, -87.6], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [-35, 2.3, -50], l_knee: 121.9, l_ankle: [-8.4, 8.3, -60], r_leg: [75, 10.9, 37.2], r_knee: 129.3, r_ankle: [70, -35, -60] } },
   },
   "ns.top": {
-    id: "ns.top", source: "seed",
-    you: { position: [0, 0.3, -1.12], rotation: [90, 0, 0], joints: {
-      torso: [-7.3, 0.1, 0], chest: [-0.8, 1.1, -0.8], neck: [-19.8, -0.1, 0.1], head: [-19.8, -0.1, 0.1], l_arm: [158.4, 9.3, -134.7], l_elbow: 37.6, l_wrist: [0, 0, 0], r_arm: [157.7, 12.9, -132], r_elbow: 39.7, r_wrist: [0, 0, 0], l_leg: [133.6, 82.3, -17.4], l_knee: 93.2, l_ankle: [70, 35, -3.8], r_leg: [133.6, 82.3, -17.4], r_knee: 93.2, r_ankle: [70, 35, -3.8] } },
+    id: "ns.top", source: "seed", camera: { position: [1.469, 2.676, -1.031], target: [0, 0.3, -0.25] },
+    you: { position: [-0.005, 0.324, -0.547], rotation: [90, 0, 0], joints: {
+      torso: [16.5, -7.9, 0], chest: [16.8, -3.8, 0.1], neck: [39.2, 3.8, 0.7], head: [34.3, 1.5, 0], l_arm: [134.8, 62.4, -119.3], l_elbow: 150.4, l_wrist: [0, 0, 0], r_arm: [134.8, 62.4, -119.3], r_elbow: 150.4, r_wrist: [0, 0, 0], l_leg: [116.4, 55.8, -25.6], l_knee: 100.5, l_ankle: [70, 35, -6.3], r_leg: [116.4, 55.8, -25.6], r_knee: 100.5, r_ankle: [70, 35, -6.3] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [1.8, 0, 0], chest: [2.2, 0, 0], neck: [18.4, 0, 0], head: [18.4, 0, 0], l_arm: [176, 22.5, -107.4], l_elbow: 44.7, l_wrist: [0, 0, 0], r_arm: [176, 22.5, -107.4], r_elbow: 44.7, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [42.2, 0, 0], head: [40, 0, 0], l_arm: [16.3, 31.7, -24.6], l_elbow: 129.2, l_wrist: [0, 0, 0], r_arm: [16.3, 31.7, -24.6], r_elbow: 129.2, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "ns.bottom": {
-    id: "ns.bottom", source: "seed",
+    id: "ns.bottom", source: "seed", camera: { position: [1.469, 2.676, -1.031], target: [0, 0.3, -0.25] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [1.8, 0, 0], chest: [2.2, 0, 0], neck: [16.9, 0, 0], head: [16.9, 0, 0], l_arm: [176, 22.5, -107.4], l_elbow: 44.7, l_wrist: [0, 0, 0], r_arm: [176, 22.5, -107.4], r_elbow: 44.7, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
-    them: { position: [0, 0.3, -1.12], rotation: [90, 0, 0], joints: {
-      torso: [-7.3, 0.1, 0], chest: [-0.8, 1.1, -0.8], neck: [-19.8, -0.1, 0.1], head: [-19.8, -0.1, 0.1], l_arm: [158.4, 9.3, -134.7], l_elbow: 37.6, l_wrist: [0, 0, 0], r_arm: [157.7, 12.9, -132], r_elbow: 39.7, r_wrist: [0, 0, 0], l_leg: [133.6, 82.3, -17.4], l_knee: 93.2, l_ankle: [70, 35, -3.8], r_leg: [133.6, 82.3, -17.4], r_knee: 93.2, r_ankle: [70, 35, -3.8] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [41, 0, 0], head: [40, 0, 0], l_arm: [16.3, 31.7, -24.6], l_elbow: 129.2, l_wrist: [0, 0, 0], r_arm: [16.3, 31.7, -24.6], r_elbow: 129.2, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
+    them: { position: [-0.005, 0.324, -0.547], rotation: [90, 0, 0], joints: {
+      torso: [16.5, -7.9, 0], chest: [16.8, -3.8, 0.1], neck: [39.2, 3.8, 0.7], head: [34.3, 1.5, 0], l_arm: [134.8, 62.4, -119.3], l_elbow: 150.4, l_wrist: [0, 0, 0], r_arm: [134.8, 62.4, -119.3], r_elbow: 150.4, r_wrist: [0, 0, 0], l_leg: [116.4, 55.8, -25.6], l_knee: 100.5, l_ankle: [70, 35, -6.3], r_leg: [116.4, 55.8, -25.6], r_knee: 100.5, r_ankle: [70, 35, -6.3] } },
   },
   "mount.top": {
-    id: "mount.top", source: "seed",
-    you: { position: [0, 0.33, -0.1], rotation: [0, 180, 0], joints: {
-      torso: [12.7, -0.9, -0.2], chest: [41, 3.3, -2.7], neck: [13.2, 0, 0], head: [13.2, 0, 0], l_arm: [44, -50.7, 68.2], l_elbow: 43.5, l_wrist: [0, 0, 0], r_arm: [45.9, -52.4, 70.4], r_elbow: 38, r_wrist: [0, 0, 0], l_leg: [-7.8, 17.3, -12.7], l_knee: 111.5, l_ankle: [21.3, 2.9, -21.1], r_leg: [-7.8, 17.3, -12.7], r_knee: 111.5, r_ankle: [21.3, 2.9, -21.1] } },
+    id: "mount.top", source: "seed", camera: { position: [2.283, 2.197, 0.632], target: [0, 0.35, 0.02] },
+    you: { position: [0, 0.361, -0.087], rotation: [0, 180, 0], joints: {
+      torso: [20, 0, 0], chest: [10, 0, 0], neck: [19.6, 0, 0], head: [19.6, 0, 0], l_arm: [60.1, -28.6, 91.1], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [60.1, -28.6, 91.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [18.2, 26.5, -7.1], l_knee: 115.8, l_ankle: [56.6, 35, -10.2], r_leg: [18.2, 26.5, -7.1], r_knee: 115.8, r_ankle: [56.6, 35, -10.2] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [12.6, 0, 0], head: [12.6, 0, 0], l_arm: [4, -33.1, -27.5], l_elbow: 38.3, l_wrist: [0, 0, 0], r_arm: [4, -33.1, -27.5], r_elbow: 38.3, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [14.2, 0, 0], head: [14.2, 0, 0], l_arm: [28.4, -37.8, -13.1], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [28.4, -37.8, -13.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [55.9, 36.7, 7.3], l_knee: 110.9, l_ankle: [-39, -6.4, -36.9], r_leg: [55.9, 36.7, 7.3], r_knee: 110.9, r_ankle: [-39, -6.4, -36.9] } },
   },
   "mount.bottom": {
-    id: "mount.bottom", source: "seed",
+    id: "mount.bottom", source: "seed", camera: { position: [2.283, 2.197, 0.632], target: [0, 0.35, 0.02] },
     you: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [13.1, 0, 0], head: [13.1, 0, 0], l_arm: [4, -33.1, -27.5], l_elbow: 38.3, l_wrist: [0, 0, 0], r_arm: [4, -33.1, -27.5], r_elbow: 38.3, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
-    them: { position: [0, 0.33, -0.1], rotation: [0, 180, 0], joints: {
-      torso: [12.7, -0.9, -0.2], chest: [41, 3.3, -2.7], neck: [13.2, 0, 0], head: [13.2, 0, 0], l_arm: [44, -50.7, 68.2], l_elbow: 43.5, l_wrist: [0, 0, 0], r_arm: [45.9, -52.4, 70.4], r_elbow: 38, r_wrist: [0, 0, 0], l_leg: [-7.8, 17.3, -12.7], l_knee: 111.5, l_ankle: [21.3, 2.9, -21.1], r_leg: [-7.8, 17.3, -12.7], r_knee: 111.5, r_ankle: [21.3, 2.9, -21.1] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [14.5, 0, 0], head: [14.5, 0, 0], l_arm: [28.4, -37.8, -13.1], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [28.4, -37.8, -13.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [55.9, 36.7, 7.3], l_knee: 110.9, l_ankle: [-39, -6.4, -36.9], r_leg: [55.9, 36.7, 7.3], r_knee: 110.9, r_ankle: [-39, -6.4, -36.9] } },
+    them: { position: [0, 0.361, -0.087], rotation: [0, 180, 0], joints: {
+      torso: [20, 0, 0], chest: [10, 0, 0], neck: [19.5, 0, 0], head: [19.5, 0, 0], l_arm: [60.1, -28.6, 91.1], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [60.1, -28.6, 91.1], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [18.2, 26.5, -7.1], l_knee: 115.8, l_ankle: [56.6, 35, -10.2], r_leg: [18.2, 26.5, -7.1], r_knee: 115.8, r_ankle: [56.6, 35, -10.2] } },
   },
   "mount.high.top": {
-    id: "mount.high.top", source: "seed",
-    you: { position: [0, 0.36, -0.4], rotation: [0, 180, 0], joints: {
-      torso: [11.3, 11.1, 5.7], chest: [45, 28, -45], neck: [20.7, 15, 21.2], head: [20.7, 15, 21.2], l_arm: [16.2, -17.1, 94.6], l_elbow: 45.4, l_wrist: [0, 0, 0], r_arm: [-7, -56.2, 25.4], r_elbow: 9.5, r_wrist: [0, 0, 0], l_leg: [-6, 11.2, -8.9], l_knee: 111.9, l_ankle: [24.1, 2, -14.2], r_leg: [-6, 11.2, -8.9], r_knee: 111.9, r_ankle: [24.1, 2, -14.2] } },
+    id: "mount.high.top", source: "seed", camera: { position: [2.207, 2.135, 0.611], target: [0, 0.35, 0.02] },
+    you: { position: [0, 0.342, -0.303], rotation: [0, 180, 0], joints: {
+      torso: [12, 0, 0], chest: [6, 0, 0], neck: [30.3, 0, 0], head: [30.3, 0, 0], l_arm: [47.9, -46, 91.2], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [47.9, -46, 91.2], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [21.6, 30, -11], l_knee: 119, l_ankle: [60.1, 32.6, -9.8], r_leg: [21.6, 30, -11], r_knee: 119, r_ankle: [60.1, 32.6, -9.8] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [1.3, 0, 0], head: [1.3, 0, 0], l_arm: [-28.1, -54.6, -44.2], l_elbow: 89, l_wrist: [0, 0, 0], r_arm: [-28.1, -54.6, -44.2], r_elbow: 89, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [8.4, 0, 0], head: [8.4, 0, 0], l_arm: [127.8, 39.5, -120.1], l_elbow: 86.6, l_wrist: [0, 0, 0], r_arm: [127.8, 39.5, -120.1], r_elbow: 86.6, r_wrist: [0, 0, 0], l_leg: [0, 7, 0], l_knee: 3, l_ankle: [0, 0, 0], r_leg: [0, 7, 0], r_knee: 3, r_ankle: [0, 0, 0] } },
   },
   "mount.smount.top": {
-    id: "mount.smount.top", source: "seed",
-    you: { position: [0.02, 0.4, -0.3], rotation: [0, 180, 0], joints: {
-      torso: [12.6, -4.5, 0], chest: [15.4, -5.5, 0], neck: [27.7, -1, -1.1], head: [27.7, -1, -1.1], l_arm: [-61.5, -37.5, -31.1], l_elbow: 126.2, l_wrist: [0, 0, 0], r_arm: [178.7, -62.4, -110], r_elbow: 137.7, r_wrist: [0, 0, 0], l_leg: [16.7, -49, 21.5], l_knee: 91.1, l_ankle: [-50, 35, -13.8], r_leg: [24.2, -22.6, 45.2], r_knee: 105, r_ankle: [53.9, -10.6, 48.6] } },
-    them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [4.6, 0.4, 3.4], head: [4.6, 0.4, 3.4], l_arm: [-5, -40.7, -30.6], l_elbow: 78.2, l_wrist: [0, 0, 0], r_arm: [83.5, 0.9, -83.9], r_elbow: 46.7, r_wrist: [0, 0, 0], l_leg: [48.6, 21, 0.9], l_knee: 103.6, l_ankle: [33.2, 16.3, -13.5], r_leg: [48.6, 21, 0.9], r_knee: 103.6, r_ankle: [33.2, 16.3, -13.5] } },
+    id: "mount.smount.top", source: "seed", camera: { position: [1.858, 2.1, -1.272], target: [0, 0.3, -0.2] },
+    you: { position: [0.074, 0.345, -0.285], rotation: [0, 180, 0], joints: {
+      torso: [22, 0, 0], chest: [10, 0, 0], neck: [28.1, 4.2, 4.6], head: [28.1, 4.2, 4.6], l_arm: [2.7, -21.9, 54.1], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [-1.4, -8.6, 47.8], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [-32.7, -25.2, 65], l_knee: 84.5, l_ankle: [21.5, -32.7, -37.4], r_leg: [-35, -50, 65], r_knee: 113.3, r_ankle: [70, 35, -60] } },
+    them: { position: [0, 0.14, 0], rotation: [0, -90, 90], joints: {
+      torso: [5.4, 0, 0], chest: [6.6, 0, 0], neck: [1.9, 6, 48], head: [1.9, 6, 45], l_arm: [-61.6, 36.7, -32.7], l_elbow: 136.2, l_wrist: [0, 0, 0], r_arm: [138.8, -50.3, -149.7], r_elbow: 79.2, r_wrist: [0, 0, 0], l_leg: [-35, 48.7, 65], l_knee: 126.3, l_ankle: [-4.5, 15.4, -19.2], r_leg: [102.4, -50, 0.7], r_knee: 124.9, r_ankle: [31.9, 24.3, -22.6] } },
   },
   "mount.technical.top": {
-    id: "mount.technical.top", source: "seed",
-    you: { position: [0.12, 0.4, -0.2], rotation: [0, 180, 0], joints: {
-      torso: [34.5, 2.8, 4.7], chest: [45, 18.2, 18.2], neck: [7.5, -1.4, -7.1], head: [7.5, -1.4, -7.1], l_arm: [36.9, -30.9, 25.2], l_elbow: 70, l_wrist: [0, 0, 0], r_arm: [85.9, -24.2, 87], r_elbow: 39.1, r_wrist: [0, 0, 0], l_leg: [57.4, -38.1, 37.8], l_knee: 118.9, l_ankle: [-50, 35, 7.5], r_leg: [9.1, -8.6, 11.7], r_knee: 116.1, r_ankle: [40.7, -3.5, 14.1] } },
+    id: "mount.technical.top", source: "seed", camera: { position: [1.858, 2.1, -1.272], target: [0, 0.3, -0.2] },
+    you: { position: [0.088, 0.349, -0.251], rotation: [0, 180, 0], joints: {
+      torso: [28, 0, 0], chest: [12, 0, 0], neck: [22.5, 4.5, 6.7], head: [22.5, 4.5, 6.7], l_arm: [54.5, -15.4, 74.8], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [41.5, -20.9, 67.7], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [-26.7, -24.2, 65], l_knee: 101.8, l_ankle: [10.3, -26.3, -48.7], r_leg: [-31.4, -50, 65], r_knee: 107.2, r_ankle: [70, 35, -60] } },
     them: { position: [0, 0.14, 0], rotation: [0, -90, 90], joints: {
-      torso: [6.3, 0, 0], chest: [7.7, 0, 0], neck: [2.5, 10.6, 50.6], head: [2.5, 10.6, 45], l_arm: [-66.2, 45.9, 4], l_elbow: 134.3, l_wrist: [0, 0, 0], r_arm: [98.8, -30.9, -75.4], r_elbow: 141.4, r_wrist: [0, 0, 0], l_leg: [67.5, 8.1, 23.1], l_knee: 108.2, l_ankle: [1.8, -35, 32.5], r_leg: [90, -28.1, 5.8], r_knee: 114.9, r_ankle: [70, 35, 29] } },
+      torso: [5.4, 0, 0], chest: [6.6, 0, 0], neck: [2.4, 8.8, 49.7], head: [2.4, 8.8, 45], l_arm: [-61.6, 36.7, -32.7], l_elbow: 136.2, l_wrist: [0, 0, 0], r_arm: [138.8, -50.3, -149.7], r_elbow: 79.2, r_wrist: [0, 0, 0], l_leg: [-35, 48.7, 65], l_knee: 126.3, l_ankle: [-4.5, 15.4, -19.2], r_leg: [102.4, -50, 0.7], r_knee: 124.9, r_ankle: [31.9, 24.3, -22.6] } },
   },
   "mount.low.top": {
-    id: "mount.low.top", source: "seed",
-    you: { position: [0, 0.32, 0.2], rotation: [0, 180, 0], joints: {
-      torso: [27.4, -0.9, 2.3], chest: [45, 7.9, -2.9], neck: [-5.8, 0.6, -4], head: [-5.8, 0.6, -4], l_arm: [94.8, -46.5, 103.5], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [120.5, -53.3, 136.5], r_elbow: 42.7, r_wrist: [0, 0, 0], l_leg: [-1.5, -38.4, 5.6], l_knee: 113.1, l_ankle: [70, 35, -0.8], r_leg: [-1.5, -38.4, 5.6], r_knee: 113.1, r_ankle: [70, 35, -0.8] } },
+    id: "mount.low.top", source: "seed", camera: { position: [2.283, 2.197, 0.632], target: [0, 0.35, 0.02] },
+    you: { position: [0.008, 0.272, 0.24], rotation: [0, 180, 0], joints: {
+      torso: [16, 0, 0], chest: [8, 0, 0], neck: [13, 0, 0], head: [13, 0, 0], l_arm: [74.8, -23.9, 118.8], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [74.8, -23.9, 118.8], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [64.6, -30.4, 56.9], l_knee: 134.3, l_ankle: [70, 21.5, -29.6], r_leg: [67.4, -30.4, 56.9], r_knee: 134.3, r_ankle: [70, 21.5, -29.6] } },
     them: { position: [0, 0.125, 0], rotation: [-90, 0, 0], joints: {
-      torso: [2.7, 0, 0], chest: [3.3, 0, 0], neck: [19.2, 0, 0], head: [19.2, 0, 0], l_arm: [20.3, -25, -24.4], l_elbow: 9.5, l_wrist: [0, 0, 0], r_arm: [20.3, -25, -24.4], r_elbow: 9.5, r_wrist: [0, 0, 0], l_leg: [22.5, 5.6, -2.3], l_knee: 49.2, l_ankle: [-10, -5.8, -1.8], r_leg: [22.5, 5.6, -2.3], r_knee: 49.2, r_ankle: [-10, -5.8, -1.8] } },
+      torso: [1.4, 0, 0], chest: [1.7, 0, 0], neck: [22.8, 0, 0], head: [22.8, 0, 0], l_arm: [21.1, -24.7, -23.6], l_elbow: 10.3, l_wrist: [0, 0, 0], r_arm: [21.1, -24.7, -23.6], r_elbow: 10.3, r_wrist: [0, 0, 0], l_leg: [55.9, 36.7, 7.3], l_knee: 110.9, l_ankle: [-39, -6.4, -36.9], r_leg: [55.9, 36.7, 7.3], r_knee: 110.9, r_ankle: [-39, -6.4, -36.9] } },
   },
   "back.seatbelt.top": {
-    id: "back.seatbelt.top", source: "seed", camera: { position: [1.819, 1.41, 1.848], target: [0, 0.5, -0.75] },
-    you: { position: [0, 0.16, -1], rotation: [-50, 0, 0], joints: {
-      torso: [11.7, -0.3, -1.6], chest: [44.5, 7.5, -11.1], neck: [-0.8, -0.1, 5.3], head: [-0.8, -0.1, 5.3], l_arm: [133.1, 13.8, -137.1], l_elbow: 63.3, l_wrist: [0, 0, 0], r_arm: [117.5, 0.2, -112.8], r_elbow: 44.9, r_wrist: [0, 0, 0], l_leg: [105.1, 31.4, -20.5], l_knee: 121.9, l_ankle: [22.1, 17.1, -33.2], r_leg: [105.1, 31.4, -20.5], r_knee: 121.9, r_ankle: [22.1, 17.1, -33.2] } },
-    them: { position: [0, 0.33, -0.62], rotation: [-24, 0, 0], joints: {
-      torso: [1.8, 0, 0], chest: [2.2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [41.9, 11, -90.8], l_elbow: 123.1, l_wrist: [0, 0, 0], r_arm: [42.2, 10.5, -90.6], r_elbow: 122.2, r_wrist: [0, 0, 0], l_leg: [102.1, 40.7, -2.9], l_knee: 111.5, l_ankle: [6.9, 20.1, -36.2], r_leg: [102.1, 40.7, -2.9], r_knee: 111.5, r_ankle: [6.9, 20.1, -36.2] } },
+    id: "back.seatbelt.top", source: "seed", camera: { position: [1.937, 1.771, 1.624], target: [0, 0.5, -0.12] },
+    you: { position: [0, 0.211, -0.328], rotation: [0, 0, 0], joints: {
+      torso: [38.4, 0, 0], chest: [12, 0, 0], neck: [-13.7, 0, 0], head: [-13.7, 0, 0], l_arm: [136.9, 3.3, -125.9], l_elbow: 68, l_wrist: [0, 0, 0], r_arm: [135.2, -0.2, -126.6], r_elbow: 65.3, r_wrist: [0, 0, 0], l_leg: [145, 62, -14], l_knee: 114.9, l_ankle: [-30.9, -24.2, -60], r_leg: [145, 62, -14], r_knee: 114.9, r_ankle: [-30.9, -24.2, -60] } },
+    them: { position: [0, 0.16, 0], rotation: [0, 0, 0], joints: {
+      torso: [12, 0, 0], chest: [6, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [75.5, -6.7, -94.1], l_elbow: 100.4, l_wrist: [0, 0, 0], r_arm: [81, -11.6, -90.3], r_elbow: 96.9, r_wrist: [0, 0, 0], l_leg: [141.4, 42.7, 13], l_knee: 105.4, l_ankle: [-43.6, -13.7, -42.5], r_leg: [141.4, 42.7, 13], r_knee: 105.4, r_ankle: [-43.6, -13.7, -42.5] } },
   },
   "back.hooks.top": {
-    id: "back.hooks.top", source: "seed", camera: { position: [1.819, 1.41, 1.848], target: [0, 0.5, -0.75] },
-    you: { position: [0, 0.16, -1], rotation: [-50, 0, 0], joints: {
-      torso: [11.7, -0.3, -1.6], chest: [44.5, 7.5, -11.1], neck: [-0.8, -0.1, 5.3], head: [-0.8, -0.1, 5.3], l_arm: [133.1, 13.8, -137.1], l_elbow: 63.3, l_wrist: [0, 0, 0], r_arm: [117.5, 0.2, -112.8], r_elbow: 44.9, r_wrist: [0, 0, 0], l_leg: [101.9, 36.9, 38.1], l_knee: 71.2, l_ankle: [0, 0, 0], r_leg: [101.9, 36.9, 38.1], r_knee: 71.2, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.33, -0.62], rotation: [-24, 0, 0], joints: {
-      torso: [1.8, 0, 0], chest: [2.2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [41.9, 11, -90.8], l_elbow: 123.1, l_wrist: [0, 0, 0], r_arm: [42.2, 10.5, -90.6], r_elbow: 122.2, r_wrist: [0, 0, 0], l_leg: [102.1, 40.7, -2.9], l_knee: 111.5, l_ankle: [6.9, 20.1, -36.2], r_leg: [102.1, 40.7, -2.9], r_knee: 111.5, r_ankle: [6.9, 20.1, -36.2] } },
+    id: "back.hooks.top", source: "seed", camera: { position: [1.937, 1.771, 1.624], target: [0, 0.5, -0.12] },
+    you: { position: [0, 0.172, -0.331], rotation: [0, 0, 0], joints: {
+      torso: [37.6, 0, 0], chest: [12, 0, 0], neck: [-13.7, 0, 0], head: [-13.7, 0, 0], l_arm: [136.9, 3.3, -125.9], l_elbow: 68, l_wrist: [0, 0, 0], r_arm: [135.2, -0.2, -126.6], r_elbow: 65.3, r_wrist: [0, 0, 0], l_leg: [131.7, 61, 61.1], l_knee: 117.9, l_ankle: [55.5, 35, 35.2], r_leg: [131.7, 61, 61.1], r_knee: 117.9, r_ankle: [55.5, 35, 35.2] } },
+    them: { position: [0, 0.16, 0], rotation: [0, 0, 0], joints: {
+      torso: [12, 0, 0], chest: [6, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [75.5, -6.7, -94.1], l_elbow: 100.4, l_wrist: [0, 0, 0], r_arm: [81, -11.6, -90.3], r_elbow: 96.9, r_wrist: [0, 0, 0], l_leg: [141.4, 42.7, 13], l_knee: 105.4, l_ankle: [-43.6, -13.7, -42.5], r_leg: [141.4, 42.7, 13], r_knee: 105.4, r_ankle: [-43.6, -13.7, -42.5] } },
   },
   "back.bodytri.top": {
-    id: "back.bodytri.top", source: "seed", camera: { position: [1.819, 1.41, 1.848], target: [0, 0.5, -0.75] },
-    you: { position: [0, 0.16, -1], rotation: [-50, 0, 0], joints: {
-      torso: [11.7, -0.3, -1.6], chest: [44.5, 7.5, -11.1], neck: [-0.8, -0.1, 5.3], head: [-0.8, -0.1, 5.3], l_arm: [133.1, 13.8, -137.1], l_elbow: 63.3, l_wrist: [0, 0, 0], r_arm: [117.5, 0.2, -112.8], r_elbow: 44.9, r_wrist: [0, 0, 0], l_leg: [108.4, 31.1, 46.7], l_knee: 96.4, l_ankle: [0, 0, 0], r_leg: [110.8, 31, 48.1], r_knee: 94.1, r_ankle: [0, 0, 0] } },
-    them: { position: [0, 0.33, -0.62], rotation: [-24, 0, 0], joints: {
-      torso: [1.8, 0, 0], chest: [2.2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [41.9, 11, -90.8], l_elbow: 123.1, l_wrist: [0, 0, 0], r_arm: [42.2, 10.5, -90.6], r_elbow: 122.2, r_wrist: [0, 0, 0], l_leg: [102.1, 40.7, -2.9], l_knee: 111.5, l_ankle: [6.9, 20.1, -36.2], r_leg: [102.1, 40.7, -2.9], r_knee: 111.5, r_ankle: [6.9, 20.1, -36.2] } },
+    id: "back.bodytri.top", source: "seed", camera: { position: [1.937, 1.771, 1.624], target: [0, 0.5, -0.12] },
+    you: { position: [-0.014, 0.174, -0.334], rotation: [0, 0, 0], joints: {
+      torso: [38.5, 0.3, -0.6], chest: [12, -0.6, -0.5], neck: [-13.7, 0, 0], head: [-13.7, 0, 0], l_arm: [136.9, 3.3, -125.9], l_elbow: 68, l_wrist: [0, 0, 0], r_arm: [135.2, -0.2, -126.6], r_elbow: 65.3, r_wrist: [0, 0, 0], l_leg: [129.4, 37.7, 65], l_knee: 112.1, l_ankle: [56.1, 35, 44.9], r_leg: [145, 60.6, 46.1], r_knee: 119.6, r_ankle: [57.4, 35, 39.3] } },
+    them: { position: [0, 0.16, 0], rotation: [0, 0, 0], joints: {
+      torso: [12, 0, 0], chest: [6, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [75.5, -6.7, -94.1], l_elbow: 100.4, l_wrist: [0, 0, 0], r_arm: [81, -11.6, -90.3], r_elbow: 96.9, r_wrist: [0, 0, 0], l_leg: [141.4, 42.7, 13], l_knee: 105.4, l_ankle: [-43.6, -13.7, -42.5], r_leg: [141.4, 42.7, 13], r_knee: 105.4, r_ankle: [-43.6, -13.7, -42.5] } },
   },
   "back.bottom": {
-    id: "back.bottom", source: "seed", camera: { position: [1.819, 1.41, 1.848], target: [0, 0.5, -0.75] },
-    you: { position: [0, 0.33, -0.62], rotation: [-24, 0, 0], joints: {
-      torso: [1.8, 0, 0], chest: [2.2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [41.9, 11, -90.8], l_elbow: 123.1, l_wrist: [0, 0, 0], r_arm: [42.2, 10.5, -90.6], r_elbow: 122.2, r_wrist: [0, 0, 0], l_leg: [102.1, 40.7, -2.9], l_knee: 111.5, l_ankle: [6.9, 20.1, -36.2], r_leg: [102.1, 40.7, -2.9], r_knee: 111.5, r_ankle: [6.9, 20.1, -36.2] } },
-    them: { position: [0, 0.16, -1], rotation: [-50, 0, 0], joints: {
-      torso: [11.7, -0.3, -1.6], chest: [44.5, 7.5, -11.1], neck: [-0.8, -0.1, 5.3], head: [-0.8, -0.1, 5.3], l_arm: [133.1, 13.8, -137.1], l_elbow: 63.3, l_wrist: [0, 0, 0], r_arm: [117.5, 0.2, -112.8], r_elbow: 44.9, r_wrist: [0, 0, 0], l_leg: [101.9, 36.9, 38.1], l_knee: 71.2, l_ankle: [0, 0, 0], r_leg: [101.9, 36.9, 38.1], r_knee: 71.2, r_ankle: [0, 0, 0] } },
+    id: "back.bottom", source: "seed", camera: { position: [1.937, 1.771, 1.624], target: [0, 0.5, -0.12] },
+    you: { position: [0, 0.16, 0], rotation: [0, 0, 0], joints: {
+      torso: [12, 0, 0], chest: [6, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], l_arm: [75.5, -6.7, -94.1], l_elbow: 100.4, l_wrist: [0, 0, 0], r_arm: [81, -11.6, -90.3], r_elbow: 96.9, r_wrist: [0, 0, 0], l_leg: [141.4, 42.7, 13], l_knee: 105.4, l_ankle: [-43.6, -13.7, -42.5], r_leg: [141.4, 42.7, 13], r_knee: 105.4, r_ankle: [-43.6, -13.7, -42.5] } },
+    them: { position: [0, 0.172, -0.331], rotation: [0, 0, 0], joints: {
+      torso: [37.6, 0, 0], chest: [12, 0, 0], neck: [-13.7, 0, 0], head: [-13.7, 0, 0], l_arm: [136.9, 3.3, -125.9], l_elbow: 68, l_wrist: [0, 0, 0], r_arm: [135.2, -0.2, -126.6], r_elbow: 65.3, r_wrist: [0, 0, 0], l_leg: [131.7, 61, 61.1], l_knee: 117.9, l_ankle: [55.5, 35, 35.2], r_leg: [131.7, 61, 61.1], r_knee: 117.9, r_ankle: [55.5, 35, 35.2] } },
   },
 };

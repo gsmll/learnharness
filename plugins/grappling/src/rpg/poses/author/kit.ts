@@ -1,7 +1,8 @@
 /** Shared building blocks for pose specs. World frame: y up, mat y = 0, the fight runs along z, the learner starts at -z. */
 import { DIMS, type Vec3 } from "../rig.ts";
 import * as THREE from "three";
-import type { Anchor, Ctx, FigSpec, FigureKey, FootTarget, HandTarget, PoseSpec, Pt } from "./solve.ts";
+import type { Anchor, Ctx, FigSpec, FigureKey, FootTarget, HandTarget, PoseSpec, Pt, TargetSpec } from "./solve.ts";
+import type { ContactFrame } from "../contacts.ts";
 import { quaternionToRoot } from "../../../three/skeleton.ts";
 
 export const H = DIMS.standHeight;
@@ -14,6 +15,54 @@ export const yawDir = (deg: number): Vec3 => [Math.sin(rad(deg)), 0, Math.cos(ra
 
 /** Point on a body part in the part's own frame. */
 export const on = (fig: FigureKey, joint: Anchor, local: Vec3 = [0, 0, 0]): Pt => (c: Ctx) => c.at(fig, joint, local);
+
+const BONE_TIP: Record<Exclude<Anchor, "pelvis">, { joint?: Exclude<Anchor, "pelvis">; local?: Vec3 }> = {
+  torso: { joint: "chest" }, chest: { joint: "neck" }, neck: { joint: "head" }, head: { local: [0, 0.12, 0] },
+  l_arm: { joint: "l_elbow" }, l_elbow: { joint: "l_wrist" }, l_wrist: { local: [0, -0.12, 0] },
+  r_arm: { joint: "r_elbow" }, r_elbow: { joint: "r_wrist" }, r_wrist: { local: [0, -0.12, 0] },
+  l_leg: { joint: "l_knee" }, l_knee: { joint: "l_ankle" }, l_ankle: { local: [0, 0, 0.16] },
+  r_leg: { joint: "r_knee" }, r_knee: { joint: "r_ankle" }, r_ankle: { local: [0, 0, 0.16] },
+};
+
+/**
+ * A point on the body in anatomical terms: `along` from the joint toward its bone tip, plus an offset in the
+ * figure's own frame (x = its left, y = up the body, z = forward). This is the same anchor semantics as the
+ * contact data, so an authored target and its contact describe the same point.
+ */
+export const bodyPoint = (fig: FigureKey, joint: Anchor, along = 0, offset: Vec3 = [0, 0, 0], frame: ContactFrame = "body"): Pt => (c: Ctx) => {
+  const origin = c.at(fig, joint);
+  let tip: Vec3 = origin;
+  if (joint !== "pelvis") {
+    const spec = BONE_TIP[joint];
+    tip = spec.joint ? c.at(fig, spec.joint) : c.at(fig, joint, spec.local!);
+  }
+  const point = origin.map((v, i) => v + (tip[i]! - v) * along) as Vec3;
+  const base = c.at(fig, "pelvis");
+  let shift = c.at(fig, "pelvis", offset);
+  if (frame !== "body") shift = frameOffset(c, fig, joint, frame, tip, offset);
+  return [point[0] + shift[0] - base[0], point[1] + shift[1] - base[1], point[2] + shift[2] - base[2]];
+};
+
+/** World displacement of an offset in a contact frame (body, chest or the anchored bone). */
+function frameOffset(c: Ctx, fig: FigureKey, joint: Anchor, frame: ContactFrame, tip: Vec3, offset: Vec3): Vec3 {
+  if (joint === "pelvis") return c.at(fig, "pelvis", offset);
+  const origin = c.at(fig, joint);
+  const up = frame === "chest"
+    ? unit(c.at(fig, joint === "chest" || joint === "torso" ? "neck" : "head").map((v, i) => v - origin[i]!) as Vec3)
+    : unit(tip.map((v, i) => v - origin[i]!) as Vec3);
+  const left = unit((c.at(fig, "pelvis", [1, 0, 0]).map((v, i) => v - c.at(fig, "pelvis")[i]!) as Vec3));
+  const x = unit(left.map((v, i) => v - up[i]! * dot(left, up)) as Vec3);
+  const z = unit(cross(x, up));
+  const world = [x[0] * offset[0] + up[0] * offset[1] + z[0] * offset[2], x[1] * offset[0] + up[1] * offset[1] + z[1] * offset[2], x[2] * offset[0] + up[2] * offset[1] + z[2] * offset[2]] as Vec3;
+  return c.at(fig, "pelvis", world);
+}
+
+const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (v: Vec3): Vec3 => {
+  const length = Math.hypot(...v);
+  return length < 1e-9 ? [0, 1, 0] : [v[0] / length, v[1] / length, v[2] / length];
+};
 /** Direction in a body part's frame. */
 export const dirOf = (fig: FigureKey, joint: Anchor, local: Vec3): Pt => (c: Ctx) => c.dir(fig, joint, local);
 
@@ -42,10 +91,13 @@ const mix = (...parts: Array<[number, Vec3]>): Vec3 => parts.reduce<Vec3>((acc, 
 export { mix };
 
 /** Build a PoseSpec from the specs of two roles; `a` says who plays role A (`sa`). */
-export function duo(a: FigureKey, sa: FigSpec, sb: FigSpec, extra: Omit<PoseSpec, "you" | "them"> = {}): PoseSpec {
+export function duo(a: FigureKey, sa: FigSpec, sb: FigSpec, extra: Omit<PoseSpec, "you" | "them" | "targets"> & { targets?: TargetSpec[] } = {}): PoseSpec {
   const b = other(a);
   const order = extra.order ?? [b, a].flatMap(k => ["lh", "rh", "lf", "rf"].map(p => `${k}.${p}`));
-  return a === "you" ? { you: sa, them: sb, ...extra, order } : { you: sb, them: sa, ...extra, order };
+  const targets = extra.targets?.map(t => ({ fig: t.who === "a" ? a : b, joint: t.joint, to: t.to, ...(t.weight === undefined ? {} : { weight: t.weight }) }));
+  const { targets: _targets, ...rest } = extra;
+  void _targets;
+  return a === "you" ? { you: sa, them: sb, ...rest, order, ...(targets ? { targets } : {}) } : { you: sb, them: sa, ...rest, order, ...(targets ? { targets } : {}) };
 }
 export const other = (k: FigureKey): FigureKey => (k === "you" ? "them" : "you");
 

@@ -12,8 +12,8 @@ export interface GamePlan {
   edges: string[];
 }
 
-const STATE_RANK: Record<MasteryState, number> = { unknown: 0, failing: 1, learned: 2, drilled: 3, "hit-live": 4 };
-const KNOWN: Record<string, boolean> = { learned: true, drilled: true, "hit-live": true };
+const STATE_RANK: Record<MasteryState, number> = { unknown: 0, failing: 1, learned: 2, read: 3, rehearsed: 3, drilled: 4, "hit-live": 5 };
+const KNOWN: Record<string, boolean> = { learned: true, read: true, rehearsed: true, drilled: true, "hit-live": true };
 
 /** The A-game tree: what the learner has declared or has shown evidence of, joined by the edges between them. */
 export function buildGamePlan(ix: GraphIndex, views: Record<string, MasteryView>, extra: string[] = [], maxEdges = 48): GamePlan {
@@ -40,6 +40,8 @@ export function buildGamePlan(ix: GraphIndex, views: Record<string, MasteryView>
 const CLASS_DEF: Record<MasteryState | "decaying", string> = {
   unknown: "fill:#2a2f3a,stroke:#8b93a1,color:#e6e8ee",
   learned: "fill:#1d3f7a,stroke:#4c8dff,color:#e6e8ee",
+  read: "fill:#243a66,stroke:#7aa7ff,color:#e6e8ee",
+  rehearsed: "fill:#3b2a5c,stroke:#a78bfa,color:#e6e8ee",
   drilled: "fill:#0e4a4a,stroke:#16b3b3,color:#e6e8ee",
   "hit-live": "fill:#175c31,stroke:#2fb457,color:#e6e8ee",
   failing: "fill:#6b1f22,stroke:#e5484d,color:#e6e8ee",

@@ -120,3 +120,24 @@ test("judo staples and kesa family transitions are present with kuzushi in the d
   assert.match(edges.get("t.uchi-mata")!.summary, /front/i);
   assert.match(edges.get("t.harai-goshi")!.summary, /front/i);
 });
+
+test("audit corrections: anaconda, kimura, americana, can opener, bicep slicer, mount turtle", () => {
+  const subs = new Map(SEED_GRAPH.nodes.filter((n): n is SubmissionNode => n.kind === "submission").map(s => [s.id, s]));
+  const edges = new Map(SEED_GRAPH.edges.map(e => [e.id, e]));
+  const anaconda = edges.get("t.fh-anaconda");
+  assert.ok(anaconda && anaconda.kind === "technique" && /far armpit/i.test(anaconda.summary), "anaconda threads through the far armpit");
+  assert.match(subs.get("s.anaconda")!.controlPrerequisites.join(" "), /far armpit/i);
+  assert.match(subs.get("s.kimura")!.earlyCounter, /glued to your ribs/i);
+  assert.match(subs.get("s.kimura")!.earlyCounter, /Do not straighten/i);
+  assert.ok(subs.get("s.kimura")!.controlPrerequisites.every(p => !/shoulder and head below/i.test(p)), "kimura prereq no longer says shoulder/head below");
+  assert.match(subs.get("s.americana")!.summary, /lift the elbow|elbow lifts/i);
+  assert.match(subs.get("s.americana")!.mechanism, /elbow lifts/i);
+  assert.match(subs.get("s.can-opener")!.earlyCounter, /open(?:ing)? the guard/i);
+  assert.doesNotMatch(subs.get("s.can-opener")!.lateEscape, /^Stand up/i);
+  const slicer = edges.get("t.closed-bicep-slicer");
+  assert.ok(slicer && slicer.kind === "technique" && /flexion|fold/i.test(slicer.summary), "bicep slicer folds the arm");
+  const mountTurtle = edges.get("t.mount-to-turtle");
+  assert.ok(mountTurtle && mountTurtle.kind === "technique" && /last resort/i.test(mountTurtle.name), "mount turtle is a last resort");
+  assert.match(subs.get("s.wrist-lock")!.lateEscape, /forearm/i);
+  assert.ok(subs.get("s.back-triangle")!.lateEscape.length > 100, "back triangle late escape is not a one-liner");
+});

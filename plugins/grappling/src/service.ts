@@ -16,11 +16,16 @@ import { buildReveal, buildView, situationList, type PlayChoiceResponse, type Pl
 import type { Pose, World } from "./rpg/types.ts";
 import { WORLD } from "./rpg/world/index.ts";
 import { mergeGraph } from "./merged.ts";
-import { computeHoles, microDrills } from "./holes.ts";
-import { applyEvent, applyMark, viewAll, viewOf } from "./mastery.ts";
-import { normalizeSettings, StoreFile } from "./store.ts";
-import { OPPONENT_LEVELS, type Clip, type EventKind, type Mark, type MatLogEntry, type OpponentLevel, type PlayMode, type RunRecord, type Settings, type SparSession, type Store } from "./types.ts";
+import { computeHoles, microDrills, situationsAt, todayIntent } from "./holes.ts";
+import { buildCurriculum, rankUnits, rankedNextUnit } from "./curriculum.ts";
+import { applyEvent, applyMark, dueItems, viewAll, viewOf } from "./mastery.ts";
+import { emptyToday, localDate, normalizeSettings, StoreFile, trainingAt } from "./store.ts";
+import {
+  OPPONENT_LEVELS, type Clip, type Drill, type DrillOutcome, type EventKind, type GraphNode, type Mark, type MasteryChannel, type MatLogEntry, type OpponentLevel, type PlayMode, type RunRecord, type Settings, type SparSession, type Store, type TodayPlan, type TodayState,
+} from "./types.ts";
 import type { DebriefRecord } from "./debrief.ts";
+import { RollService, type SimModule } from "./sim/service.ts";
+export type { SimModule };
 
 export interface ServiceHost {
   dataDirectory: string;
@@ -33,11 +38,18 @@ export interface ServiceHost {
   log?(message: string): void;
   /** Situation world; defaults to the authored `WORLD`. Tests inject a small fixture. */
   world?: World;
+  /** Sim core; tests inject a fake or `null` to force the missing-engine path. Defaults to the lazily loaded `src/sim/engine.ts`. */
+  sim?: SimModule | null;
 }
 
 type Input = Record<string, unknown>;
 const THINKING = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 const MAX_TEXT = 60_000;
+
+/** Name key for "same move" checks: lowercase, without trailing choke/lock/hold, spaces collapsed. */
+function normalName(name: string): string {
+  return name.toLowerCase().replace(/\b(choke|lock|hold|submission)\b/g, " ").replace(/\s+/g, " ").trim();
+}
 
 function obj(v: unknown): Input {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Expected an input object");
@@ -64,6 +76,8 @@ export class GrapplingService {
   async idle(): Promise<void> { while (this.pending.size) await Promise.allSettled([...this.pending]); }
   readonly deps: ToolDeps;
   readonly world: WorldIndex;
+  /** Roll backend: persisted sessions, deterministic replay and the `roll.*` handlers. */
+  readonly rolls: RollService;
 
   constructor(readonly host: ServiceHost) {
     this.store = new StoreFile(host.dataDirectory).load();
@@ -74,7 +88,18 @@ export class GrapplingService {
       save: () => this.store.save(),
       now: () => host.now(),
       notify: topic => { if (topic === "graph-changed") this.cache = undefined; host.emit(topic); },
+      world: () => this.world,
     };
+    this.rolls = new RollService({
+      store: () => this.store.data,
+      save: () => this.store.save(),
+      emit: topic => host.emit(topic),
+      now: () => host.now(),
+      graph: () => this.graph(),
+      world: this.world,
+      settings: () => this.data.settings,
+      ...(host.sim !== undefined ? { sim: host.sim } : {}),
+    });
     this.recoverInterrupted();
     this.registerWorker();
     for (const s of this.store.data.spar) if (s.status === "active") this.registerSparDefinition(s);
@@ -142,6 +167,7 @@ export class GrapplingService {
       save: () => this.store.save(),
       now: () => this.host.now(),
       notify: topic => this.host.emit(topic),
+      world: () => this.world,
     };
   }
 
@@ -180,6 +206,13 @@ export class GrapplingService {
       "play.pose.save": input => this.playPoseSave(input),
       "play.pose.reset": input => this.playPoseReset(input),
       "play.explain": input => this.playExplain(input),
+      "today.view": () => this.todayView(),
+      "today.intent": input => this.todayIntentSave(input),
+      "today.checkin": input => this.todayCheckin(input),
+      "placement.view": () => this.placementView(),
+      "placement.submit": input => this.placementSubmit(input),
+      "study.situationsFor": input => this.studySituations(input),
+      ...this.rolls.handlers(),
       "tool.query": input => queryGraph(this.deps, obj(input)),
       "tool.mastery": input => masteryReport(this.deps, obj(input)),
       "tool.recordTaught": input => recordTaught(this.deps, obj(input)),
@@ -188,14 +221,25 @@ export class GrapplingService {
 
   state() {
     const s = this.data;
+    const now = this.host.now();
     const active = s.spar.find(x => x.status === "active");
+    const today = this.todayState(now);
     return {
       settings: s.settings,
-      mastery: viewAll(s.mastery, this.host.now()),
+      mastery: viewAll(s.mastery, now),
       proposals: s.proposals.filter(p => p.status === "pending"),
       activeSpar: active ? { id: active.id, currentPosition: active.currentPosition, startPosition: active.startPosition } : null,
+      activeRoll: this.rolls.activeRoll(),
       overlayCounts: { nodes: Object.keys(s.overlay.nodes).length, edges: Object.keys(s.overlay.edges).length },
-      now: this.host.now(),
+      now,
+      today: {
+        date: today.plan?.date ?? localDate(now),
+        plan: today.plan ?? null,
+        streak: this.streak(now),
+        placement: { status: today.placement?.status ?? "pending", ...(today.placement?.completedAt ? { completedAt: today.placement.completedAt } : {}) },
+        checkins: today.checkins.slice(-30),
+      },
+      situations: situationList(s, this.world),
     };
   }
 
@@ -230,7 +274,8 @@ export class GrapplingService {
     this.requireId(key);
     const rating = Number(i.rating);
     if (![1, 2, 3, 4].includes(rating)) throw new Error("rating must be 1-4");
-    const kind: EventKind = i.kind === "drill" || i.kind === "live" ? i.kind : "review";
+    const channel = i.channel ?? i.kind;
+    const kind: EventKind = channel === "decide" ? "decide" : channel === "drill" ? "drill" : channel === "live" ? "live" : "review";
     this.data.mastery[key] = applyEvent(this.data.mastery[key], { kind, rating: rating as 1 | 2 | 3 | 4, source: "practice" }, this.host.now());
     this.store.save();
     return viewOf(this.data.mastery[key], this.host.now());
@@ -241,39 +286,303 @@ export class GrapplingService {
   matlogAdd(input: unknown): MatLogEntry {
     const i = obj(input);
     const text = str(i.text, "text", MAX_TEXT);
-    const date = typeof i.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(i.date) ? i.date : new Date(this.host.now()).toISOString().slice(0, 10);
-    const entry: MatLogEntry = { id: randomUUID(), date, partnerNotes: typeof i.partnerNotes === "string" ? i.partnerNotes.slice(0, 2000) : "", text, createdAt: this.host.now() };
+    const now = this.host.now();
+    const date = typeof i.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(i.date) ? i.date : localDate(now);
+    const entry: MatLogEntry = { id: randomUUID(), date, partnerNotes: typeof i.partnerNotes === "string" ? i.partnerNotes.slice(0, 2000) : "", text, createdAt: now };
     this.data.matlog.push(entry);
     this.store.save();
     return entry;
   }
+  /**
+   * First call runs the extraction pass. If it returns clarifying questions the
+   * entry waits in `clarifying`; call again with `answers` to commit the result.
+   * Evidence is written once: a succeeded entry cannot be debriefed again.
+   */
   async matlogDebrief(input: unknown): Promise<MatLogEntry> {
     const i = obj(input);
     const entry = this.data.matlog.find(e => e.id === i.id);
     if (!entry) throw new Error("Unknown mat log entry");
     if (entry.debrief?.status === "running") throw new Error("A debrief is already running for this entry.");
+    if (entry.debrief?.status === "succeeded") throw new Error("This entry has already been debriefed. Delete it and log the session again to redo it.");
+    const answers = Array.isArray(i.answers) ? i.answers.filter((x): x is string => typeof x === "string").map(x => x.slice(0, 2000)) : [];
+    if (entry.debrief?.status === "clarifying" && !answers.length) throw new Error("Answer the clarifying questions before the debrief can finish.");
     const model = await this.validateModel(i.model);
     const p = runDebrief(this.debriefDeps(), {
       holder: entry, kind: "matlog", text: entry.text, date: entry.date, partnerNotes: entry.partnerNotes, model,
       requestId: typeof i.requestId === "string" && i.requestId ? i.requestId : randomUUID(),
+      ...(answers.length ? { answers, questions: entry.debrief?.questions ?? [] } : {}),
+      at: trainingAt(entry.date, this.host.now()),
     });
     this.track(p, "debrief");
     return entry;
   }
+  /** Deleting a debriefed entry restores the mastery snapshot and drops its pending proposals. */
   matlogDelete(input: unknown): null {
     const id = obj(input).id;
     const idx = this.data.matlog.findIndex(e => e.id === id);
     if (idx < 0) throw new Error("Unknown mat log entry");
+    const entry = this.data.matlog[idx]!;
+    if (entry.debrief?.status === "running") throw new Error("Wait for the debrief to finish before deleting this entry.");
     this.data.matlog.splice(idx, 1);
+    const before = entry.debrief?.masteryBefore;
+    let reverted = false;
+    if (before) {
+      for (const [graphId, snapshot] of Object.entries(before)) {
+        if (snapshot) this.data.mastery[graphId] = snapshot; else delete this.data.mastery[graphId];
+        reverted = true;
+      }
+    }
+    const ids = new Set(entry?.debrief?.proposalIds ?? []);
+    if (ids.size) this.data.proposals = this.data.proposals.filter(p => !(ids.has(p.id) && p.status === "pending"));
     this.store.save();
+    if (reverted) this.host.emit("mastery-changed");
     return null;
   }
   report() {
     const ix = this.graph();
     const now = this.host.now();
     const views = viewAll(this.data.mastery, now);
-    const holes = computeHoles(ix, views, this.data.mastery, this.data.matlog);
-    return { ...holes, drills: microDrills(ix, holes) };
+    const holes = computeHoles(ix, views, this.data.mastery, this.data.matlog, { ruleset: this.data.settings.ruleset });
+    const drills = microDrills(ix, holes, 3, { ruleset: this.data.settings.ruleset });
+    return { ...holes, drills, intent: todayIntent(ix, holes, drills) };
+  }
+
+  // ---- Today, drills and first-run placement -------------------------------------------------------------------
+  /** The plan is stable for a local day; a new day (or new evidence) regenerates it. */
+  private todayState(now: number): TodayState {
+    const s = this.data;
+    s.today ??= emptyToday();
+    const date = localDate(now);
+    if (!s.today.plan || s.today.plan.date !== date) {
+      const ix = this.graph();
+      const views = viewAll(s.mastery, now);
+      const report = computeHoles(ix, views, s.mastery, s.matlog, { ruleset: s.settings.ruleset });
+      const drills = microDrills(ix, report, 3, { ruleset: s.settings.ruleset });
+      const ranked = rankUnits(ix, buildCurriculum(ix), { views, mastery: s.mastery, holes: report, settings: s.settings, now });
+      const focus = ranked.find(r => !r.blocked);
+      if (focus) {
+        // Aim the day at the highest-ranked unit: move its drill to the front.
+        const positions = new Set(focus.unit.focus);
+        const idx = drills.findIndex(d => positions.has(d.startPosition));
+        if (idx > 0) drills.unshift(...drills.splice(idx, 1));
+      }
+      s.today.plan = {
+        date, generatedAt: now, intent: todayIntent(ix, report, drills),
+        ...(focus ? { focus: `${focus.unit.title}${focus.reasons.length ? ` · ${focus.reasons.slice(0, 2).join(", ")}` : ""}` } : {}),
+        drills,
+      };
+      this.store.save();
+    }
+    return s.today;
+  }
+
+  todayView() {
+    const now = this.host.now();
+    const today = this.todayState(now);
+    return {
+      date: localDate(now), plan: today.plan ?? null, streak: this.streak(now),
+      placement: today.placement ?? { status: "pending" as const },
+      checkins: today.checkins.slice(-30),
+      due: dueItems(this.data.mastery, now).slice(0, 12).map(d => ({ id: d.id, due: d.due, state: d.view.state, canRead: d.view.canRead, canDo: d.view.canDo })),
+    };
+  }
+
+  todayIntentSave(input: unknown): TodayPlan {
+    const text = str(obj(input).intent, "intent", 400);
+    const today = this.todayState(this.host.now());
+    if (!today.plan) throw new Error("The plan has not been generated yet.");
+    today.plan.intent = text;
+    this.store.save();
+    this.host.emit("today-changed");
+    return today.plan;
+  }
+
+  /** One-tap post-class check-in: writes drill evidence on the position and the target edge. */
+  todayCheckin(input: unknown) {
+    const i = obj(input);
+    const ix = this.graph();
+    const positionId = str(i.positionId, "positionId", 200);
+    if (ix.node.get(positionId)?.kind !== "position") throw new Error("Choose a drill start position from the graph.");
+    const outcome: DrillOutcome = i.outcome === "got-it" || i.outcome === "partial" || i.outcome === "never" ? i.outcome : (() => { throw new Error("outcome must be got-it, partial or never"); })();
+    const targetEdge = typeof i.targetEdge === "string" && i.targetEdge ? i.targetEdge : undefined;
+    if (targetEdge && !ix.edge.has(targetEdge)) throw new Error(`Unknown edge ${targetEdge}`);
+    const rating = outcome === "got-it" ? 3 : outcome === "partial" ? 2 : 1;
+    const now = this.host.now();
+    const title = typeof i.title === "string" && i.title.trim() ? i.title.trim().slice(0, 200) : positionId;
+    const note = `Drill check-in: ${title} (${outcome})`;
+    for (const id of [positionId, ...(targetEdge ? [targetEdge] : [])]) {
+      this.data.mastery[id] = applyEvent(this.data.mastery[id], { kind: "drill", rating, source: "today", note }, now);
+    }
+    const checkin = { id: randomUUID(), date: localDate(now), positionId, ...(targetEdge ? { targetEdge } : {}), outcome, at: now };
+    this.data.today ??= emptyToday();
+    this.data.today.checkins.push(checkin);
+    this.store.save();
+    this.host.emit("mastery-changed");
+    this.host.emit("today-changed");
+    return { checkin, view: viewOf(this.data.mastery[positionId], now) };
+  }
+
+  /** A streak is consecutive mat days: logged sessions and drill check-ins both count. */
+  private streak(now: number): { current: number; best: number; matDays: string[]; lastMatDay: string | null } {
+    const days = new Set<string>();
+    for (const e of this.data.matlog) if (/^\d{4}-\d{2}-\d{2}$/.test(e.date)) days.add(e.date);
+    for (const c of this.data.today?.checkins ?? []) days.add(c.date);
+    const sorted = [...days].sort();
+    const today = localDate(now);
+    const yesterday = localDate(now - 86400000);
+    let cursor: string | null = days.has(today) ? today : days.has(yesterday) ? yesterday : null;
+    let current = 0;
+    while (cursor && days.has(cursor)) {
+      current++;
+      cursor = localDate(new Date(`${cursor}T12:00:00`).getTime() - 86400000);
+    }
+    let best = 0, run = 0, prev: string | null = null;
+    for (const d of sorted) {
+      run = prev && localDate(new Date(`${prev}T12:00:00`).getTime() + 86400000) === d ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = d;
+    }
+    return { current, best, matDays: sorted.slice(-60), lastMatDay: sorted.at(-1) ?? null };
+  }
+
+  /** "What do you hit / what hits you": graph items that match the learner's stated game. */
+  private gameChecklist(): { id: string; name: string; kind: "position" | "submission" | "technique"; score: number }[] {
+    const ix = this.graph();
+    const game = this.data.settings.profile.currentGame.toLowerCase();
+    const phrases = game.split(/[.;,]/).map(p => p.replace(/\b(bottom|top|my|game|current|the)\b/g, " ").trim()).filter(Boolean);
+    const all: { id: string; name: string; kind: "position" | "submission" | "technique"; aliases: string[] }[] = [];
+    for (const n of ix.graph.nodes) if (n.kind !== "principle") all.push({ id: n.id, name: n.name, kind: n.kind, aliases: n.aliases ?? [] });
+    for (const e of ix.graph.edges) if (e.kind === "technique") all.push({ id: e.id, name: e.name, kind: "technique", aliases: [] });
+    const hubOf = (id: string): string | undefined => {
+      const node = ix.node.get(id);
+      if (node && (node.kind === "position" || node.kind === "submission")) return ix.hub.get(node.hub)?.name.toLowerCase();
+      const edge = ix.edge.get(id);
+      const from = edge ? ix.node.get(edge.from) : undefined;
+      return from && (from.kind === "position" || from.kind === "submission") ? ix.hub.get(from.hub)?.name.toLowerCase() : undefined;
+    };
+    const gameHub = (item: { id: string }) => { const hub = hubOf(item.id); return hub && game.includes(hub) ? 0 : 1; };
+    const picked = new Map<string, { id: string; name: string; kind: "position" | "submission" | "technique"; score: number }>();
+    for (const phrase of phrases) {
+      const words = phrase.split(/\s+/).filter(w => w.length >= 3);
+      if (!words.length) continue;
+      const matches = all.filter(item => {
+        const hay = [item.name.toLowerCase(), ...item.aliases.map(a => a.toLowerCase())];
+        return words.every(w => hay.some(x => x.includes(w)));
+      });
+      // Closest to the phrase first: exact name, then prefix, then the shortest name, then attacks over positions.
+      matches.sort((a, b) => {
+        const an = a.name.toLowerCase(), bn = b.name.toLowerCase();
+        const exact = (n: string) => (n === phrase ? 0 : n.startsWith(phrase) ? 1 : 2);
+        return exact(an) - exact(bn) || gameHub(a) - gameHub(b) || an.length - bn.length || (a.kind === "position" ? 1 : 0) - (b.kind === "position" ? 1 : 0);
+      });
+      for (const m of matches.slice(0, 3)) {
+        if (picked.has(m.id)) continue;
+        // One row per move: "Guillotine" (entry edge) and "Guillotine choke" (the submission) are the same thing to the learner.
+        const key = normalName(m.name);
+        const twin = [...picked.values()].find(p => normalName(p.name) === key);
+        if (twin) {
+          if (twin.kind !== "submission" && m.kind === "submission") { picked.delete(twin.id); picked.set(m.id, { ...twin, id: m.id, name: m.name, kind: m.kind }); }
+          continue;
+        }
+        picked.set(m.id, { id: m.id, name: m.name, kind: m.kind, score: words.length * 2 + (m.name.toLowerCase() === phrase ? 1 : 0) });
+      }
+    }
+    return [...picked.values()].slice(0, 22);
+  }
+
+  /** Ten blind situations, one per hub where possible, sampled stably for the day. */
+  private samplePlacementSituations(now: number): string[] {
+    const byHub = new Map<string, string[]>();
+    for (const s of this.world.world.situations) {
+      if (s.terminal) continue;
+      if (!(this.world.optionsFrom.get(s.id)?.length)) continue;
+      const pos = this.world.sit.get(s.id);
+      const node = pos ? this.graph().node.get(pos.positionId) : undefined;
+      if (node?.kind !== "position") continue;
+      const list = byHub.get(node.hub) ?? [];
+      list.push(s.id);
+      byHub.set(node.hub, list);
+    }
+    const hubs = [...byHub.keys()].sort();
+    // Deterministic per-day order, so a refresh does not reshuffle the placement.
+    let seed = [...localDate(now)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) || 7;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+    for (let i = hubs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [hubs[i], hubs[j]] = [hubs[j]!, hubs[i]!]; }
+    const picked: string[] = [];
+    for (const hub of hubs.slice(0, 10)) {
+      const list = byHub.get(hub)!;
+      const idx = Math.floor(rand() * list.length);
+      picked.push(list[idx]!);
+    }
+    return picked;
+  }
+
+  placementView() {
+    const now = this.host.now();
+    const today = this.todayState(now);
+    const placement = today.placement ?? { status: "pending" as const };
+    const sampled = placement.sampled?.length ? placement.sampled : this.samplePlacementSituations(now);
+    if (!placement.sampled?.length) {
+      today.placement = { ...placement, sampled };
+      this.store.save();
+    }
+    const situations = sampled.flatMap(id => {
+      const s = this.world.sit.get(id);
+      if (!s) return [];
+      return [{ id: s.id, name: s.name, positionId: s.positionId, detail: s.detail, grips: s.grips, danger: s.danger, priority: s.priority }];
+    });
+    return { status: placement.status, checklist: placement.status === "pending" ? this.gameChecklist() : [], situations };
+  }
+
+  /** Seed mastery from prior knowledge: the checklist is review evidence, the blind reads are review evidence. */
+  placementSubmit(input: unknown) {
+    const i = obj(input);
+    const ix = this.graph();
+    const now = this.host.now();
+    const today = this.todayState(now);
+    const placement = today.placement ?? { status: "pending" as const };
+    const checklistRaw = i.checklist && typeof i.checklist === "object" && !Array.isArray(i.checklist) ? (i.checklist as Record<string, unknown>) : {};
+    const checklist: Record<string, "hit" | "hit-me"> = {};
+    for (const [id, verdict] of Object.entries(checklistRaw)) {
+      if (verdict !== "hit" && verdict !== "hit-me") continue;
+      if (!ix.node.has(id) && !ix.edge.has(id)) continue;
+      checklist[id] = verdict;
+      this.data.mastery[id] = applyEvent(this.data.mastery[id], {
+        kind: "review", rating: verdict === "hit" ? 3 : 1, source: "placement",
+        note: verdict === "hit" ? "Placement: I hit this" : "Placement: this hits me",
+      }, now);
+    }
+    const blind: { situationId: string; rating: 1 | 2 | 3 | 4 }[] = [];
+    for (const raw of Array.isArray(i.blind) ? i.blind : []) {
+      if (!raw || typeof raw !== "object") continue;
+      const b = raw as Record<string, unknown>;
+      if (typeof b.situationId !== "string" || ![1, 2, 3, 4].includes(b.rating as number)) continue;
+      const sit = this.world.sit.get(b.situationId);
+      if (!sit) continue;
+      const rating = b.rating as 1 | 2 | 3 | 4;
+      blind.push({ situationId: sit.id, rating });
+      this.data.mastery[sit.positionId] = applyEvent(this.data.mastery[sit.positionId], {
+        kind: "review", rating, source: "placement", note: `Placement: blind read of ${sit.name}`,
+      }, now);
+    }
+    today.placement = {
+      status: "done", completedAt: now,
+      ...(Object.keys(checklist).length ? { checklist } : {}),
+      ...(blind.length ? { blind } : {}),
+      ...(placement.sampled?.length ? { sampled: placement.sampled } : {}),
+    };
+    delete today.plan;
+    this.store.save();
+    this.host.emit("mastery-changed");
+    this.host.emit("today-changed");
+    return this.todayView();
+  }
+
+  studySituations(input: unknown) {
+    const positionId = str(obj(input).positionId, "positionId", 200);
+    return situationsAt(this.world, positionId).map(s => ({
+      id: s.id, name: s.name, detail: s.detail, danger: s.danger, initiative: s.initiative, priority: s.priority,
+    }));
   }
 
   proposalConfirm(input: unknown) {

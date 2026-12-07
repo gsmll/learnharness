@@ -76,6 +76,15 @@ export function back(r: Region): void {
       [[I.SEATBELT, 50, "success", "Loses a hand"],
        [`${BT}.chin-tucked`, 35, "stuffed", "Re-grips"],
        ["sit.closed.top.postured", 15, "countered", "Turns in"]])
+    .o("chicken-wing", "Chicken wing the trapped arm", "submission", ["Their under-arm is tight to the ribs and the wrist is reachable", "Your hips are behind theirs and the seatbelt is locked"],
+      "The arm they are keeping tight to the ribs is the chicken-wing target: pin the wrist behind their back, thread your forearm under the elbow and rotate the shoulder. It also breaks the hand-fight for the choke.",
+      "If the wrist is not pinned, they pull the elbow back in front and the wing fails; if you lift the elbow before the wrist is fixed you only crank.",
+      ["Keep the seatbelt and the chest on their back", "Pin the trapped wrist behind their back or against their own chest", "Thread your forearm under the elbow", "Rotate the shoulder and lift the elbow slowly"],
+      "back-line isolate",
+      [[`${BT}.tap-chicken-wing`, 2.5, "success", "cannot free the wrist behind their back"],
+       [`${BT}.chin-tucked`, 2, "stuffed", "keeps the elbow in front and the wrist free"],
+       [I.HOOKS, 1.5, "partial", "the wing opens the neck but they recover the hand"],
+       ["sit.closed.top.postured", 2, "countered", "turns in and frees the arm"]])
     .b("pull-head-back", "Pull the head back by the chin", "illegal", "A chin-strap crank is encoded illegal in every ruleset here.", "Choke with the elbow crook.", { g: "s.chin-strap-crank", legal: "XXX" })
     .b("force-choke", "Force the choke across the mouth", "low-percentage", "Across the mouth or face is not a blood choke and they bite or turn out.", "Get the arm under the chin.");
 
@@ -109,6 +118,16 @@ export function back(r: Region): void {
       [[`${BH}.armbar-isolated`, 30, "success", "Gives you the arm"],
        [I.HOOKS, 35, "stuffed", "Drops the hands"],
        ["sit.closed.top.postured", 35, "countered", "Slides out of the fall"]], { g: "t.back-armbar" })
+    .o("back-triangle", "Back triangle when they trap the arm", "submission", ["Both of their hands are on your choking arm", "One of their arms is trapped across their own neck"],
+      "When both hands grab the choking arm and the chin is buried, their own trapped shoulder is the second side of the triangle: bring the leg over the shoulder, lock the ankle behind the knee and pull the head across.",
+      "If their arms are free they frame the leg away, and if the ankle is not locked the choke is only a leg across the neck.",
+      ["Keep the seatbelt and the trapped arm", "Swing the near leg over their shoulder and lock the ankle behind the other knee", "Pull their head across your hip", "Squeeze the knees and pull the head until the tap"],
+      "back-line chain isolate",
+      [[`${BH}.tap-back-triangle`, 3, "success", "keeps both hands on the arm and cannot strip the leg"],
+       [`${BH}.choke-hand-fight`, 2, "stuffed", "releases one hand and frames the leg away"],
+       [I.HOOKS, 1.5, "partial", "the leg comes off the shoulder but you keep the back"],
+       ["sit.closed.top.postured", 1.5, "countered", "turns into you before the ankle locks"]], { g: "s.back-triangle" })
+    .b("back-triangle-free", "Back triangle with both of their arms free", "missing-prerequisite", "The triangle needs one of their arms trapped across their own neck; with both hands free they frame the leg off the shoulder and you lose the back position chasing it.", "Wait until both hands are on your choking arm.")
     .o("take-mount", "Back to mount when they turn in", "transition", ["They are turning to face you"],
       "If they escape the back by turning in, slide into mount.",
       "Losing the hips lets them guard.",
@@ -145,6 +164,15 @@ export function back(r: Region): void {
       [[`${BH}.armbar-isolated`, 35, "success", "Keeps the grip so the arm goes"],
        [I.HOOKS, 30, "stuffed", "Releases and covers"],
        ["sit.closed.top.postured", 35, "countered", "Escapes the fall"]], { g: "t.rnc-to-armbar" })
+    .o("back-triangle", "Throw the leg over for the back triangle", "submission", ["Both hands are still on your choking arm", "The chin is tucked and the RNC is stalled"],
+      "The two-handed defence supplies the trapped shoulder: keep the seatbelt, swing the leg over the shoulder and lock the ankle behind the knee, then pull the head across.",
+      "If they let go of the arm to frame the leg, the triangle is not there; keep the RNC threat alive instead.",
+      ["Keep the seatbelt and the trapped arm", "Swing the near leg over their shoulder", "Lock the ankle behind the other knee", "Pull their head across your hip and squeeze"],
+      "back-line chain isolate",
+      [[`${BH}.tap-back-triangle`, 3, "success", "cannot free the arm or the shoulder"],
+       [I.HOOKS, 2, "partial", "the leg comes off the shoulder but you keep the back"],
+       [`${BH}.choke-hand-fight`, 2, "stuffed", "lets go of the arm and frames the leg"],
+       ["sit.closed.top.postured", 1.5, "countered", "turns in before the ankle locks"]], { g: "s.back-triangle" })
     .o("reset-hooks", "Release the arm and re-establish the seatbelt", "transition", ["Their hands are still on your arm"],
       "A clean reset keeps the position; nothing is lost.",
       "Giving them time to wriggle.",
@@ -343,7 +371,11 @@ export function back(r: Region): void {
     .end(`${BK}.tapped-rnc`, "back.bottom", "Tapped: rear naked choke", "you-lose", "s.rnc",
       "The choke closed on both carotids: you tapped. Review the tell: how early did they get the arm under your chin, and where was your chin?", "Lost to an RNC.")
     .end(`${BK}.tapped-armbar-back`, "back.bottom", "Tapped: armbar from the back", "you-lose", "s.armbar-back",
-      "You defended the choke with both hands on their arm and they fell to an armbar: you tapped. Review the tell: your hand grabbed their wrist.", "Lost to an armbar from the back.");
+      "You defended the choke with both hands on their arm and they fell to an armbar: you tapped. Review the tell: your hand grabbed their wrist.", "Lost to an armbar from the back.")
+    .end(`${BH}.tap-back-triangle`, "back.hooks.top", "Tap: back triangle", "you-win", "s.back-triangle",
+      "Their own trapped shoulder and your leg close both carotids while the seatbelt keeps them from posturing: they tap. Release the legs at once.", "Back triangle finish.")
+    .end(`${BT}.tap-chicken-wing`, "back.seatbelt.top", "Tap: chicken wing", "you-win", "s.chicken-wing",
+      "Their wrist is pinned behind their back and the elbow is lifted; the shoulder capsule loads and they tap. Release the arm slowly.", "Chicken wing from back control.");
   void TB;
   void BT;
 }

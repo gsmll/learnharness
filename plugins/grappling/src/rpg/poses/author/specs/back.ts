@@ -1,34 +1,43 @@
 import type { FigSpec, FigureKey, PoseSpec } from "../solve.ts";
-import { duo, flat, foot, hand, on, other } from "../kit.ts";
+import { bodyPoint, duo, foot, hand, on, other } from "../kit.ts";
 
 type Feet = "seatbelt" | "hooks" | "triangle";
 
 /**
- * Back control. Both face +z. A (attacker) is reclined behind B with chest to B's back: one arm over B's shoulder, the other
- * under the armpit, hands clasped on B's chest. B (defender) sits in A's lap pulling on A's wrists.
- * "seatbelt": A's feet are flat on the mat, no hooks. "hooks": heels inside B's thighs. "triangle": A's ankles locked over B's belly.
+ * Back control. Both face +z. A (attacker) sits behind B with chest on B's back: one arm over B's shoulder, the
+ * other under the armpit, hands clasped on B's chest. B sits in A's lap fighting the wrists.
+ * "seatbelt": A's feet flat on the mat. "hooks": heels inside B's thighs. "triangle": A's ankles locked over B's belly.
  */
 function back(a: FigureKey, feet: Feet): PoseSpec {
   const b = other(a);
-  const legs: Pick<FigSpec, "lf" | "rf"> =
-    feet === "hooks" ? { lf: foot(on(b, "l_leg", [-0.07, -0.3, 0.07]), { knee: [1, 0.8, -0.2] }), rf: foot(on(b, "r_leg", [0.07, -0.3, 0.07]), { knee: [-1, 0.8, -0.2] }) }
-      : feet === "triangle" ? { lf: foot(on(b, "torso", [0.03, 0.0, 0.14]), { knee: [1, 0.8, -0.2] }), rf: foot(on(b, "torso", [-0.03, 0.04, 0.14]), { knee: [-1, 0.8, -0.2] }) }
-        : { lf: flat(0.3, -0.62, 0, [0.5, 1, 0.2]), rf: flat(-0.3, -0.62, 0, [-0.5, 1, 0.2]) };
-  return duo(a,
-    {
-      hips: [0, 0.16, -1.0], rot: [-50, 0, 0], look: [0, 0.6, 2],
-      lh: hand(on(b, "chest", [0.04, 0.1, 0.14]), [1, 0.6, -0.3]),
-      rh: hand(on(b, "chest", [-0.04, 0.1, 0.14]), [-1, 0.6, -0.3]),
-      ...legs,
-    },
-    {
-      hips: [0, 0.33, -0.62], rot: [-24, 0, 0], bend: [4, 0, 0],
-      lh: hand(on(a, "r_wrist", [0, -0.03, 0]), [1, -0.2, 0.4]),
-      rh: hand(on(a, "l_wrist", [0, -0.03, 0]), [-1, -0.2, 0.4]),
-      lf: flat(0.28, -0.22, 0, [0.6, 1, 0.2]), rf: flat(-0.28, -0.22, 0, [-0.6, 1, 0.2]),
-    },
-    { order: [`${a}.lh`, `${a}.rh`, `${b}.lf`, `${b}.rf`, `${a}.lf`, `${a}.rf`, `${b}.lh`, `${b}.rh`], camera: { az: 35, el: 16, dist: 3.3, target: [0, 0.5, -0.75] } },
-  );
+  const top: FigSpec = {
+    hips: [0, 0.18, -0.38], rot: [0, 0, 0], torso: [26, 0, 0], chest: [12, 0, 0], noReach: true,
+    look: on(b, "head"),
+    // Seatbelt: left arm over B's left shoulder, right arm under the right armpit, hands together on the chest.
+    lh: hand(bodyPoint(b, "chest", 0.4, [0.09, 0.02, 0.12], "chest"), [0.4, 0.3, 1]),
+    rh: hand(bodyPoint(b, "chest", 0.3, [-0.07, 0.0, 0.12], "chest"), [-0.4, 0.3, 1]),
+    ...(feet === "hooks" ? {
+      lf: foot([0.12, 0.28, 0.06], { kneeAt: [0.36, 0.3, -0.08], toe: [0.3, 0.2, 1], up: [0, 1, -0.2] }),
+      rf: foot([-0.12, 0.28, 0.06], { kneeAt: [-0.36, 0.3, -0.08], toe: [-0.3, 0.2, 1], up: [0, 1, -0.2] }),
+    } : feet === "triangle" ? {
+      lf: foot([0.04, 0.3, 0.12], { kneeAt: [0.4, 0.36, -0.04], toe: [0.4, 0.2, 1], up: [0, 1, -0.2] }),
+      rf: foot([-0.14, 0.3, 0.04], { kneeAt: [-0.4, 0.36, -0.08], toe: [-0.4, 0.2, 1], up: [0, 1, -0.2] }),
+    } : {
+      lf: foot([0.36, 0.09, 0.02], { kneeAt: [0.42, 0.28, -0.28], toe: [0, 1, 0], up: [0, 0.2, -1] }),
+      rf: foot([-0.36, 0.09, 0.02], { kneeAt: [-0.42, 0.28, -0.28], toe: [0, 1, 0], up: [0, 0.2, -1] }),
+    }),
+  };
+  const bottom: FigSpec = {
+    hips: [0, 0.16, 0.0], rot: [0, 0, 0], torso: [12, 0, 0], chest: [6, 0, 0], noReach: true,
+    lh: hand(bodyPoint(a, "r_wrist", 0, [0, 0, 0]), [0.6, -0.2, 0.4]),
+    rh: hand(bodyPoint(a, "l_wrist", 0, [0, 0, 0]), [-0.6, -0.2, 0.4]),
+    lf: foot([0.24, 0.09, 0.52], { kneeAt: [0.34, 0.3, 0.24], toe: [0, 1, 0], up: [0, 0.2, -1] }),
+    rf: foot([-0.24, 0.09, 0.52], { kneeAt: [-0.34, 0.3, 0.24], toe: [0, 1, 0], up: [0, 0.2, -1] }),
+  };
+  return duo(a, top, bottom, {
+    camera: { az: 48, el: 26, dist: 2.9, target: [0, 0.5, -0.12] },
+    order: [`${b}.rf`, `${b}.lf`, `${a}.lf`, `${a}.rf`, `${a}.rh`, `${a}.lh`, `${b}.lh`, `${b}.rh`],
+  });
 }
 
 export const BACK: Record<string, PoseSpec> = {

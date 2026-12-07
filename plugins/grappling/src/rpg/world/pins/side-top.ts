@@ -38,7 +38,7 @@ export function sideTop(r: Region) {
     req: ["their far hand within reach, palm down or sideways", "cross-face holds the head turned"],
     why: "If the arm stays flat and low the americana (figure-four away from the head) is the high-percentage answer; it needs no rotation of their shoulder.",
     risk: "If the elbow is not pinned to the mat the arm just slides under and becomes their underhook.",
-    steps: ["Cover the back of their wrist with your far hand, palm over it, thumb side down", "Slide your near hand under their elbow to meet your own wrist (figure-four) while chest keeps them flat", "Keep the wrist pinned and the elbow low", "Drag the wrist toward their hip and lift the elbow only at the end"],
+    steps: ["Cover the back of their wrist with your far hand, palm over it, thumb side down", "Slide your near hand under their elbow to meet your own wrist (figure-four) while chest keeps them flat", "Keep the wrist pinned to the mat and the elbow bent", "Drag the wrist toward their hip while the elbow lifts; stop at the tap"],
     p: ["isolate", "pressure"],
   }, [
     [KWP, 5, "success", "leaves the hand flat, trying to bridge"],
@@ -121,9 +121,23 @@ export function sideTop(r: Region) {
     [X.turtleTop, 5, "success", "stays on hands and knees"],
     [X.neutral, 2, "countered", "scrambles to their feet or sprawls out and resets distance"],
   ]);
+  r.opt(SET, "posture-free-head", "Posture up and free your head and near arm", "retention", {
+    req: ["their legs are not yet locked over your head", "you can push your chest up off their chest"],
+    why: "The buggy choke needs your head low and your near arm across their body. Posture up, rip the arm back to your ribs and re-pin with your head high; it is also the correct defence to a half-formed inverted triangle.",
+    risk: "Posturing straight up without freeing the arm leaves the arm inside their legs; they close the triangle as you rise.",
+    steps: ["Post both hands on their ribs and push your chest up", "Rip your near arm back to your ribs, elbow bent", "Walk your knees back and keep your head above their hip line", "Re-settle the cross-face and the near hip block"],
+    p: ["posture-base", "frames", "isolate"],
+  }, [
+    [SET, 4, "success", "cannot close the legs before you are upright"],
+    [FR, 2, "partial", "their legs fall open and they frame instead"],
+    [X.halfTop, 2, "stuffed", "you end in half guard as they turn under you"],
+    ["sit.side.bottom.buggy", 2, "countered", "closes the triangle as you posture without freeing the arm"],
+  ]);
+  r.blk(SET, "buggy", "Keep your head low and let them wrap the near arm", "dangerous", "Bottom side control is where the buggy choke lives: their head is low, your near arm is across their body and their legs can wrap both. Posture up and free the arm before the triangle closes.", "Posture up and re-pin with your head high.", "s.buggy");
+  r.thr(SET, "buggy", "They throw their legs over for the buggy choke", 2.5, "sit.side.bottom.buggy", "their near knee comes to their chest and their hands pull your near arm across their body", ["posture-free-head", "step-mount"]);
   r.blk(SET, "wrist-lock", "Crank the wrist", "illegal", "Wrist locks are illegal at IBJJF white belt (rules book 6.2.3 M, row 10), though legal in ADCC and sub-only; they carry injury risk, especially on a flexible partner.", "Rules where wrist locks are legal.", "t.side-wristlock", "XLL");
-  r.blk(SET, "baseball-bat", "Baseball-bat choke", "missing-prerequisite", "It needs a lapel or collar; no-gi there is nothing to grip.", "Gi training only.", "t.side-baseball-bat");
-  r.blk(SET, "paper-cutter", "Paper-cutter choke", "missing-prerequisite", "It needs a gi collar and sleeve; no-gi has no grip for the choking forearm.", "Gi training only.", "t.side-paper-cutter");
+  r.blk(SET, "baseball-bat", "Baseball-bat choke", "missing-prerequisite", "It needs a lapel or collar; this is a no-gi syllabus, so there is nothing to grip. Gi-only.", "Gi training only.", "s.baseball-bat");
+  r.blk(SET, "paper-cutter", "Paper-cutter choke", "missing-prerequisite", "It needs a gi collar and sleeve; no-gi has no grip for the choking forearm. Gi-only.", "Gi training only.", "s.paper-cutter");
   r.blk(SET, "neck-crank", "Crank their head toward their chest", "illegal", "A neck crank/can opener without a choke is a spinal lock: illegal at IBJJF white belt (row 22) and can injure the neck.", "Use the head control to pin, not to crank.", "s.can-opener", "XLX");
   r.blk(SET, "knee-on-face", "Plant the knee on their neck or face", "dangerous", "Driving weight through the knee into the throat or jaw injures and is usually penalised as unsporting; it is not a pin.", "Keep the knee on the belly (KOB).");
   r.thr(SET, "shrimp-recover", "Frame and shrimp to recover guard", 4, X.halfTop, "near forearm on your hip/neck and their hips start to rotate toward you", ["tighten", "walk-ns", "kimura-grip", "switch-kesa"]);
@@ -579,13 +593,13 @@ export function sideTop(r: Region) {
 
   r.sit(KWP, "side.kimura.top", "Americana set: wrist pinned to the mat",
     "Their far wrist is pinned flat beside their head and your other hand is under the elbow into a figure-four. The elbow is low and trapped by your forearm.",
-    "Keep the wrist glued to the mat and drag it toward their hip; the elbow stays low and lifts only at the end.",
+    "Keep the wrist glued to the mat and drag it toward their hip while the elbow lifts; the shoulder rotates like a paintbrush. Do not push the elbow toward the head.",
     { you: ["wrist pin", "figure-four under the elbow"], them: ["bridging", "frame on hip"], p: ["isolate", "fulcrum"] });
   r.opt(KWP, "finish", "Finish the americana", "submission", {
     g: "s.americana", req: ["wrist stays flat on the mat", "elbow bent about 90 degrees"],
-    why: "The wrist stays on the mat while the elbow is dragged toward their hip; lift the elbow only at the end.",
-    risk: "If the wrist lifts off the mat the rotation goes to the elbow.",
-    steps: ["Pin the wrist with your palm", "Drag the wrist along the mat toward their hip, keeping the elbow low", "Keep the figure-four tight", "Lift the elbow only at the end to finish"],
+    why: "The wrist stays on the mat while the elbow lifts and the hand travels to their hip: that is the paintbrush shoulder rotation.",
+    risk: "If the wrist lifts off the mat the rotation goes to the elbow, and pushing the elbow toward the head removes the angle.",
+    steps: ["Pin the wrist with your palm", "Drag the wrist along the mat toward their hip while the elbow lifts", "Keep the figure-four tight", "Stop at the tap"],
     p: ["isolate", "fulcrum"],
   }, [
     ["sit.side.kimura.top.tap-americana", 4, "success", "has no escape"],

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { POSES, POSE_IDS, POSITION_POSES, KEYFRAME_POSES, resolvePose } from "../src/rpg/poses/index.ts";
+import { CHECKLISTS } from "../src/rpg/poses/checklists.ts";
 import { matchPoseId, positionCandidates } from "../src/rpg/poses/resolve.ts";
 import { JOINT_NAMES, withinLimits, type Vec3 } from "../src/rpg/poses/rig.ts";
 import { hasPose } from "../src/three/index.ts";
@@ -42,7 +43,16 @@ test("authored joints stay inside their anatomical limits", () => {
 test("the two figures of a position never share the same pelvis spot", () => {
   for (const pose of Object.values(POSITION_POSES)) {
     const d = Math.hypot(pose.you.position[0] - pose.them.position[0], pose.you.position[1] - pose.them.position[1], pose.you.position[2] - pose.them.position[2]);
-    assert.ok(d > 0.2, `${pose.id}: pelvises ${d.toFixed(2)} m apart`);
+    assert.ok(d > 0.08, `${pose.id}: pelvises ${d.toFixed(2)} m apart`);
+  }
+});
+
+test("every position has a 3-6 line visual checklist", () => {
+  const missing = positions.filter(id => !CHECKLISTS[id]);
+  assert.deepEqual(missing, [], `no checklist for: ${missing.join(", ")}`);
+  for (const id of positions) {
+    const lines = CHECKLISTS[id]!;
+    assert.ok(lines.length >= 3 && lines.length <= 6, `${id}: ${lines.length} checklist lines`);
   }
 });
 

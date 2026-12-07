@@ -315,7 +315,7 @@ export function neutral(r: Region): void {
        [`${C}.you-tie`, 30, "stuffed", "Stays on their foot, the reap bounces off"],
        [`${U}.they-underhook`, 20, "countered", "Steps through and takes the underhook"],
        [I.SIDE_B_FLAT, 25, "countered", "Counters by stepping over and taking you down"]], { g: "t.ko-uchi-gari" })
-    .o("o-soto", "O-soto-gari (large outer reap)", "throw", ["Their weight is on the heel of the back leg", "You can step beside their near foot"],
+    .o("o-soto", "O-soto-gari (large outer reap)", "throw", ["Their weight is on the heel of the near leg you are about to reap", "You can step beside their near foot"],
       "Drive the head and collar tie back while pulling the wrist across to put their weight on the heel, then reap the whole leg: the body falls flat, usually into kesa gatame.",
       "A reaped leg that does not come off the floor leaves you standing on one leg with your back to them.",
       ["Step your inside foot beside their near foot and point your toes in the throw direction.", "Push the neck tie back and pull the wrist across.", "Swing the far leg through their calf and chop the leg backwards."],

@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { applyDebrief, confirmProposal, DEBRIEF_RESULT_SCHEMA, validateDebriefResult } from "../src/debrief.ts";
 import { indexGraph } from "../src/graph.ts";
 import { mergeGraph } from "../src/merged.ts";
-import { deriveState } from "../src/mastery.ts";
-import { emptyStore } from "../src/store.ts";
+import { applyEvent, deriveState } from "../src/mastery.ts";
+import { indexWorld } from "../src/rpg/engine.ts";
+import { WORLD } from "../src/rpg/world/index.ts";
+import { emptyStore, trainingAt } from "../src/store.ts";
 import { validateGraph } from "../src/schema.ts";
 import type { DebriefResult } from "../src/types.ts";
 import { MODEL, makeService } from "./fakes.ts";
@@ -13,7 +15,7 @@ const GOOD: DebriefResult = {
   summary: "Armbar from mount failed because the elbow was not isolated; escaped half guard.",
   rounds: [{ partner: "Sam", steps: [{ position: "mount.top", action: "t.smount-armbar", outcome: "failure", note: "he pulled his elbow in" }, { position: "side.bottom", action: "t.side-frame-shrimp", outcome: "success" }] }],
   events: [
-    { target: "t.smount-armbar", mode: "live", outcome: "failure", missingPrerequisite: "arm not isolated before sitting back" },
+    { target: "t.smount-armbar", mode: "live", outcome: "failure", missingPrerequisite: "arm not isolated before sitting back", opponentReaction: "he clamped his elbow to his ribs" },
     { target: "t.side-frame-shrimp", mode: "live", outcome: "success" },
     { target: "s.kimura", mode: "drilled", outcome: "success" },
   ],
@@ -32,7 +34,10 @@ test("validator accepts well-formed results and rejects unknown ids / missing pr
   bad.events[0]!.target = "t.not-a-real-edge";
   delete bad.events[1]!.missingPrerequisite;
   bad.events[1]!.outcome = "failure";
-  assert.throws(() => validateDebriefResult(bad, ix), /not a graph id[\s\S]*missingPrerequisite is required/);
+  assert.throws(() => validateDebriefResult(bad, ix), /not a graph id[\s\S]*missingPrerequisite is required[\s\S]*opponentReaction is required/);
+  const noReaction = structuredClone(GOOD);
+  delete noReaction.events[0]!.opponentReaction;
+  assert.throws(() => validateDebriefResult(noReaction, ix), /opponentReaction is required/);
   const dup = structuredClone(GOOD);
   dup.proposals.push({ kind: "submission", name: "Kimura", description: "x" });
   assert.throws(() => validateDebriefResult(dup, ix), /already exists in the catalog/);
@@ -57,7 +62,7 @@ test("spar debriefs record simulated evidence, never live", () => {
   const ix = indexGraph(mergeGraph(undefined));
   applyDebrief(store, GOOD, ix, { mode: "spar", now: Date.UTC(2026, 5, 1) });
   assert.equal(store.mastery["t.side-frame-shrimp"]!.events[0]!.kind, "sim");
-  assert.equal(deriveState(store.mastery["t.side-frame-shrimp"]), "drilled");
+  assert.equal(deriveState(store.mastery["t.side-frame-shrimp"]), "rehearsed");
   assert.equal(store.mastery["t.side-frame-shrimp"]!.events[0]!.source, "spar");
 });
 
@@ -144,4 +149,88 @@ test("service: a running debrief is marked interrupted after a restart", async (
   const again = makeService(dir);
   assert.equal(again.service.matlogList()[0]!.debrief?.status, "failed");
   assert.match(again.service.matlogList()[0]!.debrief!.error!, /restart/);
+});
+
+test("service: a clarifying pass asks 2–3 questions, applies nothing, then commits with the answers", async () => {
+  const { service, workers } = makeService();
+  const entry = service.matlogAdd({ text: "He passed my half guard and I could not get the underhook.", date: "2026-06-01" });
+  workers.next = { status: "succeeded", result: { ...GOOD, clarifyingQuestions: ["Which hand had the underhook when he passed?", "Was your knee shield in or flattened?"] } };
+  await service.matlogDebrief({ id: entry.id, model: MODEL });
+  await service.idle();
+  const waiting = service.matlogList()[0]!;
+  assert.equal(waiting.debrief?.status, "clarifying");
+  assert.deepEqual(waiting.debrief?.questions, ["Which hand had the underhook when he passed?", "Was your knee shield in or flattened?"]);
+  assert.deepEqual(service.state().mastery, {}, "no evidence until the final pass");
+
+  workers.next = { status: "succeeded", result: { ...GOOD, clarifyingQuestions: [] } };
+  await service.matlogDebrief({ id: entry.id, model: MODEL, answers: ["left hand", "flattened"] });
+  await service.idle();
+  const done = service.matlogList()[0]!;
+  assert.equal(done.debrief?.status, "succeeded");
+  assert.equal(workers.calls.length, 2);
+  assert.match(workers.calls[1]!.prompt, /CLARIFYING ANSWERS/);
+  assert.match(workers.calls[1]!.prompt, /left hand/);
+  assert.match(workers.calls[1]!.prompt, /flattened/);
+  assert.equal(service.state().mastery["t.side-frame-shrimp"]!.state, "hit-live");
+  // Without answers, a clarifying entry cannot be silently committed again.
+  workers.next = { status: "succeeded", result: GOOD };
+  await assert.rejects(() => service.matlogDebrief({ id: entry.id, model: MODEL }), /already been debriefed/);
+});
+
+test("debrief evidence is timed to the training date, not to when it was typed", () => {
+  const { service, workers } = makeService();
+  const entry = service.matlogAdd({ text: "Tuesday session, typed Thursday.", date: "2026-06-01" });
+  workers.next = { status: "succeeded", result: GOOD };
+  return service.matlogDebrief({ id: entry.id, model: MODEL }).then(() => service.idle()).then(() => {
+    const live = service.store.data.mastery["t.side-frame-shrimp"]!.channels.live.events[0]!;
+    assert.equal(live.t, trainingAt("2026-06-01", 0));
+    assert.notEqual(live.t, service.store.data.matlog[0]!.createdAt);
+  });
+});
+
+test("a failure's opponentReaction selects a dilemma edge and a Study situation", () => {
+  const store = emptyStore();
+  const ix = indexGraph(mergeGraph(undefined));
+  const result: DebriefResult = {
+    summary: "The S-mount armbar failed when he turned in.",
+    rounds: [],
+    proposals: [],
+    events: [{
+      target: "t.smount-armbar", mode: "live", outcome: "failure",
+      missingPrerequisite: "the arm was not isolated before sitting back",
+      opponentReaction: "he turned toward me and hid his head",
+    }],
+  };
+  applyDebrief(store, result, ix, { mode: "matlog", now: Date.UTC(2026, 5, 1), world: indexWorld(WORLD) });
+  const ev = result.events[0]!;
+  assert.equal(ev.dilemmaId, "d.smount-turns-in");
+  assert.match(ev.situationId ?? "", /^sit\.mount\.smount\.top\./);
+  assert.match(store.mastery["t.smount-armbar"]!.events[0]!.note!, /they: he turned toward me/);
+});
+
+test("service: deleting an entry while its debrief runs is refused", async () => {
+  const { service, workers } = makeService();
+  const entry = service.matlogAdd({ text: "Rolled." });
+  workers.wait = () => new Promise<never>(() => {});
+  workers.next = { status: "running" };
+  await service.matlogDebrief({ id: entry.id, model: MODEL });
+  assert.throws(() => service.matlogDelete({ id: entry.id }), /Wait for the debrief/);
+});
+
+test("service: deleting a debriefed entry restores the mastery snapshot and drops its pending proposals", async () => {
+  const { service, workers } = makeService();
+  const entry = service.matlogAdd({ text: "Rolled with Sam.", date: "2026-06-01", partnerNotes: "Sam, blue belt" });
+  const before = applyEvent(undefined, { kind: "review", rating: 3, source: "manual", note: "before" }, Date.UTC(2026, 5, 1));
+  service.store.data.mastery["t.side-frame-shrimp"] = structuredClone(before);
+  workers.next = { status: "succeeded", result: GOOD };
+  await service.matlogDebrief({ id: entry.id, model: MODEL });
+  await service.idle();
+  assert.equal(service.state().mastery["t.side-frame-shrimp"]!.state, "hit-live");
+  assert.equal(service.state().proposals.length, 2);
+  await assert.rejects(() => service.matlogDebrief({ id: entry.id, model: MODEL }), /already been debriefed/);
+
+  service.matlogDelete({ id: entry.id });
+  assert.deepEqual(service.store.data.mastery["t.side-frame-shrimp"], before);
+  assert.equal(service.store.data.mastery["s.kimura"], undefined);
+  assert.equal(service.state().proposals.length, 0);
 });

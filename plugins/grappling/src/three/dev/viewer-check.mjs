@@ -22,6 +22,8 @@ const entry = path.join(work, "entry.ts");
 fs.writeFileSync(entry, `import { mountFigureScene, hasPose } from ${JSON.stringify(path.join(root, "src/three/index.ts"))};
 (window as any).lh = { mountFigureScene, hasPose };`);
 const result = await build({ entryPoints: [entry], bundle: true, splitting: true, format: "esm", platform: "browser", target: "es2022", minify: true, outdir: work, metafile: true, absWorkingDir: root, logLevel: "warning" });
+// The study viewer now uses the same realistic GLB as the roll scene; serve it beside the chunks.
+fs.cpSync(path.join(root, "assets", "models"), path.join(work, "models"), { recursive: true });
 fs.writeFileSync(path.join(work, "index.html"), `<!doctype html><html class="${args.includes("--dark") ? "dark" : ""}"><meta charset=utf-8><body style="margin:0;background:${args.includes("--dark") ? "#14161a" : "#fff"}"><div id=stage style="width:900px;height:560px"></div><script type=module src=entry.js></script>`);
 const sizes = Object.entries(result.metafile.outputs).map(([f, o]) => `${path.basename(f)} ${o.bytes}`);
 console.log("bundle outputs:", sizes.join(", "));
@@ -29,7 +31,7 @@ console.log("bundle outputs:", sizes.join(", "));
 const server = http.createServer((req, res) => {
   const f = path.join(work, req.url === "/" ? "index.html" : decodeURIComponent(req.url.split("?")[0]));
   if (!fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html" });
+  res.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : f.endsWith(".glb") ? "model/gltf-binary" : "text/html" });
   res.end(fs.readFileSync(f));
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
@@ -55,6 +57,16 @@ try {
   await page.evaluate(() => window.scene.show("sit.mount.top.settled"));
   const hasCanvas = await page.evaluate(() => !!document.querySelector("#stage canvas"));
   check("canvas mounted", hasCanvas);
+  const realistic = await page.evaluate(async () => {
+    const start = Date.now();
+    while (Date.now() - start < 20000) {
+      const state = document.querySelector(".gr-figure-scene")?.dataset.realistic;
+      if (state === "ready" || state === "failed") return state;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return "timeout";
+  });
+  check("realistic figures loaded in the study viewer", realistic === "ready", realistic);
   await page.screenshot({ path: path.join(outDir, "viewer-mount.png") });
   // Animated tween between two poses; sample the middle.
   const tween = page.evaluate(() => window.scene.show("closed.bottom", { durationMs: 700 }));

@@ -70,3 +70,18 @@ test("the mount family alone is deep", () => {
   assert.ok(mountSits.length >= 30, `mount situations ${mountSits.length}`);
   assert.ok(mountOpts.length >= 90, `mount options ${mountOpts.length}`);
 });
+
+test("turning to the knees is weighted below the elbow-knee and the upa", () => {
+  const success = (id: string) => {
+    const option = world.options.find(o => o.id === id);
+    assert.ok(option, `missing ${id}`);
+    const total = option!.outcomes.reduce((s, x) => s + x.weight, 0);
+    const win = option!.outcomes.filter(x => x.label === "success").reduce((s, x) => s + x.weight, 0);
+    return win / total;
+  };
+  const turn = success("opt.mount.bottom.flat.turn-to-knees");
+  assert.ok(turn < success("opt.mount.bottom.flat.elbow-knee"), "turn-to-knees must be below the elbow-knee");
+  assert.ok(turn < success("opt.mount.bottom.flat.upa"), "turn-to-knees must be below the upa");
+  const dilemma = SEED_GRAPH.edges.find(e => e.id === "d.mount-climbs");
+  assert.ok(dilemma && dilemma.kind === "dilemma" && dilemma.to === "halfg.bottom", "high mount is answered with half guard, not turtle");
+});

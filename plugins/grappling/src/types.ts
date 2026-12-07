@@ -1,4 +1,6 @@
 import type { PluginModelSpec } from "learnharness-plugin-api";
+import type { RollRecord } from "./sim/api.ts";
+import type { RollConfig, RollScore } from "./sim/types.ts";
 import type { OutcomeLabel, Pose } from "./rpg/types.ts";
 /** Shared (frontend + backend) data model. Pure types plus tiny constants; no I/O. */
 
@@ -104,10 +106,19 @@ export interface Graph {
 }
 
 // ---- Mastery -----------------------------------------------------------
-export const MASTERY_STATES = ["unknown", "learned", "drilled", "hit-live", "failing"] as const;
+/**
+ * Display states, strongest evidence first. The channel split is deliberate:
+ * `learned` is recall/theory, `read` is a decision scored on the choice,
+ * `rehearsed` is a simulator rep, `drilled` is a mat drill and `hit-live` is
+ * mat rolling. A simulator success must never look like a mat rep.
+ */
+export const MASTERY_STATES = ["unknown", "learned", "read", "rehearsed", "drilled", "hit-live", "failing"] as const;
 export type MasteryState = (typeof MASTERY_STATES)[number];
-export type EventKind = "review" | "drill" | "live" | "sim";
-export type EventSource = "practice" | "matlog" | "manual" | "spar" | "teaching" | "journey";
+/** One FSRS card per way of knowing the same item. */
+export const MASTERY_CHANNELS = ["know", "decide", "drill", "live"] as const;
+export type MasteryChannel = (typeof MASTERY_CHANNELS)[number];
+export type EventKind = "review" | "decide" | "drill" | "live" | "sim";
+export type EventSource = "practice" | "matlog" | "manual" | "spar" | "teaching" | "journey" | "roll" | "placement" | "today";
 export interface MasteryEvent {
   t: number;
   kind: EventKind;
@@ -127,11 +138,29 @@ export interface StoredCard {
   state: number;
   last_review?: number;
 }
-export interface ItemMastery {
+export type MasteryCounts = { review: number; decide: number; drill: number; live: number; sim: number; fail: number; success: number };
+/** The evidence for one channel of one item, with its own FSRS card. */
+export interface ChannelMastery {
   card: StoredCard;
   events: MasteryEvent[];
+  counts: { review: number; decide: number; drill: number; live: number; sim: number; fail: number; success: number };
+}
+export interface ItemMastery {
+  /** The most recently exercised channel's card. Kept top-level so views and older callers read one memory state. */
+  card: StoredCard;
+  /** All channels merged chronologically (capped), for a compact history. */
+  events: MasteryEvent[];
   /** Cumulative counters survive event trimming. */
-  counts: { review: number; drill: number; live: number; sim: number; fail: number; success: number };
+  counts: MasteryCounts;
+  channels: Record<MasteryChannel, ChannelMastery>;
+}
+export interface ChannelView {
+  state: MasteryState;
+  retrievability: number | null;
+  decaying: boolean;
+  due: number | null;
+  lastAt: number | null;
+  counts: ChannelMastery["counts"];
 }
 export interface MasteryView {
   state: MasteryState;
@@ -139,7 +168,12 @@ export interface MasteryView {
   decaying: boolean;
   counts: ItemMastery["counts"];
   lastAt: number | null;
+  /** Earliest due date among channels with evidence: what Today surfaces. */
   due: number | null;
+  channels: Record<MasteryChannel, ChannelView>;
+  /** "Can do" (drill or live) and "can read" (decision) are different claims. */
+  canDo: boolean;
+  canRead: boolean;
 }
 export type Mark = "unknown" | "learned" | "drilled" | "hit-live" | "failing";
 
@@ -177,6 +211,11 @@ export interface DebriefEvent {
   /** What mechanical ingredient was missing when this failed. */
   missingPrerequisite?: string;
   prerequisiteId?: string;
+  /** What the opponent did that made this fail: the tell that selects a dilemma branch. */
+  opponentReaction?: string;
+  /** Filled by the service: the dilemma edge the reaction selects, and a Study situation that teaches it. */
+  dilemmaId?: string;
+  situationId?: string;
 }
 export interface DebriefStep {
   position?: string;
@@ -200,6 +239,8 @@ export interface DebriefResult {
   rounds: { partner?: string; steps: DebriefStep[] }[];
   events: DebriefEvent[];
   proposals: Omit<DebriefProposal, "id" | "status">[];
+  /** First pass only: 2–3 questions whose answers change the read. Empty or absent on the final pass. */
+  clarifyingQuestions?: string[];
 }
 export interface MatLogEntry {
   id: string;
@@ -208,11 +249,21 @@ export interface MatLogEntry {
   text: string;
   createdAt: number;
   debrief?: {
-    status: "running" | "succeeded" | "failed";
+    status: "running" | "clarifying" | "succeeded" | "failed";
     taskId?: string;
     error?: string;
     result?: DebriefResult;
+    /** The 2–3 questions asked before the final result. */
+    questions?: string[];
+    /** The learner's answers to those questions, fed to the final pass. */
+    answers?: string[];
     appliedAt?: number;
+    /** Snapshot used to undo this debrief's evidence if the entry is deleted. */
+    masteryBefore?: Record<string, ItemMastery | null>;
+    /** Pending proposals created by this debrief, removed with it. */
+    proposalIds?: string[];
+    /** Local noon of the training date; evidence is timed to the session, not to when it was typed. */
+    trainingAt?: number;
   };
 }
 export interface SparSession {
@@ -246,6 +297,57 @@ export interface Clip {
 export interface Overlay {
   nodes: Record<string, GraphNode>;
   edges: Record<string, GraphEdge>;
+}
+
+// ---- Today, drills and first-run placement -------------------------------------
+/** A constrained positional round: (position, missing prerequisite, legal target edge). */
+export interface Drill {
+  title: string;
+  startPosition: string;
+  perspective: "top" | "bottom";
+  constraints: string[];
+  winCondition: string;
+  resetRule: string;
+  relatedIds: string[];
+  /** The recurring mechanical ingredient this drill isolates, when one came from a debrief. */
+  missingPrerequisite?: string;
+  /** The legal edge the drill is trying to win. */
+  targetEdge?: string;
+}
+export type DrillOutcome = "got-it" | "partial" | "never";
+export interface DrillCheckin {
+  id: string;
+  /** Local mat date the check-in belongs to. */
+  date: string;
+  positionId: string;
+  targetEdge?: string;
+  outcome: DrillOutcome;
+  at: number;
+}
+export interface TodayPlan {
+  /** Local date the plan was generated for; a new day regenerates it. */
+  date: string;
+  generatedAt: number;
+  /** One line to hold in mind tonight; prefills the mat log. */
+  intent: string;
+  /** The ranked curriculum unit the day is aimed at, when one applies. */
+  focus?: string;
+  drills: Drill[];
+}
+export interface PlacementState {
+  status: "pending" | "done";
+  completedAt?: number;
+  /** Graph id → what the learner said about it. */
+  checklist?: Record<string, "hit" | "hit-me">;
+  /** Blind-read self-ratings, one per sampled situation. */
+  blind?: { situationId: string; rating: 1 | 2 | 3 | 4 }[];
+  /** The sampled situation ids, kept stable across refreshes. */
+  sampled?: string[];
+}
+export interface TodayState {
+  plan?: TodayPlan;
+  checkins: DrillCheckin[];
+  placement?: PlacementState;
 }
 
 // ---- Play (situation RPG) persistence -----------------------------------------
@@ -297,8 +399,36 @@ export interface JourneyState {
   poses: Record<string, Pose>;
   prefs: PlayPrefs;
 }
+
+// ---- Roll (cerebral roll) persistence -----------------------------------------
+/** Live vs practice. Practice allows rewind and what-if; the sim core does not care. */
+export type RollMode = "live" | "practice";
+/** Setup defaults remembered between rolls; the last start is remembered too. */
+export interface RollPrefs {
+  start: string;
+  style: RollConfig["style"];
+  level: RollConfig["level"];
+  opponentKg: number;
+  roundSeconds: number;
+  decisionSeconds: number;
+  ruleset: Ruleset;
+  mode: RollMode;
+}
+/** A persisted roll: the deterministic record plus the small summary the history list needs. */
+export interface RollSessionRecord {
+  id: string;
+  mode: RollMode;
+  config: RollConfig;
+  record: RollRecord;
+  status: "active" | "over";
+  summary: { t: number; beats: number; situationId: string; score: RollScore };
+  /** Review evidence is written once, on the first review request. */
+  reviewed?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
 export interface Store {
-  version: 1;
+  version: 2;
   settings: Settings;
   mastery: Record<string, ItemMastery>;
   overlay: Overlay;
@@ -307,4 +437,8 @@ export interface Store {
   spar: SparSession[];
   clips: Clip[];
   journey: JourneyState;
+  rolls: RollSessionRecord[];
+  activeRoll?: string;
+  rollPrefs?: RollPrefs;
+  today: TodayState;
 }

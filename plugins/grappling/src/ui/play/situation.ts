@@ -1,6 +1,6 @@
 import { itemName } from "../../graph.ts";
 import type { PlayView } from "../../rpg/view.ts";
-import type { PluginWidgetHandle, PluginModelPickerProps } from "learnharness-plugin-api";
+import type { PluginWidgetHandle } from "learnharness-plugin-api";
 import { App, mountButton } from "../app.ts";
 import { h } from "../dom.ts";
 import { chip, sourceTag } from "../widgets.ts";
@@ -19,7 +19,7 @@ function gripList(title: string, grips: string[], cls: string): HTMLElement {
 }
 
 /** Situation name, detail, grips, danger, priority and principles, plus the explainer controls. */
-export function situationCard(app: App, view: PlayView, st: PlayState, actions: PlayActions, sig: AbortSignal): HTMLElement {
+export function situationCard(app: App, view: PlayView, st: PlayState, actions: PlayActions, sig: AbortSignal, hidden = false): HTMLElement {
   const s = view.situation;
   const card = h("section", { class: "gr-sit" });
   if (!s) {
@@ -33,14 +33,17 @@ export function situationCard(app: App, view: PlayView, st: PlayState, actions: 
       h("div", { class: "gr-sit-badges" }, dangerMeter(s.danger), h("span", { class: `gr-badge gr-init-${s.initiative}`, text: s.initiative === "you" ? "Your move" : s.initiative === "them" ? "Their move" : "Contested", title: "Who has the initiative here" }))),
     h("p", { class: "gr-sit-detail", text: s.detail }),
     h("div", { class: "gr-grips-row" }, gripList("You", s.grips.you, "gr-grips-you"), gripList("Them", s.grips.them, "gr-grips-them")),
-    h("p", { class: "gr-priority" }, h("strong", { text: "Priority " }), s.priority),
   );
-  if (s.principles.length) card.append(h("div", { class: "gr-chips" }, ...s.principles.map(p => chip(itemName(app.graph, p), () => app.showOnMap(p), "Show this principle on the Map"))));
-  card.append(explainRow(app, view, st, actions, undefined, sig), h("div", { class: "gr-sit-foot" }, sourceTag(s.source)));
+  if (!hidden) {
+    card.append(h("p", { class: "gr-priority" }, h("strong", { text: "Priority " }), s.priority));
+    if (s.principles.length) card.append(h("div", { class: "gr-chips" }, ...s.principles.map(p => chip(itemName(app.graph, p), () => app.showOnMap(p), "Show this principle on the Map"))));
+  }
+  if (!hidden) card.append(explainRow(app, view, st, actions, undefined, sig));
+  card.append(h("div", { class: "gr-sit-foot" }, sourceTag(s.source)));
   return card;
 }
 
-/** "Why?" / "Go deeper" with a compact model picker. The model only runs on click; the answer is host-rendered Markdown. */
+/** "Why?" / "Go deeper". The model is chosen once in the top bar; the answer is host-rendered Markdown. */
 export function explainRow(app: App, view: PlayView, st: PlayState, actions: PlayActions, optionId: string | undefined, sig: AbortSignal): HTMLElement {
   const sid = view.situation?.id ?? "";
   const key = (depth: string) => `${sid}|${optionId ?? ""}|${depth}`;
@@ -58,7 +61,7 @@ export function explainRow(app: App, view: PlayView, st: PlayState, actions: Pla
   const run = async (depth: "why" | "deeper") => {
     const cached = st.explained.get(key(depth));
     if (cached) { show(cached); return; }
-    if (!app.model) { out.replaceChildren(h("p", { class: "gr-error", text: "Choose a model first (picker on the right)." })); return; }
+    if (!app.model) { out.replaceChildren(h("p", { class: "gr-error", text: "Choose a model first (picker in the top bar)." })); return; }
     out.replaceChildren(h("p", { class: "gr-muted", text: depth === "why" ? "Thinking it through…" : "Digging deeper…" }));
     try {
       const text = await actions.explain(optionId, depth);
@@ -70,13 +73,9 @@ export function explainRow(app: App, view: PlayView, st: PlayState, actions: Pla
     const host = h("span"); bar.append(host);
     mountButton(app, host, { label, size: "sm", variant, title, onClick }, sig);
   };
-  mk(optionId ? "Why does this work?" : "Why?", "secondary", () => run("why"), "Ask the model you picked to explain this. Runs only when you click.");
+  mk(optionId ? "Why does this work?" : "Why?", "secondary", () => run("why"), "Ask the model you picked in the top bar to explain this. Runs only when you click.");
   mk("Go deeper", "ghost", () => run("deeper"), "A longer explanation with principle, common mistake and a drill.");
   if (!optionId) mk("Teach me this", "ghost", () => app.teach(teachGoal(app, view)), "Opens a new teaching session with this situation as the goal.");
-  if (!optionId) {
-    const pickHost = h("span", { class: "gr-model" }); bar.append(pickHost);
-    const mp: PluginWidgetHandle<PluginModelPickerProps> = app.ctx.ui.mountModelPicker(pickHost, { value: app.model, onChange: v => { app.model = v; app.thinking = undefined; mp.update({ value: v }); } }, { signal: sig });
-  }
   return wrap;
 }
 

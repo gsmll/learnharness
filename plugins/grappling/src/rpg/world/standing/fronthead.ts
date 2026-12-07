@@ -230,9 +230,52 @@ export function fronthead(r: Region): void {
        [I.TURTLE_RIDING, 25, "partial", "Drops to the knees"],
        [`${FT}.arm-threaded`, 20, "stuffed", "Holds the posture"],
        [I.FH_SPRAWLED, 20, "partial", "Escapes the thread and spins"]], { g: "t.darce-to-back" })
+    .o("necktie", "Switch to the necktie grip", "submission", ["Their near arm is trapped and their head is below your chest"],
+      "The d'arce thread becomes a necktie when you keep the head-and-arm grip and drop the shoulder or step the leg over instead of circling.",
+      "A loose gable grip lets them flatten and pull the head out.",
+      ["Keep the arm under the neck and the other under the near armpit.", "Lock a gable grip against the side of the neck.", "Choose the Japanese shoulder drop or the Peruvian leg-over finish."],
+      "isolate head-position chain",
+      [[`${FT}.necktie`, 3, "success", "Cannot straighten out of the gable grip"],
+       [`${FT}.arm-threaded`, 2, "stuffed", "Pulls the near arm back through the thread"],
+       [I.FH_SPRAWLED, 1.5, "countered", "Flattens and turns the hips out"]], { g: "s.japanese-necktie" })
     .b("neck-crank-thread", "Crank the head back with the thread", "illegal", "Cranking the neck instead of choking is a neck crank: illegal here.", "Squeeze the elbows for a choke.", { legal: "XXX" })
     .b("roll-wrong-way", "Roll away from the trapped shoulder", "low-percentage", "Rolling against the trapped shoulder frees the arm and puts you on the bottom.", "Roll over the trapped shoulder.")
     .t("pull-arm", "They pull the trapped arm out", 35, I.FH_SPRAWLED, "Their elbow drives back and the head turns", ["darce-finish", "darce-back"]);
+
+  // =====================================================================================================
+  r.sit(`${FT}.necktie`, "fh.top", "Necktie: head and near arm threaded", "you", 0,
+    "Your choking arm is under their neck and your other arm is under their near armpit; your hands are locked in a gable grip against the side of their neck and their head is below your chest. Their near arm is trapped and their hips are still under them: you can drop the shoulder for the Japanese necktie or step the leg over for the Peruvian.",
+    ["arm under the neck", "arm under the near armpit", "gable grip at the neck"], ["head and near arm trapped", "hands on the mat or your hips"],
+    "The necktie finishes with the body, not the arms: drop the shoulder or step the leg over, and keep the gable grip tight to the neck.", "isolate head-position chain")
+    .o("japanese", "Japanese necktie: drop onto the shoulder", "submission", ["the gable grip is locked against the side of their neck", "their near leg is reachable to step over"],
+      "The Japanese finish is a shoulder drop: step over their near leg, fall onto the choking shoulder and let your torso rotate the neck into the grip. It is a choke, not an arm squeeze.",
+      "If you pull with the arms instead of dropping the shoulder, the finish becomes a neck crank and gets stopped; if you release the gable grip the head comes out.",
+      ["Keep the gable grip tight against the side of the neck", "Step your near leg over their near leg or back", "Fall onto the choking shoulder and cross your legs", "Extend your back and pull their head into the grip"],
+      "isolate head-position fulcrum",
+      [[`${FT}.tap-japanese-necktie`, 2.5, "success", "cannot turn the head out of the gable grip"],
+       [`${FT}.necktie`, 2, "stuffed", "keeps their base and you cannot step over the leg"],
+       [I.SIDE_B_FLAT, 1.5, "countered", "turns their hips and rolls you onto your back"],
+       [I.FH_SPRAWLED, 1, "partial", "flattens and you keep the head control"]], { g: "s.japanese-necktie" })
+    .o("peruvian", "Peruvian necktie: leg over the back", "submission", ["the gable grip is locked", "one leg can come over their back or beside their head"],
+      "The Peruvian finish uses the leg: drape the thigh or shin over their back or head, sit through and extend, and the forearm drives into the neck. It saves the necktie when you cannot step over their leg.",
+      "A leg that lands beside the neck instead of on the back or head turns the finish into a crank; if the grip is loose they sit up through it.",
+      ["Keep the gable grip and pull their head toward your ribs", "Step one leg over their back or beside their head", "Sit through to your hip and extend the leg", "Pull the grip into your chest as the leg extends"],
+      "isolate head-position chain",
+      [[`${FT}.tap-peruvian-necktie`, 2.5, "success", "cannot clear the leg or the grip"],
+       [`${FT}.necktie`, 2, "stuffed", "keeps their hips under them and blocks the leg"],
+       [I.SIDE_B_FLAT, 1.5, "countered", "sits up through the grip and lands on top"]], { g: "s.peruvian-necktie" })
+    .o("bail-darce", "Reset to the d'arce", "submission", ["the near arm is still inside the thread"],
+      "If they flatten and the leg cannot come over, circling to the d'arce is the same grip with a different finish.",
+      "Releasing the necktie angle gives them a moment to pull the arm.",
+      ["Keep the arm under the near armpit", "Walk your hips perpendicular to theirs", "Lock the hand to your biceps and squeeze"],
+      "isolate chain",
+      [[`${FT}.tap-darce`, 2, "success", "cannot turn out of the circle"],
+       [`${FT}.arm-threaded`, 2, "partial", "pulls the arm but you keep the head"],
+       [I.FH_SPRAWLED, 1.5, "countered", "flattens and clears the thread"]], { g: "s.darce" })
+    .b("crank", "Finish the necktie as a neck crank", "illegal", "Pulling the head across instead of dropping the shoulder or extending the leg is a spinal lock without a choke: illegal at IBJJF white (row 22), in sub-only and in ADCC. The finish must be a choke.", "Drop the shoulder or extend the leg so the forearm closes the neck.")
+    .b("no-arm", "Necktie without the near arm trapped", "missing-prerequisite", "With the near arm free they post, turn the head out and sit up; the gable grip needs the head and the near arm inside the same clamp.", "Thread the near arm first, or use the guillotine.")
+    .t("flatten", "They flatten and turn their hips out", 4, I.FH_SPRAWLED, "their hips drop to the mat and their near shoulder turns away from the grip", ["japanese", "bail-darce"])
+    .t("pull-arm", "They pull the near arm out of the thread", 3, `${FT}.arm-threaded`, "their elbow drives back and their head turns toward the opening", ["peruvian", "japanese"]);
 
   // =====================================================================================================
   r.sit(`${FT}.hands-clearing`, "fh.top", "They are clearing your head control", "contested", 1,
@@ -523,5 +566,9 @@ export function fronthead(r: Region): void {
     .end(`${FB}.tapped-anaconda`, "fh.bottom", "Tapped: anaconda", "you-lose", "s.anaconda",
       "The anaconda closed around your neck and trapped shoulder as they rolled over you: you tapped.", "Lost to an anaconda.")
     .end(`${FB}.tapped-darce`, "fh.bottom", "Tapped: d'arce", "you-lose", "s.darce",
-      "The d'arce threaded under your armpit and closed as they circled: you tapped.", "Lost to a d'arce.");
+      "The d'arce threaded under your armpit and closed as they circled: you tapped.", "Lost to a d'arce.")
+    .end(`${FT}.tap-japanese-necktie`, "fh.top", "Tap: Japanese necktie", "you-win", "s.japanese-necktie",
+      "The gable grip is at the neck and your shoulder dropped over their head: they tap. Release the grip and the shoulder pressure at once.", "Japanese necktie finish.")
+    .end(`${FT}.tap-peruvian-necktie`, "fh.top", "Tap: Peruvian necktie", "you-win", "s.peruvian-necktie",
+      "The leg came over the back and extended while the gable grip held the neck: they tap. Release the leg and the grip immediately.", "Peruvian necktie finish.");
 }

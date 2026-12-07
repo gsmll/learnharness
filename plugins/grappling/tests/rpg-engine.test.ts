@@ -99,21 +99,24 @@ test("available reports threats, hints, stuck and terminals", () => {
   assert.ok(fail.hints.some(h => /failing/.test(h)));
 });
 
-test("Live weights move with mastery and opponent level; Explore keeps the authored weights", () => {
+test("Live odds move with the opponent level only; mastery is not fed back into the dice", () => {
   const o = WORLD_FIXTURE.options[0]!;
-  const p = (mode: "live" | "explore", level: "beginner" | "equal" | "advanced", state?: "unknown" | "hit-live" | "failing") =>
-    adjustOutcomes(o.outcomes, { mode, level, mastery: state ? { state } : undefined }).probability[0]!;
-  assert.ok(p("live", "beginner", "unknown") > p("live", "equal", "unknown"));
-  assert.ok(p("live", "equal", "unknown") > p("live", "advanced", "unknown"));
-  assert.ok(p("live", "equal", "hit-live") > p("live", "equal", "unknown"));
-  assert.ok(p("live", "equal", "failing") < p("live", "equal", "unknown"));
-  assert.equal(p("explore", "advanced", "failing"), 0.5);
-  assert.ok(skillFactor({ state: "hit-live", decaying: true }, "equal") < skillFactor({ state: "hit-live" }, "equal"));
+  const p = (mode: "live" | "explore", level: "beginner" | "equal" | "advanced") =>
+    adjustOutcomes(o.outcomes, { mode, level }).probability[0]!;
+  assert.ok(p("live", "beginner") > p("live", "equal"));
+  assert.ok(p("live", "equal") > p("live", "advanced"));
+  assert.equal(p("explore", "advanced"), 0.5);
+  assert.equal(skillFactor("equal"), 1);
+  assert.equal(skillFactor("advanced"), 0.65);
   const sum = adjustOutcomes(o.outcomes, { mode: "live", level: "advanced" }).probability.reduce((s, x) => s + x, 0);
   assert.ok(Math.abs(sum - 1) < 1e-9);
   const view = new Engine({ world: WORLD_FIXTURE, mode: "live", level: "advanced" }).available()!.options.find(x => x.option.id === "opt.shot")!;
   assert.ok(view.likelihood < 0.5);
   assert.ok(Math.abs(view.likelihood + view.partial + view.outcomes.filter(x => x.outcome.label === "stuffed").reduce((s, x) => s + x.probability, 0) - 1) < 1e-9);
+  // A failing mastery state no longer lowers the odds: the same level gives the same dice.
+  const failing = new Engine({ world: WORLD_FIXTURE, mode: "live", level: "equal", env: { mastery: () => ({ state: "failing" }) } }).available()!.options.find(x => x.option.id === "opt.shot")!;
+  const clean = new Engine({ world: WORLD_FIXTURE, mode: "live", level: "equal" }).available()!.options.find(x => x.option.id === "opt.shot")!;
+  assert.equal(failing.likelihood, clean.likelihood);
 });
 
 test("choose is reproducible with a seed and refuses illegal or foreign options", () => {
@@ -191,7 +194,7 @@ test("terminal handling: win, lose, reset; no moves after the end", () => {
   assert.equal(reset.restart("sit.b").currentId, "sit.b");
 });
 
-test("rewind: free in Explore, only after the end in Live", () => {
+test("rewind: free in Explore; a Live run locks the moment it has a step", () => {
   const e = new Engine({ world: WORLD_FIXTURE, mode: "explore" });
   assert.equal(e.rewind(), false);
   e.choose("opt.shot", undefined, { outcomeIndex: 1 });
@@ -204,11 +207,16 @@ test("rewind: free in Explore, only after the end in Live", () => {
   assert.equal(e.rewindTo(0), false);
   const live = new Engine({ world: WORLD_FIXTURE, mode: "live", seed: 1 });
   live.choose("opt.shot");
-  if (!live.terminal()) assert.equal(live.canRewind(), false);
+  assert.equal(live.modeLocked(), true);
+  assert.equal(live.canRewind(), false);
   const ended = new Engine({ world: WORLD_FIXTURE, mode: "live", steps: [{ from: "sit.a", kind: "option", optionId: "opt.shot", outcomeIndex: 0, to: "sit.win", label: "success", mode: "live", t: 0 }] });
-  assert.equal(ended.canRewind(), true);
-  assert.equal(ended.rewind(), true);
-  assert.equal(ended.currentId, "sit.a");
+  assert.equal(ended.modeLocked(), true);
+  assert.equal(ended.canRewind(), false);
+  assert.equal(ended.rewind(), false);
+  assert.equal(ended.currentId, "sit.win");
+  // Switching the record's mode to Explore cannot unlock a run that already has a Live step.
+  ended.mode = "explore";
+  assert.equal(ended.canRewind(), false);
   assert.deepEqual(e.path().map(p => p.situationId), ["sit.a"]);
 });
 
@@ -289,33 +297,57 @@ test("play: Explore records exposure only", () => {
 
 });
 
-test("play: live success counts as a simulated success, a failure as a fail (forced by seed search)", () => {
-  const kinds = new Set<string>();
-  for (let seed = 1; seed < 40 && kinds.size < 2; seed++) {
-    const { service } = playService();
-    const run = call<ViewResp>(service, "play.start", { seed, mode: "live" }).view!.run;
-    const r = call<{ reveal: { label: string } }>(service, "play.choose", { runId: run.id, optionId: "opt.shot" });
-    const m = service.store.data.mastery["s.guillotine"];
-    if (r.reveal.label === "success") { kinds.add("success"); assert.equal(m!.events.at(-1)!.rating, 3); assert.equal(m!.counts.success, 1); }
-    else if (r.reveal.label === "stuffed") { kinds.add("fail"); assert.equal(m!.events.at(-1)!.rating, 1); assert.equal(m!.counts.fail, 1); }
-    else assert.equal(m, undefined, "partial records no evidence");
-  }
-  assert.equal(kinds.size, 2);
+test("play: Live writes the decision grade, not the dice result", () => {
+  // opt.shot is the expert pick in sit.a, whatever the outcome: a stuffed shot is still a good decision.
+  const { service } = playService();
+  const run = call<ViewResp>(service, "play.start", { seed: 1, mode: "live" }).view!.run;
+  const good = call<{ reveal: { label: string; decision: { rating: number; acceptable: boolean }; evidence: { kind: string; rating: number } | null } }>(
+    service, "play.choose", { runId: run.id, optionId: "opt.shot", outcomeIndex: 2 },
+  );
+  assert.ok(good.reveal.decision.rating >= 3);
+  assert.equal(good.reveal.evidence?.kind, "good");
+  assert.equal(good.reveal.evidence?.rating, good.reveal.decision.rating);
+  const m = service.store.data.mastery["s.guillotine"];
+  assert.equal(m!.channels.decide.events.at(-1)!.kind, "decide");
+  assert.equal(m!.channels.decide.events.at(-1)!.rating, 3);
+  assert.equal(m!.channels.decide.counts.success, 1);
+
+  // A hold is legal but passive: a good result cannot make it a good decision.
+  const base = makeService();
+  const holdWorld: World = {
+    ...WORLD_FIXTURE,
+    options: [...WORLD_FIXTURE.options, opt("opt.hold", "sit.a", [out("sit.a", 9, "success")], { kind: "frame", name: "Hold the frames" })],
+  };
+  const weak = new GrapplingService({ ...base.host, world: holdWorld });
+  const weakRun = call<ViewResp>(weak, "play.start", { seed: 1, mode: "live" }).view!.run;
+  const bad = call<{ reveal: { decision: { rating: number; holds: boolean }; evidence: { kind: string; rating: number } | null } }>(
+    weak, "play.choose", { runId: weakRun.id, optionId: "opt.hold", outcomeIndex: 0 },
+  );
+  assert.equal(bad.reveal.decision.rating, 2);
+  assert.equal(bad.reveal.decision.holds, true);
+  assert.equal(bad.reveal.evidence?.kind, "weak");
+  assert.equal(bad.reveal.evidence?.rating, 2, "the reveal shows the 1–4 decision grade");
+  assert.equal(weak.store.data.mastery["stand.neutral"]!.channels.decide.events.at(-1)!.rating, 1, "mastery writes 3/1");
 });
 
-test("play: Live refuses rewind mid-run; configure switches mode and level; settings change the ruleset", () => {
+test("play: Live refuses rewind mid-run; configure cannot unlock it; settings change the ruleset", () => {
   const { service } = playService();
   const run = call<ViewResp>(service, "play.start", { seed: 2, mode: "live", level: "advanced" }).view!.run;
   assert.equal(run.level, "advanced");
   call(service, "play.choose", { runId: run.id, optionId: "opt.always-legal" });
   const v = call<ViewResp>(service, "play.view").view!;
+  assert.equal(v.run.modeLocked, true);
   if (!v.run.terminal) assert.throws(() => call(service, "play.rewind", { runId: run.id }), /Live mode/);
   const x = call<ViewResp>(service, "play.configure", { runId: run.id, mode: "explore", level: "beginner" }).view!;
-  assert.equal(x.run.mode, "explore");
+  assert.equal(x.run.mode, "live", "the engine refuses a mode edit on a run with a Live step");
   assert.equal(x.run.level, "beginner");
-  assert.equal(call<ViewResp>(service, "play.rewind", { runId: run.id }).view!.run.steps, 0);
+  assert.equal(x.run.modeLocked, true);
+  assert.equal(x.run.canRewind, false);
+  assert.throws(() => call(service, "play.rewind", { runId: run.id }), /Nothing to rewind|Live mode/);
+  assert.equal(call<ViewResp>(service, "play.view").view!.run.steps, 1, "the Live step is still there");
   service.saveSettings({ settings: { ruleset: "adcc" } });
-  assert.equal(call<ViewResp>(service, "play.view").view!.options.length, 3, "ADCC allows opt.slam but the graph still bans t.closed-slam");
+  const fresh = call<ViewResp>(service, "play.start", { seed: 3, mode: "explore" }).view!;
+  assert.equal(fresh.options.length, 3, "ADCC allows opt.slam but the graph still bans t.closed-slam");
   assert.throws(() => call(service, "play.start", { start: "sit.missing" }), /Unknown start/);
 });
 

@@ -15,9 +15,14 @@ fs.mkdirSync(output, { recursive: true });
 const common = { bundle: true, target: "es2022", minify: true, legalComments: "eof", logLevel: "warning", absWorkingDir: root };
 const frontend = await build({ ...common, entryPoints: { main: "src/main.ts" }, outdir: output, format: "esm", platform: "browser", splitting: true, chunkNames: "assets/[name]-[hash]", metafile: true });
 const backend = await build({ ...common, entryPoints: ["src/backend.ts"], outfile: path.join(output, "backend.cjs"), format: "cjs", platform: "node", metafile: true });
-for (const [from, to] of [["manifest.json", "manifest.json"], ["src/styles.css", "styles.css"], ["README.md", "README.md"], ["LICENSE", "LICENSE"]]) {
+for (const [from, to] of [["manifest.json", "manifest.json"], ["src/styles.css", "styles.css"], ["README.md", "README.md"], ["LICENSE", "LICENSE"], ["THIRD-PARTY.md", "THIRD-PARTY.md"]]) {
   fs.copyFileSync(path.join(root, from), path.join(output, to));
 }
+// Model assets live beside the code-split chunks, at dist/assets/models/**. The roll runtime resolves them with
+// `new URL("./models/…", import.meta.url)`, which is the chunk directory in the installed plugin.
+const models = path.join(root, "assets", "models");
+if (fs.existsSync(models)) fs.cpSync(models, path.join(output, "assets", "models"), { recursive: true });
+
 // Keep dependency attribution and the full licenses of every JS package actually
 // included in the browser bundle. No node_modules or source tree ships at runtime.
 const packages = new Map();

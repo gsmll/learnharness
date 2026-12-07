@@ -1,28 +1,46 @@
 import { itemName } from "../../graph.ts";
 import type { OptionWire, PlayView, Reveal, ThreatWire } from "../../rpg/view.ts";
+import type { Option } from "../../rpg/types.ts";
 import { RULESET_LABEL } from "../../types.ts";
 import { App, mountButton, STATE_COLOR } from "../app.ts";
 import { h } from "../dom.ts";
 import type { MasteryState } from "../../types.ts";
 import { explainRow } from "./situation.ts";
+import { gradePanel } from "./ladder.ts";
 import { LABEL_TEXT, kindText, likelihoodWord, pctText, type PlayActions, type PlayState } from "./state.ts";
 
 const FOG = "Unexplored position";
 
 function likelihoodBar(o: OptionWire, mode: string): HTMLElement {
-  const wrap = h("div", { class: "gr-odds", title: `${mode === "live" ? "Adjusted for your mastery and the opponent level. " : "Authored odds against a resisting opponent. "}Clean success ${pctText(o.likelihood)}${o.partial ? `, partial ${pctText(o.partial)}` : ""}.` });
+  if (o.holds) {
+    const wrap = h("div", { class: "gr-odds gr-odds-hold", title: "Every success returns to this situation. It buys time; it does not advance the position." });
+    wrap.append(h("span", { class: "gr-odds-text", text: "Buys time" }));
+    if (o.partial > 0) wrap.append(h("span", { class: "gr-muted gr-small", text: `partial ${pctText(o.partial)}` }));
+    return wrap;
+  }
+  const wrap = h("div", { class: "gr-odds", title: `${mode === "live" ? "Adjusted for the opponent level. " : "Authored odds against a resisting opponent. "}Clean success ${pctText(o.likelihood)}${o.partial ? `, partial ${pctText(o.partial)}` : ""}.` });
   const bar = h("div", { class: "gr-odds-bar", attrs: { role: "meter", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(o.likelihood * 100)), "aria-label": "Success likelihood" } });
   bar.append(h("span", { class: "gr-odds-ok", style: `width:${o.likelihood * 100}%` }), h("span", { class: "gr-odds-part", style: `width:${o.partial * 100}%` }));
   wrap.append(bar, h("span", { class: "gr-odds-text", text: `${likelihoodWord(o.likelihood)} · ${pctText(o.likelihood)}` }));
   return wrap;
 }
 
+/** The chosen option's mechanics, reusable after the commit and in the reveal card. */
+export function optionFacts(app: App, op: Option): HTMLElement {
+  const d = h("div", { class: "gr-opt-details gr-opt-facts" });
+  if (op.requires.length) d.append(h("div", { class: "gr-attr" }, h("div", { class: "gr-attr-title", text: "Requires" }), h("ul", {}, ...op.requires.map(r => h("li", { text: r })))));
+  d.append(h("div", { class: "gr-attr" }, h("div", { class: "gr-attr-title", text: "Risk" }), h("p", { text: op.risk })));
+  d.append(h("div", { class: "gr-attr" }, h("div", { class: "gr-attr-title", text: "Steps" }), h("ol", {}, ...op.steps.map(x => h("li", { text: x })))));
+  if (op.graphId) d.append(h("div", { class: "gr-chips" }, h("button", { class: "gr-chip", attrs: { type: "button" }, text: `In the graph: ${itemName(app.graph, op.graphId)}`, on: { click: () => app.showOnMap(op.graphId!) } })));
+  return d;
+}
+
 function outcomesList(app: App, o: OptionWire, actions: PlayActions, sig: AbortSignal, canWhatIf: boolean): HTMLElement {
   const ul = h("ul", { class: "gr-outcomes" });
   for (const x of o.outcomes) {
     const target = !x.authored ? "Not written yet" : x.targetName ?? FOG;
-    const li = h("li", { class: `gr-outcome gr-lbl-${x.outcome.label}` },
-      h("span", { class: "gr-lbl", text: LABEL_TEXT[x.outcome.label] }),
+    const li = h("li", { class: `gr-outcome gr-lbl-${x.display}` },
+      h("span", { class: "gr-lbl", text: LABEL_TEXT[x.display] }),
       h("span", { class: "gr-outcome-pct", text: pctText(x.probability) }),
       h("span", { class: "gr-outcome-text" }, x.outcome.opponentAction, h("span", { class: "gr-arrow", text: " → " }), h("span", { class: x.targetName ? "" : "gr-fog", text: target })));
     if (canWhatIf) {
@@ -50,23 +68,32 @@ function optionDetails(app: App, o: OptionWire, view: PlayView, st: PlayState, a
   return d;
 }
 
-export function optionCard(app: App, o: OptionWire, index: number, view: PlayView, st: PlayState, actions: PlayActions, outer: AbortSignal): HTMLElement {
+export function optionCard(app: App, o: OptionWire, index: number, view: PlayView, st: PlayState, actions: PlayActions, outer: AbortSignal, hidden = false): HTMLElement {
   const op = o.option;
   // Toggling details re-renders just this card, so its widgets get their own lifetime.
   const own = new AbortController();
   const sig = AbortSignal.any([outer, own.signal]);
-  const open = st.open.has(op.id);
+  const open = !hidden && st.open.has(op.id);
   // Only flag threat answers when the opponent holds the initiative; elsewhere it is noise on most cards.
   const answering = o.answers.length > 0 && view.situation?.initiative !== "you";
+  if (hidden) {
+    const main = h("button", {
+      class: "gr-opt-main gr-opt-hidden-main", attrs: { type: "button", "aria-keyshortcuts": index < 9 ? String(index + 1) : "", "aria-label": op.name },
+      on: { click: () => void actions.choose(op.id) },
+    });
+    main.append(h("span", { class: "gr-opt-key", text: index < 9 ? String(index + 1) : "·" }), h("span", { class: "gr-opt-body" }, h("span", { class: "gr-opt-title" }, h("span", { class: "gr-opt-name", text: op.name }))));
+    return h("article", { class: "gr-opt gr-opt-hidden", dataset: { option: op.id } }, main);
+  }
   const el = h("article", { class: `gr-opt${open ? " gr-opt-open" : ""}${answering ? " gr-opt-answers" : ""}`, dataset: { option: op.id } });
   const main = h("button", {
-    class: "gr-opt-main", attrs: { type: "button", "aria-keyshortcuts": index < 9 ? String(index + 1) : "", "aria-label": `${op.name}. ${likelihoodWord(o.likelihood)}. Do it.` },
+    class: "gr-opt-main", attrs: { type: "button", "aria-keyshortcuts": index < 9 ? String(index + 1) : "", "aria-label": `${op.name}. ${o.holds ? "Buys time." : likelihoodWord(o.likelihood)}. Do it.` },
     on: { click: () => void actions.choose(op.id) },
   });
   main.append(
     h("span", { class: "gr-opt-key", text: index < 9 ? String(index + 1) : "·" }),
     h("span", { class: "gr-opt-body" },
       h("span", { class: "gr-opt-title" }, h("span", { class: "gr-opt-name", text: op.name }), h("span", { class: "gr-badge", text: kindText(op.kind) }),
+        o.holds ? h("span", { class: "gr-badge gr-badge-hold", text: "buys time", title: "Every success stays in this situation: it does not advance." }) : null,
         answering ? h("span", { class: "gr-badge gr-badge-answer", text: "answers a threat", title: "This option answers a threat listed under Watch for." }) : null,
         o.uncertain ? h("span", { class: "gr-badge gr-badge-check", text: "check rules" }) : null,
         o.tried ? h("span", { class: "gr-badge gr-badge-tried", text: `tried ${o.tried}×`, title: view.run.mode === "live" ? `${o.success} worked, ${o.fail} failed in Live` : "Tried before" }) : null),
@@ -125,7 +152,7 @@ export function threatSection(app: App, view: PlayView, actions: PlayActions, si
   return sec;
 }
 
-/** The animated "what just happened" strip: opponent action → next situation, with a short note. */
+/** The animated "what just happened" strip: opponent action → next situation, the decision grade and a short note. */
 export function revealCard(app: App, r: Reveal, view: PlayView, actions: PlayActions, st: PlayState, sig: AbortSignal): HTMLElement {
   const el = h("section", { class: `gr-reveal gr-lbl-${r.label}`, attrs: { role: "status" } });
   el.append(
@@ -137,7 +164,18 @@ export function revealCard(app: App, r: Reveal, view: PlayView, actions: PlayAct
   );
   if (r.note) el.append(h("p", { class: "gr-reveal-note", text: r.note }));
   if (!r.advanced) el.append(h("p", { class: "gr-warn gr-warn-check", text: "That position is not written yet, so you stay where you are." }));
-  if (r.evidence) el.append(h("p", { class: "gr-muted", text: `Counted as a simulated ${r.evidence.kind === "success" ? "success" : "fail"} on ${itemName(app.graph, r.evidence.graphId)}.` }));
+  el.append(gradePanel(r.decision, { title: `Decision ${r.decision.rating}/4 · ${r.decision.acceptable ? "acceptable" : "below the bar"}`, ...(st.revealWhy ? { why: st.revealWhy } : {}) }));
+  if (r.chance) {
+    el.append(h("p", { class: "gr-muted gr-small", text: r.chance.holds
+      ? "At the time: every success stays in this position — it buys time, it does not advance."
+      : `At the time: ${pctText(r.chance.success)} clean success${r.chance.partial ? `, ${pctText(r.chance.partial)} partial` : ""}.` }));
+  }
+  if (r.option) el.append(h("details", { class: "gr-reveal-option" }, h("summary", { text: `${r.option.name}: requirements, risk and steps` }), optionFacts(app, r.option)));
+  if (r.evidence) {
+    el.append(h("p", { class: "gr-muted" },
+      `Recorded as a ${r.evidence.kind === "good" ? "good" : "weak"} decision (${r.evidence.rating}/4) on ${itemName(app.graph, r.evidence.graphId)}.`,
+      r.evidence.reasons.length ? ` ${r.evidence.reasons[0]}` : ""));
+  }
   if (r.terminal) {
     const t = r.terminal;
     const title = t.kind === "you-win" ? `Tap! You win${t.submissionId ? ` with ${itemName(app.graph, t.submissionId)}` : ""}.` : t.kind === "you-lose" ? `You were finished${t.submissionId ? ` by ${itemName(app.graph, t.submissionId)}` : ""}.` : "Reset to standing.";

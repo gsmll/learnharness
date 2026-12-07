@@ -152,7 +152,7 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
   const live = h("button", { class: "gr-btn gr-live", attrs: { type: "button" }, on: { click: () => { const p = app.state.activeSpar?.currentPosition; if (p) { select(p); centerOn(p); } } } });
   toolbar.append(live);
   const legend = h("div", { class: "gr-legend" });
-  for (const s of ["unknown", "learned", "drilled", "hit-live", "failing"] as const) legend.append(h("span", { class: "gr-legend-item" }, h("span", { class: "gr-dot", style: `background:${STATE_COLOR[s]}` }), s.replace("-", " ")));
+  for (const s of ["unknown", "learned", "read", "rehearsed", "drilled", "hit-live", "failing"] as const) legend.append(h("span", { class: "gr-legend-item" }, h("span", { class: "gr-dot", style: `background:${STATE_COLOR[s]}` }), s.replace("-", " ")));
   legend.append(h("span", { class: "gr-legend-item" }, h("span", { class: "gr-dot gr-dot-decay", style: `border-color:${STATE_COLOR.decaying}` }), "decaying"), h("span", { class: "gr-legend-item" }, "◆ submission · ● position · ⬢ principle · ▲ top · ▼ bottom"));
   canvasWrap.append(legend);
 
@@ -395,7 +395,10 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
   function masteryBlock(id: string): HTMLElement {
     const v = app.view(id);
     const wrap = h("div", { class: "gr-mastery" }, statePill(v));
-    if (v && v.state !== "unknown") wrap.append(h("span", { class: "gr-muted", text: `recall ${pct(v.retrievability)} · live ${v.counts.live} · drilled ${v.counts.drill} · sim ${v.counts.sim} · fails ${v.counts.fail}` }));
+    if (v && v.state !== "unknown") {
+      wrap.append(h("span", { class: "gr-muted", text: `recall ${pct(v.retrievability)} · can read ${v.canRead ? "yes" : "no"} · can do ${v.canDo ? "yes" : "no"} · live ${v.counts.live} · drill ${v.counts.drill} · decide ${v.counts.decide} · rehearsal ${v.counts.sim} · fails ${v.counts.fail}` }));
+      wrap.append(h("span", { class: "gr-muted gr-small", text: "Can read is decision evidence; can do is mat drill or live rolling. A simulator rep is rehearsal, never a mat drill." }));
+    }
     return wrap;
   }
   function edgeRow(e: GraphEdge, dir: "out" | "in"): HTMLElement {
@@ -417,7 +420,7 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     if (n.kind === "submission") panel.append(legalityBadges(app, n.legality));
     const warn = legalityNote(app, n);
     if (warn) panel.append(warn);
-    const actions = actionRow(app, n.id, sig, { map: false });
+    const actions = actionRow(app, n.id, sig, { map: false, bridges: true });
     panel.append(actions.el);
     sig.addEventListener("abort", actions.dispose, { once: true });
     if (n.note) panel.append(h("p", { class: "gr-warn gr-warn-check", text: n.note }));
@@ -458,7 +461,7 @@ export function mountMap(app: App, container: HTMLElement, signal: AbortSignal):
     const warn = legalityNote(app, e);
     if (warn) panel.append(warn);
     if (e.kind === "technique" && e.flags?.includes("slam")) panel.append(h("p", { class: "gr-warn gr-warn-check", text: "Slam-type technique: gated by ruleset. Check your division's rules." }));
-    const actions = actionRow(app, e.id, sig);
+    const actions = actionRow(app, e.id, sig, { bridges: true });
     panel.append(actions.el);
     sig.addEventListener("abort", actions.dispose, { once: true });
     panel.append(h("p", { text: e.summary }));

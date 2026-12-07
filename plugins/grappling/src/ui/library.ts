@@ -1,4 +1,4 @@
-import { nextUnit, unitProgress, type CurriculumUnit } from "../curriculum.ts";
+import { rankUnits, unitProgress, type CurriculumUnit } from "../curriculum.ts";
 import { availability, itemName } from "../graph.ts";
 import { FAMILIES, FAMILY_LABEL, type DilemmaEdge, type Family, type SubmissionNode } from "../types.ts";
 import { App, mountButton, STATE_COLOR } from "./app.ts";
@@ -68,12 +68,14 @@ export function mountLibrary(app: App, container: HTMLElement, signal: AbortSign
     const units = app.units.filter(u => !searching || q.every(w => unitText(app, u).includes(w)));
     if ((f.family === "all") && units.length) {
       shown += units.length;
-      const focus = nextUnit(app.units, views);
+      const report = app.report;
+      const ranked = rankUnits(app.graph, app.units, { views, mastery: undefined, ...(report ? { holes: report } : {}), settings: app.settings, now: app.state.now });
+      const focus = ranked.find(r => !r.blocked);
       const done = app.units.filter(u => unitProgress(u, views).fraction >= 0.8).length;
-      body.append(section("curriculum", "Curriculum", `${done} of ${app.units.length} units mostly learned${focus ? ` · next: ${focus.title}` : ""}`, () => {
+      body.append(section("curriculum", "Curriculum", `${done} of ${app.units.length} units mostly learned${focus ? ` · next: ${focus.unit.title}` : ""}`, () => {
         const sig = fresh();
         const head = h("div", { class: "gr-lib-lead" },
-          h("p", { class: "gr-muted", text: "Breadth first: recognise every hub and submission family, then go deep one dilemma system at a time. Progress comes from your mastery marks and Play." }));
+          h("p", { class: "gr-muted", text: "Breadth first is a recognition track, not a gate: hubs and families are cheap recall, in parallel. Depth comes from one dilemma system at a time, ranked by your holes, due items and current game. Progress comes from your evidence." }));
         const gp = h("span");
         head.append(gp);
         mountButton(app, gp, { label: "Export game plan", size: "sm", variant: "outline", title: "A one-page flowchart of your A-game as Mermaid and SVG", onClick: () => openGamePlan(app, signal) }, sig);
@@ -81,8 +83,11 @@ export function mountLibrary(app: App, container: HTMLElement, signal: AbortSign
         for (const phase of ["skeleton", "system"] as const) {
           const list = units.filter(u => u.phase === phase);
           if (!list.length) continue;
-          out.push(h("h4", { class: "gr-h", text: phase === "skeleton" ? "Phase 1 · breadth-first skeleton" : "Phase 2 · dilemma systems" }));
-          for (const u of list) out.push(unitCard(u, u.id === focus?.id, fresh()));
+          out.push(h("h4", { class: "gr-h", text: phase === "skeleton" ? "Recognition track (parallel, not a gate)" : "Dilemma systems (ranked for your game)" }));
+          for (const u of list) {
+            const rank = ranked.find(r => r.unit.id === u.id);
+            out.push(unitCard(u, u.id === focus?.unit.id, fresh(), rank?.reasons ?? []));
+          }
         }
         return out;
       }, searching));
@@ -141,23 +146,27 @@ export function mountLibrary(app: App, container: HTMLElement, signal: AbortSign
     return el;
   };
 
-  const unitCard = (u: CurriculumUnit, isFocus: boolean, sig: AbortSignal): HTMLElement => {
+  const unitCard = (u: CurriculumUnit, isFocus: boolean, sig: AbortSignal, reasons: string[] = []): HTMLElement => {
     const p = unitProgress(u, app.state.mastery);
     const el = h("article", { class: `gr-unit${isFocus ? " gr-unit-focus" : ""}` });
     const bar = h("div", { class: "gr-bar", attrs: { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(p.fraction * 100)), "aria-label": `${u.title} progress` } });
     const seg = (n: number, color: string) => h("span", { style: `width:${u.items.length ? (n / u.items.length) * 100 : 0}%;background:${color}` });
-    bar.append(seg(p.live, STATE_COLOR["hit-live"]), seg(p.drilled - p.live, STATE_COLOR.drilled), seg(p.known - p.drilled, STATE_COLOR.learned), seg(p.failing, STATE_COLOR.failing));
+    bar.append(seg(p.live, STATE_COLOR["hit-live"]), seg(Math.max(0, p.drilled - p.live), STATE_COLOR.drilled), seg(Math.max(0, p.canRead - p.drilled), STATE_COLOR.read), seg(Math.max(0, p.known - p.drilled - p.canRead), STATE_COLOR.learned), seg(p.failing, STATE_COLOR.failing));
     const toggleHost = h("span");
     el.append(h("div", { class: "gr-unit-head" },
-      h("div", {}, h("strong", { text: u.title }), isFocus ? h("span", { class: "gr-badge", text: "next up" }) : null, h("div", { class: "gr-muted", text: u.summary })),
-      h("div", { class: "gr-unit-stat", text: `${p.known}/${p.total} · ${Math.round(p.fraction * 100)}%${p.live ? ` · ${p.live} live` : ""}${p.failing ? ` · ${p.failing} failing` : ""}` }), toggleHost), bar);
+      h("div", {}, h("strong", { text: u.title }), isFocus ? h("span", { class: "gr-badge", text: "next up" }) : null, h("div", { class: "gr-muted", text: u.summary }),
+        reasons.length ? h("div", { class: "gr-muted gr-small", text: reasons.join(" · ") }) : null),
+      h("div", { class: "gr-unit-stat", text: `${p.known}/${p.total} · can read ${p.canRead} · can do ${p.canDo}${p.failing ? ` · ${p.failing} failing` : ""}` }), toggleHost), bar);
     const isOpen = f.units.has(u.id);
     mountButton(app, toggleHost, { label: isOpen ? "Hide items" : "Items", size: "xs", variant: "ghost", onClick: () => { if (f.units.has(u.id)) f.units.delete(u.id); else f.units.add(u.id); render(); } }, sig);
     const actions = h("div", { class: "gr-actions" });
-    const teach = h("span"), map = h("span");
-    actions.append(teach, map);
+    const teach = h("span"), map = h("span"), study = h("span"), roll = h("span");
+    actions.append(teach, study, roll, map);
     mountButton(app, teach, { label: "Teach me this unit", size: "sm", variant: "secondary", title: "Opens a new teaching session with this goal prefilled. On older hosts it copies the goal and opens Home instead.", onClick: () => app.teachUnit(u) }, sig);
-    mountButton(app, map, { label: "Open in map", size: "sm", variant: "ghost", disabled: !u.focus.length, onClick: () => { const first = u.focus[0]; if (first) app.showOnMap(first); } }, sig);
+    const first = u.focus[0];
+    mountButton(app, study, { label: "Study first position", size: "sm", variant: "outline", disabled: !first, onClick: () => { if (first) void app.studyAt(first).catch(() => undefined); } }, sig);
+    mountButton(app, roll, { label: "Roll from here", size: "sm", variant: "ghost", disabled: !first, onClick: () => { if (first) void app.rollFrom(first).catch(() => undefined); } }, sig);
+    mountButton(app, map, { label: "Open in map", size: "sm", variant: "ghost", disabled: !u.focus.length, onClick: () => { if (first) app.showOnMap(first); } }, sig);
     el.append(actions);
     if (isOpen) {
       const items = h("div", { class: "gr-unit-items" });

@@ -59,16 +59,16 @@ export function mountBottom(r: Region) {
     [FLAT, 3, "stuffed", "sprawls the hips back and flattens the bridge"],
     [HI, 1, "countered", "steps over your head as the bridge turns you"],
   ]);
-  r.opt(FLAT, "turn-to-knees", "Turn to your knees", "escape", {
+  r.opt(FLAT, "turn-to-knees", "Turn to your knees (last resort)", "escape", {
     g: "t.mount-to-turtle", req: ["their chest weight has shifted off your shoulders", "you can get both knees under you"],
-    why: "When the submission attacks start and the pin is still tight, turtle keeps the arms and neck safe and gives a route to standing.",
-    risk: "Turning shows the back; a good top player takes the seatbelt before you are on all fours.",
+    why: "Last resort only. Turning to your knees from a held mount gives the back; it is the lesser evil when the armbar or the choke is already landing and you cannot get the elbow-knee. Elbow-knee and upa first.",
+    risk: "It shows the back immediately, and a good top player takes the seatbelt before you are on all fours. The escape succeeds only if their chest weight has actually left your shoulders.",
     steps: ["Tuck the elbows and the chin", "Turn onto one shoulder and pull both knees under", "Keep the hands in front of the chest, not on the mat far away", "Come up to the knees with the elbows tight"],
     p: ["back-line", "posture-base"],
   }, [
-    [X.turtleBottom, 3, "success", "has no seatbelt yet"],
-    [X.backBottom, 1.5, "countered", "slides a seatbelt over the shoulder as you turn"],
-    [FLAT, 2, "stuffed", "drives your chest back to the mat"],
+    [X.turtleBottom, 1, "success", "has no seatbelt yet and their weight is off your shoulders"],
+    [X.backBottom, 2.5, "countered", "slides a seatbelt over the shoulder as you turn"],
+    [FLAT, 2.5, "stuffed", "drives your chest back to the mat"],
   ]);
   r.opt(FLAT, "bridge-to-open", "Bridge to open space for the frames", "off-balance", {
     req: ["feet flat and close to the hips"],
@@ -346,16 +346,16 @@ export function mountBottom(r: Region) {
     [HI, 2, "stuffed", "pins the knee outside with a hand"],
     [FR, 2, "partial", "you get one elbow in but no knee"],
   ]);
-  r.opt(HI, "turn-to-knees", "Turn to the knees out of high mount", "escape", {
+  r.opt(HI, "turn-to-knees", "Turn to the knees out of high mount (last resort)", "escape", {
     g: "t.mount-to-turtle", req: ["their hips are high enough to let your shoulders turn", "one elbow is free"],
-    why: "High mount keeps the shoulders down, so a turn is hard; but when the hips come high the turn is the fastest way out.",
+    why: "Last resort. High mount keeps the shoulders down, so a turn is hard; when it works it is because the hips came high, but it gives the back and the mounted triangle if the leg follows. Try the elbows inside the knees and the elbow-knee first.",
     risk: "Turning under high mount gives the back and the mounted triangle if the leg follows.",
     steps: ["Tuck the chin and the free arm", "Turn onto the shoulder and pull the knees under", "Keep the elbows tight to the ribs", "Rise to the knees with the hands in front"],
     p: ["back-line", "hip-mobility"],
   }, [
-    [X.turtleBottom, 2, "success", "is slow to follow the turn"],
-    [X.backBottom, 2, "countered", "follows the turn and takes the seatbelt"],
-    [HI, 1.5, "stuffed", "keeps the hips low and flattens the turn"],
+    [X.turtleBottom, 1.5, "success", "is slow to follow the turn"],
+    [X.backBottom, 2.5, "countered", "follows the turn and takes the seatbelt"],
+    [HI, 2, "stuffed", "keeps the hips low and flattens the turn"],
   ]);
   r.opt(HI, "bridge", "Bridge to unseat the high hips", "off-balance", {
     req: ["feet flat and close to the hips"],

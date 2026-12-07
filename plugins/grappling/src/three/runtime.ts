@@ -10,6 +10,8 @@ import type { FigureSceneHandle, FigureSceneOptions } from "./index.ts";
 import { applyFigurePose, readFigurePose } from "./skeleton.ts";
 import { DARK_THEME, LIGHT_THEME, readTheme, Stage, type Theme } from "./stage.ts";
 import { easeInOutCubic, poseDistance, samplePath } from "./tween.ts";
+import { disposeFighterModel, instantiateFighter, loadFighterModel, type Fighter, type FighterModel } from "./roll/model.ts";
+import { applyRetarget, buildRetargetModel, createSourceRig, retargetPose, type RetargetModel, type SourceRig } from "./roll/retarget.ts";
 
 /** The slice of THREE.WebGLRenderer the runtime uses; tests pass a mock. */
 export interface RendererLike {
@@ -26,6 +28,10 @@ export interface RuntimeDeps {
   requestFrame?(cb: (now: number) => void): number;
   cancelFrame?(id: number): void;
   now?(): number;
+  /** False in the Node tests: the mannequin path is exercised without a browser or the GLB. */
+  realistic?: boolean;
+  loadModel?(url: string): Promise<FighterModel>;
+  modelUrl?: string;
 }
 
 /** Everything a test needs to observe; not part of the public API. */
@@ -35,6 +41,9 @@ export interface RuntimeInternals {
   figures: Record<FigureId, Figure>;
   stage: Stage;
   editor: Editor;
+  /** The realistic GLB fighters, once loaded; null while loading, on failure, or in the Node tests. */
+  fighters(): { you: Fighter; them: Fighter } | null;
+  realistic(): "loading" | "ready" | "failed" | "off";
   /** Advance time and render one frame. */
   step(now: number): void;
   disposed(): boolean;
@@ -91,6 +100,61 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
   const undoStack: FigureSnapshot[] = [];
   const redoStack: FigureSnapshot[] = [];
   const cleanups: Array<() => void> = [];
+
+  // ---- realistic figures ----------------------------------------------------------------------------------
+  // The Study view shows the same CC0 Quaternius bodies as the Roll view. The mannequin rig stays alive (hidden)
+  // as the pose data and the editor's pick proxies; if the GLB fails to load, it stays visible as the fallback.
+  type Realistic = "off" | "loading" | "ready" | "failed";
+  let realistic: Realistic = deps.realistic === false ? "off" : "loading";
+  let fighters: { you: Fighter; them: Fighter } | null = null;
+  let baseModel: FighterModel | null = null;
+  let sourceRig: SourceRig | null = null;
+  let retargetYou: RetargetModel | null = null;
+  let retargetThem: RetargetModel | null = null;
+
+  function applyPoseToFighters(pose: Pose): void {
+    if (!fighters || !sourceRig || !retargetYou || !retargetThem) return;
+    const a = retargetPose(retargetYou, sourceRig, pose.you, 1);
+    applyRetarget(retargetYou, a, fighters.you.group);
+    const b = retargetPose(retargetThem, sourceRig, pose.them, 1);
+    applyRetarget(retargetThem, b, fighters.them.group);
+    fighters.you.group.updateMatrixWorld(true);
+    fighters.them.group.updateMatrixWorld(true);
+  }
+
+  /** Push the current data-skeleton pose onto the realistic figures (no-op before load / on the fallback path). */
+  function syncFighters(): void {
+    if (!fighters) return;
+    applyPoseToFighters({ id: currentId ?? "", ...snapshot(), source: "seed" });
+  }
+
+  const modelUrl = deps.modelUrl ?? new URL("./models/quaternius-fighter.glb", import.meta.url).href;
+  if (realistic === "loading") {
+    void (async () => {
+      try {
+        const load = deps.loadModel ?? loadFighterModel;
+        const base = await load(modelUrl);
+        if (disposed) { disposeFighterModel(base); return; }
+        baseModel = base;
+        sourceRig = createSourceRig();
+        const you = instantiateFighter(base, "you", { tint: theme.you });
+        const them = instantiateFighter(base, "them", { tint: theme.them });
+        retargetYou = buildRetargetModel(you.model.scene, sourceRig);
+        retargetThem = buildRetargetModel(them.model.scene, sourceRig);
+        stage.scene.add(you.group, them.group);
+        for (const figure of [figures.you, figures.them]) for (const mesh of figure.meshes) mesh.visible = false;
+        fighters = { you, them };
+        realistic = "ready";
+        wrap.dataset.realistic = "ready";
+        syncFighters();
+        requestRender();
+      } catch (error) {
+        console.error("[grappling] realistic figures failed to load; using the mannequin fallback", error);
+        realistic = "failed";
+        wrap.dataset.realistic = "failed";
+      }
+    })();
+  }
 
   const reducedMotion = () => typeof win?.matchMedia === "function" && win.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -162,6 +226,7 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
       const pose = samplePath(anim.keys, Math.min(1, u));
       applyFigurePose(figures.you.skeleton, pose.you);
       applyFigurePose(figures.them.skeleton, pose.them);
+      syncFighters();
       if (u >= 1) { const done = anim.done; anim = null; done(); }
     }
     if (viewTween) {
@@ -192,6 +257,7 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
     applyFigurePose(figures.you.skeleton, s.you);
     applyFigurePose(figures.them.skeleton, s.them);
     editor.syncRing();
+    syncFighters();
     requestRender();
   }
   const liveAsPose = (id: string): Pose => ({ id, ...snapshot(), source: base?.source ?? "seed" });
@@ -226,6 +292,7 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
     if (!animate || !from) {
       applyFigurePose(figures.you.skeleton, target.you);
       applyFigurePose(figures.them.skeleton, target.them);
+      syncFighters();
       view = toView;
       viewTween = null;
       requestRender();
@@ -233,6 +300,7 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
     }
     applyFigurePose(figures.you.skeleton, from.you);
     applyFigurePose(figures.them.skeleton, from.them);
+    syncFighters();
     const keys = [from, ...via, target];
     const travel = keys.slice(1).reduce((sum, k, i) => sum + Math.max(poseDistance(keys[i]!.you, k.you), poseDistance(keys[i]!.them, k.them)), 0);
     const dur = o.durationMs ?? Math.min(2600, 550 + travel * 5 + via.length * 250);
@@ -253,7 +321,11 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
       if (!disposed && p) opts.onPoseEdited?.(p);
     }, EDIT_DEBOUNCE_MS);
   }
-  function changed(): void { edited = true; emitEdited(); }
+  function changed(): void {
+    edited = true;
+    syncFighters();
+    emitEdited();
+  }
   function pushUndo(before: FigureSnapshot): void {
     undoStack.push(before);
     if (undoStack.length > MAX_UNDO) undoStack.shift();
@@ -389,6 +461,9 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
       stage.applyTheme(theme);
       figures.you.setTint(theme.you);
       figures.them.setTint(theme.them);
+      for (const [fighter, color] of [[fighters?.you, theme.you], [fighters?.them, theme.them]] as const) {
+        if (fighter) (fighter.shell.material as THREE.MeshStandardMaterial).color.set(color);
+      }
       requestRender();
     });
     mo.observe(doc.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
@@ -420,6 +495,11 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
     for (const c of cleanups) c();
     cleanups.length = 0;
     editor.dispose();
+    fighters?.you.dispose();
+    fighters?.them.dispose();
+    if (baseModel) disposeFighterModel(baseModel);
+    baseModel = null;
+    fighters = null;
     figures.you.dispose();
     figures.them.dispose();
     stage.dispose();
@@ -450,7 +530,7 @@ export function createRuntime(container: HTMLElement, opts: FigureSceneOptions, 
 
   return {
     handle,
-    internals: { renderer, scene: stage.scene, figures, stage, editor, step, disposed: () => disposed, view: () => view, camera },
+    internals: { renderer, scene: stage.scene, figures, stage, editor, fighters: () => fighters, realistic: () => realistic, step, disposed: () => disposed, view: () => view, camera },
   };
 }
 

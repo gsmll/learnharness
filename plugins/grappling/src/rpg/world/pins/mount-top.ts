@@ -69,7 +69,7 @@ export function mountTop(r: Region) {
     g: "t.mount-americana", req: ["their far hand is flat on the mat beside their head", "the elbow is bent about 90 degrees"],
     why: "The americana is the safest first attack from mount: it needs a pinned wrist and a bent elbow, not a rotated shoulder.",
     risk: "Reaching for a wrist that is not pinned lets them sit up or take your arm, and a straight elbow turns the attack into nothing.",
-    steps: ["Cover their far wrist with your near hand, palm down", "Slide the other hand under the elbow and grip your own wrist", "Keep the elbow low and the wrist pinned", "Drag the wrist toward their hip in a slow arc"],
+    steps: ["Cover their far wrist with your near hand, palm down", "Slide the other hand under the elbow and grip your own wrist", "Keep the wrist pinned to the mat and let the elbow lift as the wrist travels", "Drag the wrist toward their hip in a slow arc; do not drive the elbow toward their head"],
     p: ["isolate", "pressure"],
   }, [
     [AM, 4, "success", "leaves the hand flat and the elbow down"],
@@ -900,13 +900,13 @@ export function mountTop(r: Region) {
   // ================================================================ americana set
   r.sit(AM, "mount.top", "Americana: wrist pinned, elbow loaded",
     "Their far wrist is pinned to the mat beside their head, palm down, and your other hand has their elbow in a figure-four. The elbow is bent about 90 degrees and your chest is low on their shoulder.",
-    "Keep the elbow low and drag the wrist toward the hip in a slow arc; lift the elbow only at the very end, never early.",
+    "Keep the wrist glued to the mat and drag it toward their hip while the elbow lifts: the shoulder rotates like a paintbrush. Do not drive the elbow toward their head.",
     { init: "contested", danger: 0, you: ["wrist pinned to the mat", "figure-four on the elbow"], them: ["elbow bent on the mat"], p: ["isolate", "pressure", "fulcrum"] });
   r.opt(AM, "finish", "Finish the americana", "submission", {
-    g: "t.mount-americana", req: ["elbow low, not lifted early", "wrist pinned, thumb side down"],
-    why: "The americana is a shoulder rotation along the mat, not an arm lift; the pinned elbow is the fulcrum.",
-    risk: "Lifting the elbow early turns the lock into a scramble, and speed risks the shoulder.",
-    steps: ["Keep the elbow low with your chest and forearm", "Drag the wrist toward their hip in a slow arc", "Keep your head low so they cannot sit up", "Stop at the tap"],
+    g: "t.mount-americana", req: ["wrist pinned, thumb side down", "elbow lifting as the wrist travels, not pushed toward the head"],
+    why: "The americana is a shoulder rotation along the mat: the wrist travels to the hip and the elbow lifts, so the humerus turns in the socket.",
+    risk: "Driving the elbow toward the head removes the angle, and speed risks the shoulder.",
+    steps: ["Keep the wrist pinned with your palm and chest", "Let the elbow lift as the wrist slides toward their hip", "Keep your head low so they cannot sit up", "Stop at the tap"],
     p: ["isolate", "fulcrum", "pressure"],
   }, [
     ["sit.mount.top.tap-americana-mount", 3, "success", "cannot straighten the arm against the pinned elbow"],

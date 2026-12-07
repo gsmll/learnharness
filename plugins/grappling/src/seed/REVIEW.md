@@ -45,3 +45,12 @@ Changed:
 ## Outside this scope
 
 `tests/graph.test.ts` (not mine) asserts the old legalities (straight ankle `ok` for white, twister `check` for ADCC, `t.closed-slam` `ok` for sub-only) and now fails at line 11-20.
+
+## Later passes
+
+The 2026-12-07 pass fixed the audit's content errors 12–16 and 26 here (kimura early counter and
+prerequisites, americana wrist/elbow path, can-opener counters, anaconda/d'arce edge text, bicep-slicer
+flexion, mount turn-to-knees framing) and fleshed out the thin entries (wrist lock, back triangle,
+neckties, gogoplata, bulldog, chicken wing, estima, knee slicer, banana split, twister, crucifix and
+chin-strap cranks, gi chokes). Sources and the coverage report are in `src/rpg/world/REVIEW.md`,
+section "Content corrections and submission coverage (2026-12-07)".

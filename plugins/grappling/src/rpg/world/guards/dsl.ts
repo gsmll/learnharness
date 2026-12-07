@@ -93,6 +93,7 @@ export const X = {
   turtleTop: "turtle.top.riding", turtleBottom: "turtle.bottom.turtled",
   backSeatbelt: "back.seatbelt.top.secured", backHooks: "back.hooks.top.hooks-in", backBottom: "back.bottom.seatbelt-on",
   sideTop: "side.top.settled", sideFlat: "side.bottom.flat", sideFramed: "side.bottom.framed",
+  sideBuggy: "side.bottom.buggy",
   mountTop: "mount.top.settled", mountFlat: "mount.bottom.flat",
   kesaTop: "kesa.top.settled", kesaBottom: "kesa.bottom.trapped",
   kobTop: "kob.top.settled", kobBottom: "kob.bottom.pinned",

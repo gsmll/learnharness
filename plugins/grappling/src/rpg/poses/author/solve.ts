@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { FigurePose, Pose } from "../../types.ts";
 import { DIMS, JOINT_BY_NAME, JOINT_NAMES, clampJoint, withinLimits, type JointName, type Vec3 } from "../rig.ts";
 import { applyFigurePose, createSkeleton, jointQuaternion, quaternionToJoint, readFigurePose, rootQuaternion, type Skeleton } from "../../../three/skeleton.ts";
+import { refineFigure, type JointTarget } from "./refine.ts";
 
 export type FigureKey = "you" | "them";
 export type Anchor = JointName | "pelvis";
@@ -25,6 +26,8 @@ export interface HandTarget {
   to: Pt;
   /** World direction the elbow should point (default: behind and out of the chest). */
   elbow?: Pt;
+  /** World point the elbow should aim at; supersedes `elbow` and puts the elbow on that ray while the hand still reaches `to`. */
+  elbowAt?: Pt;
   /** World direction the fingers should point. */
   fingers?: Pt;
 }
@@ -33,6 +36,8 @@ export interface FootTarget {
   to: Pt;
   /** World direction the knee should point (default: the pelvis' front). */
   knee?: Pt;
+  /** World point the knee should aim at; supersedes `knee` and puts the knee on that ray while the ankle still reaches `to`. */
+  kneeAt?: Pt;
   /** World direction the toes point; `up` is the direction of the top of the foot (default world up). */
   toe?: Pt;
   up?: Pt;
@@ -55,9 +60,22 @@ export interface FigSpec {
   noReach?: boolean;
 }
 
+/** A soft world-space target for one joint, written in role terms and resolved by `duo`. */
+export interface TargetSpec extends Omit<JointTarget, "to"> {
+  who: "a" | "b";
+  to: Pt;
+}
+
+export interface ResolvedTarget extends Omit<JointTarget, "to"> {
+  fig: FigureKey;
+  to: Pt;
+}
+
 export interface PoseSpec {
   you: FigSpec;
   them: FigSpec;
+  /** Joint-position targets applied after the analytic IK, for ground contacts with a specific knee/elbow path. */
+  targets?: ResolvedTarget[];
   /** Solve order of limbs, e.g. ["them.lh", "you.rh"]. Default: their arms, your arms, their legs, your legs. */
   order?: string[];
   camera?: { az: number; el: number; dist?: number; target?: Vec3 };
@@ -168,6 +186,44 @@ function solveLimb(sk: Skeleton, n: LimbNames, target: THREE.Vector3, hint: THRE
   return result;
 }
 
+/**
+ * Two-bone IK with the middle joint biased toward a world-space aim point: the knee (or elbow) sits on the reachable
+ * circle closest to that aim, while the tip reaches `target` exactly. Ground contacts need this — a knee inside a
+ * thigh pair, an elbow over a shoulder — where a free bend plane picks anatomically wrong solutions.
+ */
+function solveAimedLimb(sk: Skeleton, n: LimbNames, aim: THREE.Vector3, target: THREE.Vector3): number {
+  const rootJ = sk.joints[n.root];
+  const parent = n.parent === "pelvis" ? sk.root : sk.joints[n.parent];
+  sk.root.updateMatrixWorld(true);
+  const S = worldPos(rootJ);
+  const d = target.clone().sub(S);
+  const dist = THREE.MathUtils.clamp(d.length(), Math.abs(n.l1 - n.l2) + 0.005, n.l1 + n.l2 - 0.002);
+  const dHat = d.normalize();
+  const x = (n.l1 * n.l1 - n.l2 * n.l2 + dist * dist) / (2 * dist);
+  const h = Math.sqrt(Math.max(0, n.l1 * n.l1 - x * x));
+  const base = S.clone().addScaledVector(dHat, x);
+  let p = aim.clone().sub(S);
+  p.addScaledVector(dHat, -p.dot(dHat));
+  if (p.lengthSq() < 1e-8) p.set(0, 1, 0);
+  p.normalize();
+  const K = base.clone().addScaledVector(p, h);
+  const A = S.clone().addScaledVector(dHat, dist);
+  const u = K.clone().sub(S).normalize();
+  const f = A.clone().sub(K).normalize();
+  let z = f.clone().negate();
+  z.addScaledVector(u, -z.dot(u));
+  if (z.lengthSq() < 1e-8) z.set(0, 0, 1);
+  z.normalize();
+  const y = u.clone().negate();
+  const xAxis = new THREE.Vector3().crossVectors(y, z).normalize();
+  z.crossVectors(xAxis, y).normalize();
+  const q = basis(xAxis, y, z);
+  rootJ.quaternion.copy(worldQuat(parent).invert().multiply(q));
+  applyJoint(sk, n.mid, Math.acos(THREE.MathUtils.clamp(u.dot(f), -1, 1)) / D2R);
+  sk.root.updateMatrixWorld(true);
+  return worldPos(sk.joints[n.tip]).distanceTo(target);
+}
+
 /** Rotate a joint by a world-space rotation and clamp the result to its limits. */
 function rotateJointWorld(sk: Skeleton, name: JointName, dq: THREE.Quaternion): void {
   const g = sk.joints[name];
@@ -248,8 +304,11 @@ export function solvePose(id: string, spec: PoseSpec, report: SolveReport): Pose
     }
     const handOffset = arm ? HAND_OFFSET : 0;
     const rootOk = () => withinLimits(names.root, quaternionToJoint(names.root, sk.joints[names.root].quaternion), 0.5);
-    let miss = solveLimb(sk, names, to, hint, handOffset);
-    if (!rootOk()) {
+    const aim = arm ? t.elbowAt : (t as FootTarget).kneeAt;
+    let miss = aim
+      ? solveAimedLimb(sk, names, v3(resolve(aim, c)), arm ? to.clone().add(to.clone().sub(worldPos(sk.joints[names.root])).normalize().multiplyScalar(handOffset)) : to)
+      : solveLimb(sk, names, to, hint, handOffset);
+    if (!aim && !rootOk()) {
       // The bend plane decides the twist about the upper bone: rotate the hint around the limb axis until the joint fits.
       const axis = to.clone().sub(worldPos(sk.joints[names.root])).normalize();
       for (const deg of [20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 120, -120, 140, -140, 160, -160, 180]) {
@@ -282,13 +341,26 @@ export function solvePose(id: string, spec: PoseSpec, report: SolveReport): Pose
   // Wrists, ankles, neck, head and hinges take whatever the targets imply: clamp them (the error is a few degrees at most).
   for (const key of ["you", "them"] as const) {
     const sk = figs[key];
-    for (const name of ["l_wrist", "r_wrist", "l_ankle", "r_ankle", "neck", "head", "l_elbow", "r_elbow", "l_knee", "r_knee", "torso", "chest"] as const) {
+    for (const name of ["l_wrist", "r_wrist", "l_ankle", "r_ankle", "neck", "head", "l_elbow", "r_elbow", "l_knee", "r_knee", "torso", "chest", "l_arm", "r_arm", "l_leg", "r_leg"] as const) {
       const v = quaternionToJoint(name, sk.joints[name].quaternion);
       if (!withinLimits(name, v, 0.2)) jointQuaternion(name, clampJoint(name, v), sk.joints[name].quaternion);
     }
   }
+  if (spec.targets?.length) {
+    for (const key of ["you", "them"] as const) {
+      const targets = spec.targets.filter(t => t.fig === key).map(t => ({ joint: t.joint, weight: t.weight, to: resolve(t.to, c) }));
+      if (!targets.length) continue;
+      const refined = refineFigure(readFigurePose(figs[key]), targets);
+      applyFigurePose(figs[key], refined);
+    }
+  }
   const out = {} as Record<FigureKey, FigurePose>;
   for (const key of ["you", "them"] as const) {
+    // The numeric refiner may start from an out-of-limit IK fallback; clamp every joint before reading the pose.
+    for (const name of JOINT_NAMES) {
+      const value = quaternionToJoint(name, figs[key].joints[name].quaternion);
+      if (!withinLimits(name, value, 0.2)) jointQuaternion(name, clampJoint(name, value), figs[key].joints[name].quaternion);
+    }
     applyFigurePose(figs[key], readFigurePose(figs[key]));
     out[key] = readFigurePose(figs[key]);
     for (const name of JOINT_NAMES) {

@@ -1,5 +1,5 @@
-import type { FigureKey, PoseSpec } from "../solve.ts";
-import { duo, flat, foot, hand, kneel, on, other, prone, stand } from "../kit.ts";
+import type { FigSpec, FigureKey, PoseSpec } from "../solve.ts";
+import { bodyPoint, duo, flat, foot, hand, kneel, on, other, prone, stand } from "../kit.ts";
 
 const neutral: PoseSpec = {
   you: stand(0, -0.62, 0, {
@@ -68,37 +68,46 @@ const bodylock: PoseSpec = {
 function frontHeadlock(a: FigureKey): PoseSpec {
   const b = other(a);
   return duo(a,
-    stand(0, -0.5, 0, {
-      bend: [24, 0, 0], look: on(b, "head"),
+    stand(0, -0.45, 0, {
+      bend: [46, 0, 0], noReach: true, look: on(b, "head"),
       rh: hand(on(b, "head", [0, -0.02, 0.1]), [-0.8, -0.2, -0.5]),
       lh: hand(on(b, "r_wrist", [0, 0, 0]), [0.8, 0.2, -0.3]),
       lf: flat(0.28, -0.35, 0), rf: flat(-0.28, -0.8, 0),
-    }, 0.16),
-    stand(0, 0.28, 180, {
-      bend: [65, 0, 0], neck: [-15, 0, 0],
+    }, 0.08),
+    stand(0, 0.22, 180, {
+      bend: [140, 0, 0], neck: [22, 0, 0], noReach: true,
       lh: hand(on(a, "pelvis", [0.2, 0.0, 0.12]), [0.5, 0.5, 0.8]),
       rh: hand(on(a, "pelvis", [-0.2, 0.0, 0.12]), [-0.5, 0.5, 0.8]),
       lf: flat(-0.25, 0.5, 180), rf: flat(0.25, 0.7, 180),
-    }, 0.22),
+    }, 0.04),
   );
 }
 
-/** Turtle. B (defender) is compact on knees and elbows facing -z, head tucked. A rides behind with the chest on B's back, a seatbelt in. */
+/** Turtle. B (defender) is compact on knees and elbows facing -z, head tucked. A rides behind with the chest on B's
+ * back and a seatbelt around the chest; A's arms wrap the torso instead of reaching past the head. */
 function turtle(a: FigureKey): PoseSpec {
   const b = other(a);
-  const t = kneel(0, 0.15, 180, {
-    rot: [90, 180, 0], neck: [-22, 0, 0], head: [-8, 0, 0], noReach: true,
-    lh: hand([0.11, 0.07, -0.56], [0.2, -1, 0.5], [0, 0, -1]),
-    rh: hand([-0.11, 0.07, -0.56], [-0.2, -1, 0.5], [0, 0, -1]),
-  }, { width: 0.26, hipsY: 0.46 });
-  return duo(a,
-    kneel(0, 0.47, 180, {
-      look: on(b, "head"),
-      lh: hand(on(b, "neck", [0.1, 0.0, 0.0]), [0.6, 0.8, 0.3]),
-      rh: hand(on(b, "torso", [-0.12, -0.12, 0.0]), [-0.6, 0.8, 0.3]),
-    }, { width: 0.62, lean: 70, hipsY: 0.52 }),
-    t,
-  );
+  const shell: FigSpec = kneel(0, 0.14, 180, {
+    bend: [98, 0, 0], neck: [-20, 0, 0], head: [-10, 0, 0], noReach: true,
+    lh: hand([0.2, 0.05, -0.2], [0.2, -1, 0.5], [0, 0, -1]),
+    rh: hand([-0.2, 0.05, -0.2], [-0.2, -1, 0.5], [0, 0, -1]),
+  }, {
+    width: 0.3, hipsY: 0.26,
+    lf: foot([0.24, 0.09, 0.26], { kneeAt: [0.22, 0.08, -0.02], toe: [0, 0.2, 1], up: [0, -1, 0] }),
+    rf: foot([-0.24, 0.09, 0.26], { kneeAt: [-0.22, 0.08, -0.02], toe: [0, 0.2, 1], up: [0, -1, 0] }),
+  });
+  const rider: FigSpec = {
+    hips: [0, 0.34, 0.56], rot: [0, 180, 0], torso: [46, 0, 0], chest: [24, 0, 0], noReach: true, look: on(b, "head"),
+    // Seatbelt around the shell's chest, hands together under the near shoulder.
+    lh: hand([0.12, 0.32, 0.04], [0.4, 0.6, 0.4]),
+    rh: hand([-0.12, 0.3, 0.08], [-0.4, 0.6, 0.4]),
+    lf: foot([-0.11, 0.2, 0.14], { kneeAt: [-0.42, 0.3, 0.4], toe: [0.3, 0, 1], up: [0, 1, 0] }),
+    rf: foot([-0.32, 0.09, 0.92], { kneeAt: [-0.3, 0.08, 0.56], toe: [0, -0.2, 1], up: [0, -1, 0] }),
+  };
+  return duo(a, rider, shell, {
+    camera: { az: 115, el: 48, dist: 2.8, target: [0, 0.35, 0.2] },
+    order: [`${b}.lh`, `${b}.rh`, `${b}.lf`, `${b}.rf`, `${a}.lf`, `${a}.rf`, `${a}.lh`, `${a}.rh`],
+  });
 }
 
 export const STANDING: Record<string, PoseSpec> = {

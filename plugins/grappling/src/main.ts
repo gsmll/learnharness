@@ -6,12 +6,17 @@ import { mountLibrary } from "./ui/library.ts";
 import { mountMap } from "./ui/map.ts";
 import { mountMatLog } from "./ui/matlog.ts";
 import { mountPlay } from "./ui/play/index.ts";
+import { mountRoll } from "./ui/roll/index.ts";
 import { mountSpar } from "./ui/spar.ts";
+import { mountToday } from "./ui/today/index.ts";
+import { mountMore } from "./ui/today/more.ts";
 import { registerPracticeRenderers } from "./ui/practice.ts";
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: "play", label: "Play" }, { id: "map", label: "Map" }, { id: "library", label: "Library" }, { id: "matlog", label: "Log" }, { id: "spar", label: "Spar" },
+  { id: "today", label: "Today" }, { id: "study", label: "Study" }, { id: "roll", label: "Roll" }, { id: "map", label: "Map" }, { id: "matlog", label: "Log" }, { id: "more", label: "More" },
 ];
+/** Tabs reachable through More, not rendered in the tab row. */
+const HIDDEN_TABS: TabId[] = ["library", "spar"];
 const VIEW_ID = "grappling";
 const ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="8" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.2 7l9.6.8M6.3 8.2l4.6 7.7M17.7 10.2l-4.4 5.8"/></svg>';
 
@@ -58,7 +63,7 @@ export function activate(ctx: PluginFrontendContext): () => void {
   disposers.push(ctx.onNotification(ev => {
     app.emit(`notify:${ev.topic}`);
     if (ev.topic === "graph-changed") void refresh(true);
-    else if (["spar-changed", "matlog-changed", "settings-changed", "agents-changed", "mastery-changed"].includes(ev.topic)) void refresh();
+    else if (["spar-changed", "matlog-changed", "settings-changed", "agents-changed", "mastery-changed", "roll-changed", "play-changed", "today-changed"].includes(ev.topic)) void refresh();
   }));
   disposers.push(ctx.onResync(() => void refresh(true)));
   void refresh(true).catch(() => undefined);
@@ -86,16 +91,21 @@ export function activate(ctx: PluginFrontendContext): () => void {
         buttons.set(t.id, b);
         tabs.insertBefore(b, tabs.querySelector(".gr-spacer"));
       }
-      const liveDot = h("span", { class: "gr-live-dot", title: "A roll is in progress", attrs: { hidden: "" } });
-      buttons.get("spar")!.append(liveDot);
-      const mounts: Record<TabId, (a: App, c: HTMLElement, s: AbortSignal) => () => void> = { play: mountPlay, map: mountMap, library: mountLibrary, matlog: mountMatLog, spar: mountSpar };
+      const liveDot = h("span", { class: "gr-live-dot", title: "A text roll is in progress", attrs: { hidden: "" } });
+      buttons.get("more")!.append(liveDot);
+      const rollDot = h("span", { class: "gr-live-dot", title: "A roll is in progress", attrs: { hidden: "" } });
+      buttons.get("roll")!.append(rollDot);
+      const mounts: Record<TabId, (a: App, c: HTMLElement, s: AbortSignal) => () => void> = {
+        today: mountToday, roll: mountRoll, study: mountPlay, map: mountMap, library: mountLibrary, matlog: mountMatLog, spar: mountSpar, more: mountMore,
+      };
       function show(tab: TabId): void {
         if (!alive) return;
         child?.abort();
         cleanup?.();
         body.replaceChildren();
         app.tab = tab;
-        for (const [id, b] of buttons) { b.classList.toggle("gr-tab-active", id === tab); b.setAttribute("aria-selected", String(id === tab)); }
+        const shown = HIDDEN_TABS.includes(tab) ? "more" : tab;
+        for (const [id, b] of buttons) { b.classList.toggle("gr-tab-active", id === shown); b.setAttribute("aria-selected", String(id === shown)); }
         child = new AbortController();
         const sig = AbortSignal.any([child.signal, signal]);
         const host = h("div", { class: "gr-tabbody" });
@@ -103,7 +113,10 @@ export function activate(ctx: PluginFrontendContext): () => void {
         try { cleanup = mounts[tab](app, host, sig); } catch (e) { host.append(h("p", { class: "gr-error", text: e instanceof Error ? e.message : String(e) })); }
       }
       app.registerTabSwitcher(show);
-      const syncLive = () => { if (app.state.activeSpar) liveDot.removeAttribute("hidden"); else liveDot.setAttribute("hidden", ""); };
+      const syncLive = () => {
+        liveDot.toggleAttribute("hidden", !app.state.activeSpar);
+        rollDot.toggleAttribute("hidden", !app.state.activeRoll || app.state.activeRoll.over);
+      };
       app.subscribe(topic => { if (topic === "state") syncLive(); }, signal);
       body.append(h("p", { class: "gr-muted", text: "Loading the graph…" }));
       void refresh(true).then(() => { syncLive(); show(app.tab); }, e => { body.replaceChildren(h("p", { class: "gr-error", text: e instanceof Error ? e.message : String(e) })); });

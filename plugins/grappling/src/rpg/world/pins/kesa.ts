@@ -445,9 +445,9 @@ export function kesa(r: Region) {
     { you: ["wrist pinned", "figure-four forming"], them: ["bridge", "pull the hand"], p: ["isolate", "fulcrum"] });
   r.opt(KA, "americana", "Americana", "submission", {
     g: "t.kuzure-americana", req: ["wrist flat on the mat", "elbow bent about 90 degrees"],
-    why: "The wrist is pinned; drag it along the mat toward their hip with the elbow low, then lift the elbow only at the end.",
-    risk: "Wrist off the mat shifts the stress to the elbow.",
-    steps: ["Pin the wrist", "Lock the figure-four", "Drag the wrist along the mat toward their hip, keeping the elbow low", "Lift the elbow only at the end"],
+    why: "The wrist is pinned; drag it along the mat toward their hip while the elbow lifts, so the shoulder rotates like a paintbrush.",
+    risk: "Wrist off the mat shifts the stress to the elbow; pushing the elbow toward the head removes the angle.",
+    steps: ["Pin the wrist", "Lock the figure-four", "Drag the wrist along the mat toward their hip while the elbow lifts", "Stop at the tap"],
     p: ["isolate", "fulcrum"],
   }, [
     ["sit.kuzure-kesa.top.tap-americana", 3, "success", "cannot lift the wrist"],

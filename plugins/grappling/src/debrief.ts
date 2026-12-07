@@ -1,9 +1,11 @@
 import type { PluginModelSpec } from "learnharness-plugin-api";
 import { catalogText, indexGraph, slugify, type GraphIndex } from "./graph.ts";
+import { situationsAt } from "./holes.ts";
 import { applyEvent, outcomeToEvent } from "./mastery.ts";
+import type { WorldIndex } from "./rpg/engine.ts";
 import { validateGraph } from "./schema.ts";
 import {
-  FAMILIES, type DebriefProposal, type DebriefResult, type Graph, type GraphEdge, type GraphNode, type MatLogEntry, type Perspective, type Settings, type Store,
+  FAMILIES, type DebriefEvent, type DebriefProposal, type DebriefResult, type Graph, type GraphEdge, type GraphNode, type ItemMastery, type MatLogEntry, type Perspective, type Settings, type Store,
 } from "./types.ts";
 
 export const DEBRIEF_WORKER_ID = "grappling-debrief";
@@ -50,6 +52,7 @@ export const DEBRIEF_RESULT_SCHEMA = {
           note: str("What happened."),
           missingPrerequisite: str("REQUIRED for stall and failure: the missing mechanical ingredient, for example 'no inside position on the far hip' or 'did not break posture first'."),
           prerequisiteId: str("Graph id of the prerequisite position or principle, when one exists."),
+          opponentReaction: str("REQUIRED for failure: what the opponent actually did that beat the attempt, in their terms ('he clamped my wrist to his chest', 'he turned his chin away and framed'). This selects the dilemma branch."),
         },
       },
     },
@@ -69,6 +72,11 @@ export const DEBRIEF_RESULT_SCHEMA = {
         },
       },
     },
+    clarifyingQuestions: {
+      type: "array", maxItems: 3,
+      description: "First pass only: 2–3 questions whose answers would change the diagnosis (what grip he had, which way he turned, whether the arm was isolated). Empty on the final pass.",
+      items: { type: "string" },
+    },
   },
 } as const;
 
@@ -77,11 +85,13 @@ export const DEBRIEF_INSTRUCTIONS = [
   "Use only graph ids from the catalog in the prompt. You may call grappling_graph_query to look up an id. Never invent an id: if the learner names something that is not in the catalog, put it under proposals instead.",
   "Map what happened to events: every attempted technique, position or edge gets one event with outcome success, stall or failure. mode is 'live' for live rolling or sparring, 'drilled' for cooperative or positional drilling.",
   "For every stall or failure you MUST give missingPrerequisite: the specific mechanical ingredient that was missing, phrased as a control condition (inside position, head control, hip angle, frame, grip, posture), not as 'bad technique'. Use the submission's controlPrerequisites from the graph where they apply.",
+  "For every failure you MUST also give opponentReaction: what the opponent actually did, in their terms. It selects the dilemma branch, so prefer a concrete tell ('clamped my wrist to his chest', 'turned his chin away and framed', 'posted his near hand and came up') over 'he defended'.",
   "Do not infer success the learner did not state. Prefer fewer, accurate events over many guessed ones. Keep the learner's voice in notes.",
+  "First pass: if a detail would change the diagnosis (which grip he had, which way he turned, whether the arm was isolated, whether you were on your side or flat), ask 2–3 short clarifyingQuestions and return your best draft. Do not pretend to know. Final pass (the answers are in the prompt): set clarifyingQuestions to [] and commit the result.",
   "Finish by calling submit_result with the structured result.",
 ].join("\n");
 
-export function buildDebriefPrompt(p: { kind: "matlog" | "spar"; text: string; date?: string; partnerNotes?: string; settings: Settings; graph: Graph }): string {
+export function buildDebriefPrompt(p: { kind: "matlog" | "spar"; text: string; date?: string; partnerNotes?: string; settings: Settings; graph: Graph; answers?: string[]; questions?: string[] }): string {
   const parts = [
     p.kind === "matlog" ? "Debrief this mat log." : "Debrief this simulated roll (a text roll against a model opponent, not live training). Count only what the learner actually did.",
     p.date ? `Date: ${p.date}` : "",
@@ -89,6 +99,11 @@ export function buildDebriefPrompt(p: { kind: "matlog" | "spar"; text: string; d
     `Athlete: ${p.settings.profile.belt} belt, ${p.settings.profile.weightLb} lb. Ruleset: ${p.settings.ruleset}. ${p.settings.gi === "gi" ? "Gi" : "No-gi"}.`,
     "", "LOG:", p.text.trim(), "", "GRAPH CATALOG (use these ids):", catalogText(p.graph),
   ];
+  if (p.questions?.length && p.answers?.length) {
+    parts.push("", "CLARIFYING ANSWERS (the learner answered your questions):");
+    p.questions.forEach((q, i) => parts.push(`Q: ${q}`, `A: ${p.answers?.[i]?.trim() || "(no answer)"}`));
+    parts.push("This is the final pass: set clarifyingQuestions to [] and commit the structured result.");
+  }
   return parts.filter(x => x !== "").join("\n");
 }
 
@@ -101,6 +116,7 @@ export function validateDebriefResult(raw: unknown, ix: GraphIndex): void {
   for (const [i, ev] of (r.events ?? []).entries()) {
     if (!known(ev.target)) problems.push(`events[${i}].target "${ev.target}" is not a graph id. Use an id from the catalog or move it to proposals.`);
     if (ev.outcome !== "success" && !ev.missingPrerequisite?.trim() && !ev.prerequisiteId) problems.push(`events[${i}] (${ev.target}) ${ev.outcome}: missingPrerequisite is required.`);
+    if (ev.outcome === "failure" && !ev.opponentReaction?.trim()) problems.push(`events[${i}] (${ev.target}) failure: opponentReaction is required (what did he do that beat it?).`);
     if (ev.prerequisiteId && !known(ev.prerequisiteId)) problems.push(`events[${i}].prerequisiteId "${ev.prerequisiteId}" is not a graph id.`);
   }
   for (const [i, round] of (r.rounds ?? []).entries()) for (const [j, s] of round.steps.entries()) {
@@ -111,28 +127,86 @@ export function validateDebriefResult(raw: unknown, ix: GraphIndex): void {
     for (const id of p.relatedTo ?? []) if (!known(id)) problems.push(`proposals[${i}].relatedTo "${id}" is not a graph id.`);
     if (ix.graph.nodes.some(n => n.name.toLowerCase() === p.name.trim().toLowerCase())) problems.push(`proposals[${i}] "${p.name}" already exists in the catalog; use its id in events instead.`);
   }
+  if (r.clarifyingQuestions !== undefined) {
+    if (!Array.isArray(r.clarifyingQuestions) || r.clarifyingQuestions.length > 3) problems.push("clarifyingQuestions must be an array of at most 3 questions.");
+    else if (r.clarifyingQuestions.some(q => typeof q !== "string" || !q.trim())) problems.push("clarifyingQuestions entries must be non-empty strings.");
+  }
   if (problems.length) throw new Error(problems.slice(0, 12).join("\n"));
 }
 
-export interface ApplySummary { eventsApplied: number; proposalsAdded: number; skipped: string[] }
+const STOP: Record<string, true> = Object.fromEntries(["the", "and", "his", "her", "him", "she", "they", "them", "that", "this", "with", "from", "into", "onto", "then", "when", "what", "your", "you", "had", "has", "was", "were", "did", "does", "for", "but", "not", "out", "off", "over", "under", "away", "down", "back", "keeps", "kept", "gets", "got"].map(w => [w, true as const]));
+function reactionTokens(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !STOP[w]);
+}
+
+function positionForEvent(ix: GraphIndex, target: string): string | undefined {
+  const node = ix.node.get(target);
+  if (node?.kind === "position") return node.id;
+  if (node?.kind === "submission") return (ix.inc.get(target) ?? []).find(e => ix.node.get(e.from)?.kind === "position")?.from;
+  const edge = ix.edge.get(target);
+  if (edge) return ix.node.get(edge.from)?.kind === "position" ? edge.from : undefined;
+  return undefined;
+}
+
+/**
+ * Point each failure at the dilemma branch the opponent's reaction selected and
+ * at a Study situation that teaches the branch. Pure; mutates the result events.
+ */
+export function enrichDebriefEvents(ix: GraphIndex, world: WorldIndex | undefined, events: DebriefEvent[]): void {
+  for (const ev of events) {
+    const position = positionForEvent(ix, ev.target);
+    if (!position) continue;
+    if (ev.opponentReaction) {
+      const wanted = new Set(reactionTokens(ev.opponentReaction));
+      let best: { id: string; to: string; score: number } | undefined;
+      const sources = new Set<string>([position, ...(ix.node.get(ev.target) ? [ev.target] : [])]);
+      for (const from of sources) {
+        for (const e of ix.out.get(from) ?? []) {
+          if (e.kind !== "dilemma") continue;
+          let score = 0;
+          for (const t of reactionTokens(e.reaction)) if (wanted.has(t)) score++;
+          if (score > 0 && (!best || score > best.score)) best = { id: e.id, to: e.to, score };
+        }
+      }
+      if (best) {
+        ev.dilemmaId = best.id;
+        if (world) ev.situationId = situationsAt(world, best.to)[0]?.id ?? situationsAt(world, position)[0]?.id;
+      }
+    }
+    if (!ev.situationId && world) ev.situationId = situationsAt(world, position)[0]?.id;
+  }
+}
+
+export interface ApplySummary { eventsApplied: number; proposalsAdded: number; proposalIds: string[]; skipped: string[] }
 
 /** Write mastery evidence and pending proposals from a debrief. `sim` weights live work less. */
-export function applyDebrief(store: Store, result: DebriefResult, ix: GraphIndex, opts: { mode: "matlog" | "spar"; now: number }): ApplySummary {
-  const summary: ApplySummary = { eventsApplied: 0, proposalsAdded: 0, skipped: [] };
+export function applyDebrief(
+  store: Store,
+  result: DebriefResult,
+  ix: GraphIndex,
+  opts: { mode: "matlog" | "spar"; now: number; at?: number; partnerNotes?: string; world?: WorldIndex },
+): ApplySummary {
+  const summary: ApplySummary = { eventsApplied: 0, proposalsAdded: 0, proposalIds: [], skipped: [] };
+  const t = opts.at ?? opts.now;
+  enrichDebriefEvents(ix, opts.world, result.events);
   for (const ev of result.events) {
     if (!ix.node.has(ev.target) && !ix.edge.has(ev.target)) { summary.skipped.push(ev.target); continue; }
     const mode = opts.mode === "spar" ? "sim" : ev.mode;
-    const mapped = outcomeToEvent(mode, ev.outcome);
+    const mapped = outcomeToEvent(mode, ev.outcome, opts.partnerNotes);
     store.mastery[ev.target] = applyEvent(store.mastery[ev.target], {
-      ...mapped, source: opts.mode === "spar" ? "spar" : "matlog",
-      ...(ev.note || ev.missingPrerequisite ? { note: [ev.note, ev.missingPrerequisite ? `missing: ${ev.missingPrerequisite}` : ""].filter(Boolean).join(" · ") } : {}),
+      ...mapped, source: opts.mode === "spar" ? "spar" : "matlog", t,
+      ...(ev.note || ev.missingPrerequisite || ev.opponentReaction ? {
+        note: [ev.note, ev.missingPrerequisite ? `missing: ${ev.missingPrerequisite}` : "", ev.opponentReaction ? `they: ${ev.opponentReaction}` : ""].filter(Boolean).join(" · "),
+      } : {}),
     }, opts.now);
     summary.eventsApplied++;
   }
   for (const p of result.proposals) {
     const exists = store.proposals.some(x => x.kind === p.kind && x.name.toLowerCase() === p.name.toLowerCase() && x.status !== "rejected");
     if (exists) continue;
-    store.proposals.push({ ...p, id: `prop.${slugify(p.name)}.${opts.now.toString(36)}${summary.proposalsAdded}`, status: "pending" });
+    const id = `prop.${slugify(p.name)}.${opts.now.toString(36)}${summary.proposalsAdded}`;
+    store.proposals.push({ ...p, id, status: "pending" });
+    summary.proposalIds.push(id);
     summary.proposalsAdded++;
   }
   return summary;
@@ -196,6 +270,8 @@ export interface DebriefDeps {
   save: () => void;
   now: () => number;
   notify: (topic: string) => void;
+  /** Authored situation world, for mapping a reaction to a Study situation. */
+  world?: () => WorldIndex;
 }
 export interface DebriefRequest {
   holder: { debrief?: DebriefRecord };
@@ -205,16 +281,31 @@ export interface DebriefRequest {
   partnerNotes?: string;
   model: PluginModelSpec;
   requestId: string;
+  /** Final pass: the learner's answers to the first pass's questions. */
+  answers?: string[];
+  questions?: string[];
+  /** Local noon of the training date; evidence is timed to the session. */
+  at?: number;
 }
 
-/** Start the debrief worker and apply its result when it finishes. Resolves with the final record. */
+/**
+ * Start the debrief worker. The first pass may come back with 2–3 clarifying
+ * questions; the record then waits in `clarifying` until the UI sends answers and
+ * a second pass commits the result. Evidence is written once, on the final pass.
+ */
 export async function runDebrief(deps: DebriefDeps, req: DebriefRequest): Promise<DebriefRecord> {
   const s = deps.store();
   const ix = deps.graph();
-  const prompt = buildDebriefPrompt({ kind: req.kind, text: req.text, ...(req.date ? { date: req.date } : {}), ...(req.partnerNotes ? { partnerNotes: req.partnerNotes } : {}), settings: s.settings, graph: ix.graph });
+  const finalPass = !!req.answers?.length;
+  const prompt = buildDebriefPrompt({
+    kind: req.kind, text: req.text, ...(req.date ? { date: req.date } : {}), ...(req.partnerNotes ? { partnerNotes: req.partnerNotes } : {}),
+    settings: s.settings, graph: ix.graph, ...(req.answers?.length ? { answers: req.answers } : {}), ...(req.questions?.length ? { questions: req.questions } : {}),
+  });
   let task: { id: string };
   try {
-    task = deps.workers.start(DEBRIEF_WORKER_ID, { requestId: req.requestId, input: { kind: req.kind }, prompt, model: req.model, purpose: "user" });
+    task = deps.workers.start(DEBRIEF_WORKER_ID, {
+      requestId: req.requestId, input: { kind: req.kind, final: finalPass }, prompt, model: req.model, purpose: "user",
+    });
   } catch (error) {
     req.holder.debrief = { status: "failed", error: error instanceof Error ? error.message : String(error) };
     deps.save(); deps.notify("matlog-changed");
@@ -229,9 +320,34 @@ export async function runDebrief(deps: DebriefDeps, req: DebriefRequest): Promis
     try {
       const result = outcome.result as DebriefResult;
       validateDebriefResult(result, deps.graph());
+      const present = (deps.store().matlog as { debrief?: DebriefRecord }[]).includes(req.holder)
+        || (deps.store().spar as { debrief?: DebriefRecord }[]).includes(req.holder);
+      if (!present) {
+        req.holder.debrief = { status: "failed", taskId: task.id, error: "The entry was deleted while the debrief was running." };
+        deps.save(); deps.notify("matlog-changed");
+        return req.holder.debrief;
+      }
       const now = deps.now();
-      applyDebrief(deps.store(), result, deps.graph(), { mode: req.kind, now });
-      req.holder.debrief = { status: "succeeded", taskId: task.id, result, appliedAt: now };
+      const questions = (result.clarifyingQuestions ?? []).map(q => q.trim()).filter(Boolean).slice(0, 3);
+      if (!finalPass && questions.length) {
+        req.holder.debrief = { status: "clarifying", taskId: task.id, result, questions };
+      } else {
+        delete result.clarifyingQuestions;
+        const before: Record<string, ItemMastery | null> = {};
+        for (const ev of result.events) {
+          if (ev.target in before) continue;
+          before[ev.target] = deps.store().mastery[ev.target] ? structuredClone(deps.store().mastery[ev.target]!) : null;
+        }
+        const summary = applyDebrief(deps.store(), result, deps.graph(), {
+          mode: req.kind, now, ...(req.at !== undefined ? { at: req.at } : {}), ...(req.partnerNotes ? { partnerNotes: req.partnerNotes } : {}),
+          ...(deps.world ? { world: deps.world() } : {}),
+        });
+        req.holder.debrief = {
+          status: "succeeded", taskId: task.id, result, appliedAt: now,
+          masteryBefore: before, proposalIds: summary.proposalIds, trainingAt: req.at ?? now,
+          ...(req.answers?.length ? { answers: req.answers, questions: req.questions ?? [] } : {}),
+        };
+      }
     } catch (error) {
       req.holder.debrief = { status: "failed", taskId: task.id, error: error instanceof Error ? error.message : String(error) };
     }

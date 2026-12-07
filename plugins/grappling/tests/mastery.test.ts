@@ -19,9 +19,24 @@ test("tiers: review → learned, drill → drilled, live → hit-live", () => {
   assert.equal(deriveState(live), "hit-live");
 });
 
-test("sim successes count as drilled, never hit-live", () => {
+test("sim successes are rehearsed, never drilled or hit-live", () => {
   const m = applyEvent(undefined, { kind: "sim", rating: 3, source: "spar" }, T0);
-  assert.equal(deriveState(m), "drilled");
+  assert.equal(deriveState(m), "rehearsed");
+  assert.equal(viewOf(m, T0 + 1000).canDo, false, "a simulator rep is not a mat rep");
+  assert.equal(viewOf(m, T0 + 1000).canRead, true);
+});
+
+test("channels keep can-read and can-do apart, each with its own card", () => {
+  const read = applyEvent(undefined, { kind: "decide", rating: 3, source: "practice" }, T0);
+  assert.equal(deriveState(read), "read");
+  assert.equal(viewOf(read, T0 + 1000).canRead, true);
+  assert.equal(viewOf(read, T0 + 1000).canDo, false);
+  const drilled = applyEvent(read, { kind: "drill", rating: 3, source: "matlog" }, T0 + DAY);
+  assert.equal(deriveState(drilled), "drilled");
+  assert.equal(viewOf(drilled, T0 + 2 * DAY).canDo, true);
+  assert.ok(drilled.channels.decide.card.stability > 0);
+  assert.ok(drilled.channels.drill.card.stability > 0);
+  assert.notEqual(drilled.channels.decide.card.due, drilled.channels.drill.card.due);
 });
 
 test("a recent live failure flips an item to failing, a later success recovers it", () => {
@@ -66,11 +81,13 @@ test("manual marks translate into evidence; unknown resets", () => {
   assert.equal(applyMark(m, "unknown", T0 + 2 * DAY), undefined);
 });
 
-test("debrief outcomes map to evidence, live successes rate higher than drilled", () => {
-  assert.deepEqual(outcomeToEvent("live", "success"), { kind: "live", rating: 4 });
+test("debrief outcomes map to evidence: live success defaults to Good, stall is Hard, a tougher partner is Harder", () => {
+  assert.deepEqual(outcomeToEvent("live", "success"), { kind: "live", rating: 3 });
   assert.deepEqual(outcomeToEvent("drilled", "success"), { kind: "drill", rating: 3 });
   assert.deepEqual(outcomeToEvent("sim", "failure"), { kind: "sim", rating: 1 });
-  assert.equal(outcomeToEvent("live", "stall").rating, 1);
+  assert.equal(outcomeToEvent("live", "stall").rating, 2);
+  assert.equal(outcomeToEvent("live", "success", "Sam, black belt").rating, 2);
+  assert.equal(outcomeToEvent("live", "success", "a first-week white belt").rating, 3);
 });
 
 test("event history is capped but counters persist", () => {

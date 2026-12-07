@@ -1,5 +1,5 @@
 import type { FigSpec, FigureKey, PoseSpec } from "../solve.ts";
-import { duo, flat, foot, hand, kneel, on, other, stand, supine } from "../kit.ts";
+import { bodyPoint, duo, flat, foot, hand, kneel, on, other, rotFromAxes, stand, supine } from "../kit.ts";
 
 /** Single leg: you drive in on one knee with their right leg lifted in both arms, head inside; they post on you. */
 const singleLeg: PoseSpec = {
@@ -22,30 +22,46 @@ const singleLeg: PoseSpec = {
 function halfVariant(a: FigureKey, kind: "shield" | "deep"): PoseSpec {
   const b = other(a);
   if (kind === "shield") {
-    return duo(a,
-      supine(0, 0, 180, {
-        bend: [20, 0, 20], look: on(b, "head"),
-        lh: hand(on(b, "neck", [0.05, 0, 0.02]), [1, -0.6, 0]), rh: hand(on(b, "l_arm", [0, -0.1, 0.02]), [-1, -0.5, 0]),
-        lf: foot(on(b, "chest", [0.2, 0.0, 0.14]), { knee: [0.6, 1, -0.5] }),
-        rf: foot(on(b, "r_ankle", [-0.07, 0.04, -0.04]), { knee: [-0.4, 1, 0.2] }),
-      }),
-      kneel(0, 0.42, 180, {
-        bend: [30, 0, 0], look: on(a, "head"),
-        lh: hand(on(a, "pelvis", [0.2, 0.0, 0.05]), [1, 0.3, 0.3]), rh: hand(on(a, "head", [0, 0.02, 0.1]), [1, 0.5, 0.2]),
-      }, { width: 0.3, hipsY: 0.46, lf: flat(-0.4, 0.3, 180, [-1, 0.3, -0.6]), rf: foot([0.05, 0.08, 0.8], { toe: [0, -0.6, 1], up: [0, -1, 0], knee: [0, -1, -1] }) }),
-    );
+    const bottom = supine(0, 0, 180, {
+      bend: [14, 0, 12], noReach: true, look: on(b, "head"),
+      lh: hand(bodyPoint(b, "neck", 0.15, [0.02, 0, 0.06]), [1, -0.5, 0]),
+      rh: hand(bodyPoint(b, "l_arm", 0.3, [0, 0, 0.05]), [-1, -0.5, 0]),
+      // Left shin across the top player's chest: knee high, foot planted by his near hip.
+      lf: foot([0.32, 0.1, 0.06], { kneeAt: [0.02, 0.42, 0.22], toe: [0.3, 0.2, 1], up: [0, 1, 0] }),
+      rf: foot([-0.14, 0.28, 0.38], { kneeAt: [-0.26, 0.2, 0.18], toe: [-0.4, 0.2, 1], up: [0, 1, 0] }),
+    });
+    const top = kneel(0, 0.36, 180, {
+      bend: [58, 0, 0], noReach: true, look: on(a, "head"),
+      lh: hand(on(a, "head", [0, 0.05, 0]), [0.5, 0.4, 0.2]),
+      rh: hand(on(a, "l_arm", [0, 0, 0]), [-0.5, 0.4, 0.2]),
+    }, { width: 0.4, hipsY: 0.42 });
+    return duo(a, bottom, top, {
+      camera: { az: 108, el: 36, dist: 2.7, target: [0, 0.3, 0.2] },
+      order: [`${b}.rf`, `${b}.lf`, `${a}.lf`, `${a}.rf`, `${b}.rh`, `${b}.lh`, `${a}.lh`, `${a}.rh`],
+    });
   }
-  return duo(a,
-    supine(0, -0.55, 0, {
-      bend: [28, 0, 0], look: on(b, "pelvis"),
-      lh: hand(on(b, "r_leg", [0, -0.2, 0]), [1, -0.5, 0]), rh: hand(on(b, "r_leg", [0.05, -0.3, 0]), [-1, -0.5, 0]),
-      lf: flat(0.2, -1.05, 0, [0.4, 1, 0]), rf: flat(-0.2, -1.05, 0, [-0.4, 1, 0]),
-    }),
-    kneel(0, 0.05, 180, {
-      bend: [35, 0, 0], look: [0, 0, -1.2],
-      lh: hand([0.2, 0.07, -0.62], [0.5, 0.5, 0.3], [0, 0, -1]), rh: hand([-0.2, 0.07, -0.62], [-0.5, 0.5, 0.3], [0, 0, -1]),
-    }, { width: 0.3, hipsY: 0.5 }),
-  );
+  const bottom: FigSpec = {
+    hips: [-0.12, 0.12, 0.32], rot: rotFromAxes([0, 0, -1], [1, 0, 0]), bend: [14, 0, 0], noReach: true,
+    look: on(b, "pelvis"),
+    // Head buried under the top player's hips, both arms hugging the trapped right thigh.
+    lh: hand(bodyPoint(b, "r_leg", 0.45, [0, 0, 0.08]), [0.4, -0.5, 0.2]),
+    rh: hand(bodyPoint(b, "r_leg", 0.6, [0, 0, 0.06]), [-0.3, -0.5, 0.2]),
+    lf: foot([0.12, 0.22, 0.08], { kneeAt: [0.3, 0.2, 0.22], toe: [0.3, 0.2, 1], up: [0, 1, 0] }),
+    rf: foot([-0.2, 0.2, 0.12], { kneeAt: [-0.3, 0.18, 0.28], toe: [-0.3, 0.2, 1], up: [0, 1, 0] }),
+  };
+  const top: FigSpec = {
+    hips: [0, 0.46, 0.04], rot: [0, 180, 0], torso: [40, 0, 0], chest: [16, 0, 0], noReach: true,
+    look: [0, 0.2, -1],
+    lh: hand([0.16, 0.12, 0.32], [0.5, 0.5, 0.3]),
+    rh: hand([-0.16, 0.12, 0.28], [-0.5, 0.5, 0.3]),
+    // Trapped right leg lifted forward over the bottom player; left knee on the mat wide.
+    rf: foot([0.06, 0.14, 0.52], { kneeAt: [0.12, 0.34, 0.3], toe: [0, -0.2, 1], up: [0, -1, 0] }),
+    lf: foot([-0.46, 0.09, 0.4], { kneeAt: [-0.35, 0.08, 0.16], toe: [0, 0.3, 1], up: [0, -1, 0] }),
+  };
+  return duo(a, bottom, top, {
+    camera: { az: 92, el: 56, dist: 2.2, target: [0, 0.2, 0.15] },
+    order: [`${b}.rf`, `${b}.lf`, `${a}.lf`, `${a}.rf`, `${a}.lh`, `${a}.rh`, `${b}.lh`, `${b}.rh`],
+  });
 }
 
 /**
@@ -72,15 +88,20 @@ function pass(a: FigureKey, kind: "hq" | "kneeslice" | "overunder" | "legdrag" |
       rf: flat(-0.28, 0.5, 0, [-0.5, 1, 0]),
     });
   } else if (kind === "kneeslice") {
-    top = kneel(0.3, 0.4, 180, {
+    top = {
+      hips: [0.2, 0.42, 0.32], rot: [0, 180, 0], torso: [38, 0, 0], chest: [16, 0, 0], noReach: true,
       look: on(b, "head"),
-      lh: hand(on(b, "chest", [-0.12, 0.0, -0.1]), [-0.6, 0.6, 0.2]), rh: hand(on(b, "head", [0.02, 0.0, 0.1]), [0.8, 0.5, 0.2]),
-    }, { width: 0.3, lean: 58, hipsY: 0.52,
-      lf: foot([0.28, 0.16, 0.7], { toe: [0, -0.4, 1], up: [0, -1, 0], knee: [-0.3, -0.2, -1] }),
-      rf: flat(0.62, 0.3, 180, [0.4, 1, -0.4]) });
+      rh: hand(bodyPoint(b, "neck", 0.2, [0, 0, 0]), [0.6, 0.4, 0.2]),
+      lh: hand(bodyPoint(b, "l_arm", 0.3, [0, 0, 0]), [-0.5, 0.4, 0.2]),
+      // Left knee crosses orange's right thigh; the shin lies across it, foot on the far side.
+      lf: foot([-0.34, 0.09, 0.6], { kneeAt: [-0.1, 0.12, 0.45], toe: [0, 0, 1], up: [0, -1, 0] }),
+      rf: foot([0.5, 0.09, 0.18], { kneeAt: [0.42, 0.3, 0.14], toe: [0, 0, 1], up: [0, 1, 0] }),
+    };
     bottom = supine(0, 0, 180, { noReach: true,
-      bend: [10, 0, 20], look: on(a, "head"), ...framing,
-      lf: flat(0.2, 0.52, 0, [0.3, 1, 0]), rf: flat(-0.05, 0.62, 0, [-0.3, 1, 0]),
+      bend: [8, 0, 14], look: on(a, "head"),
+      lh: hand([0.2, 0.2, -0.2], [0.5, -1, 0]), rh: hand([-0.1, 0.2, -0.1], [-0.5, -1, 0]),
+      lf: foot([0.22, 0.09, 0.55], { kneeAt: [0.32, 0.24, 0.3], toe: [0, 1, 0], up: [0, 0, -1] }),
+      rf: foot([-0.12, 0.09, 0.62], { kneeAt: [-0.2, 0.2, 0.4], toe: [0, 1, 0], up: [0, 0, -1] }),
     });
   } else if (kind === "overunder") {
     top = kneel(0.22, 0.46, 180, {
@@ -92,13 +113,16 @@ function pass(a: FigureKey, kind: "hq" | "kneeslice" | "overunder" | "legdrag" |
       lf: foot([0.34, 0.62, 0.18], { knee: [0.4, 1, -0.6] }), rf: foot([0.2, 0.66, 0.3], { knee: [0.2, 1, -0.6] }),
     });
   } else if (kind === "legdrag") {
-    top = kneel(0.56, 0.2, -90, {
-      look: on(b, "head"),
-      lh: hand(on(b, "pelvis", [0.12, 0.0, 0.1]), [0.3, 0.8, 0.3]), rh: hand(on(b, "r_arm", [0, -0.1, 0.0]), [0.3, 0.8, -0.3]),
-    }, { width: 0.4, lean: 38, hipsY: 0.46 });
+    top = kneel(0.55, 0.15, -90, {
+      bend: [34, 0, 0], noReach: true, look: on(b, "head"),
+      lh: hand(bodyPoint(b, "r_leg", 0.4, [0, 0, 0]), [0.2, 0.8, 0.3]),
+      rh: hand(bodyPoint(b, "pelvis", 0.1, [0.0, 0.0, 0.08]), [0.2, 0.8, -0.3]),
+    }, { width: 0.4, lean: 34, hipsY: 0.4 });
     bottom = supine(0, 0, 180, { noReach: true,
-      bend: [10, 0, 0], look: on(a, "head"), ...framing,
-      lf: foot([0.5, 0.14, 0.42], { knee: [0.4, 1, -0.2] }), rf: foot([0.42, 0.22, 0.58], { knee: [0.4, 1, -0.2] }),
+      bend: [8, 0, 0], look: on(a, "head"), ...framing,
+      // Both legs together on the mat, dragged to blue's side (+x) against his hip.
+      lf: foot([0.52, 0.13, 0.55], { kneeAt: [0.3, 0.16, 0.32], toe: [0, 0, 1], up: [0, 1, 0] }),
+      rf: foot([0.46, 0.13, 0.32], { kneeAt: [0.26, 0.16, 0.2], toe: [0, 0, 1], up: [0, 1, 0] }),
     });
   } else {
     top = kneel(0, 0.38, 180, {

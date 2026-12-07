@@ -2,41 +2,68 @@ import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { PluginFrontendContext, PluginWidgetHandle, PluginButtonProps, PluginModelValue } from "learnharness-plugin-api";
 import { buildCurriculum, nodeTeachGoal, unitTeachGoal, type CurriculumUnit } from "../curriculum.ts";
 import { indexGraph, type GraphIndex } from "../graph.ts";
-import type { Clip, DebriefProposal, Graph, Mark, MasteryState, MasteryView, Settings } from "../types.ts";
+import type { Clip, DebriefProposal, Drill, DrillCheckin, Graph, Mark, MasteryState, MasteryView, Settings, TodayPlan } from "../types.ts";
+import type { HolesReport } from "../holes.ts";
 import { DEFAULT_SETTINGS } from "../types.ts";
 import { h } from "./dom.ts";
 import { teachWithGoal } from "./teach.ts";
 
+export interface SituationRef {
+  id: string;
+  name: string;
+  positionId: string;
+  seen: boolean;
+  danger: number;
+  terminal: boolean;
+  initiative: string;
+}
+export interface TodayStateView {
+  date: string;
+  plan: TodayPlan | null;
+  streak: { current: number; best: number; matDays: string[]; lastMatDay: string | null };
+  placement: { status: "pending" | "done"; completedAt?: number };
+  checkins: DrillCheckin[];
+}
 export interface BackendState {
   settings: Settings;
   mastery: Record<string, MasteryView>;
   proposals: DebriefProposal[];
   activeSpar: { id: string; currentPosition: string; startPosition: string } | null;
+  activeRoll: { id: string; beats: number; over: boolean } | null;
   overlayCounts: { nodes: number; edges: number };
   now: number;
+  today: TodayStateView;
+  situations: SituationRef[];
 }
 
 export const STATE_COLOR: Record<MasteryState | "decaying", string> = {
   unknown: "#8b93a1",
   learned: "#4c8dff",
+  read: "#7aa7ff",
+  rehearsed: "#a78bfa",
   drilled: "#16b3b3",
   "hit-live": "#2fb457",
   failing: "#e5484d",
   decaying: "#f0a020",
 };
 export const STATE_LABEL: Record<MasteryState, string> = {
-  unknown: "Unknown", learned: "Learned", drilled: "Drilled", "hit-live": "Hit live", failing: "Failing",
+  unknown: "Unknown", learned: "Learned", read: "Can read", rehearsed: "Rehearsed", drilled: "Drilled", "hit-live": "Hit live", failing: "Failing",
 };
 
-export type TabId = "play" | "map" | "library" | "matlog" | "spar";
+export type TabId = "today" | "roll" | "study" | "map" | "matlog" | "more" | "library" | "spar";
 
 /** Window-lifetime state shared by every tab: the merged graph, mastery views, settings and navigation. */
 export class App {
   graph!: GraphIndex;
-  state: BackendState = { settings: DEFAULT_SETTINGS, mastery: {}, proposals: [], activeSpar: null, overlayCounts: { nodes: 0, edges: 0 }, now: Date.now() };
+  state: BackendState = {
+    settings: DEFAULT_SETTINGS, mastery: {}, proposals: [], activeSpar: null, activeRoll: null, overlayCounts: { nodes: 0, edges: 0 },
+    now: Date.now(), today: { date: "", plan: null, streak: { current: 0, best: 0, matDays: [], lastMatDay: null }, placement: { status: "pending" }, checkins: [] }, situations: [],
+  };
   clips: Clip[] = [];
+  /** The latest holes/drills report, refreshed with state. */
+  report: (HolesReport & { drills: Drill[]; intent?: string }) | null = null;
   units: CurriculumUnit[] = [];
-  tab: TabId = "play";
+  tab: TabId = "today";
   /** Id the Map should select/focus when it next mounts or when `focus` is called. */
   pendingFocus: string | null = null;
   /** Model chosen in the host picker; shared by the Mat log and Spar tabs. Never a silent default. */
@@ -62,8 +89,14 @@ export class App {
         this.graph = indexGraph(g);
         this.units = buildCurriculum(this.graph);
       }
-      this.state = await this.ctx.call<BackendState>("state");
-      this.clips = await this.ctx.call<Clip[]>("clips.list");
+      const [state, clips, report] = await Promise.all([
+        this.ctx.call<BackendState>("state"),
+        this.ctx.call<Clip[]>("clips.list"),
+        this.ctx.call<HolesReport & { drills: Drill[]; intent?: string }>("matlog.report"),
+      ]);
+      this.state = state;
+      this.clips = clips;
+      this.report = report;
       this.emit("state");
     };
     this.loading = (this.loading ?? Promise.resolve()).then(run, run);
@@ -80,6 +113,29 @@ export class App {
   go(tab: TabId): void { this.tab = tab; this.tabSwitcher?.(tab); }
   /** Show a graph id on the Map. */
   showOnMap(id: string): void { this.pendingFocus = id; this.go("map"); this.emit("focus"); }
+
+  /** Authored situations for a graph position, most dangerous first. */
+  situationsFor(positionId: string): SituationRef[] {
+    return this.state.situations.filter(s => s.positionId === positionId && !s.terminal);
+  }
+
+  /** Open Study in the first authored situation at this position. */
+  async studyAt(positionId: string): Promise<void> {
+    const sit = this.situationsFor(positionId)[0];
+    if (!sit) throw new Error(`No authored situation for ${positionId} yet. Open the Map to see the graph instead.`);
+    await this.ctx.call("play.start", { start: sit.id, mode: "explore" });
+    await this.refresh();
+    this.go("study");
+  }
+
+  /** Start a practice roll from the first authored situation at this position. */
+  async rollFrom(positionId: string): Promise<void> {
+    const sit = this.situationsFor(positionId)[0];
+    if (!sit) throw new Error(`No authored situation for ${positionId} yet.`);
+    await this.ctx.call("roll.start", { start: sit.id, mode: "practice" });
+    await this.refresh();
+    this.go("roll");
+  }
 
   async mark(id: string, mark: Mark): Promise<void> {
     await this.ctx.call("mastery.mark", { id, mark });

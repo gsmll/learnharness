@@ -121,6 +121,14 @@ B("halfg.bottom.flattened", "bridge-hard", "Bridge into them with straight legs"
 B("halfg.bottom.flattened", "triangle-flat", "Triangle from flat half guard", "miss",
   "Your legs are trapped on one side; there is no free leg to cross the neck.",
   "Recover the underhook or a shield.");
+O("halfg.bottom.flattened", "buggy", "Throw the legs over: buggy choke", "submission",
+  "From a flattened half guard their head and near arm are often low; instead of only fighting the crossface, turn onto your side and wrap the head and arm with your legs. It is the learner's own half-guard attack.",
+  "Turn onto your side and free the trapped leg enough to bring the near knee to your chest | Shoot that arm under your knee in an uppercut | Wrap the top leg over their head and near arm | Clasp under your knee and crunch onto your outside hip",
+  "If their head is high or the trapped leg is still pinned, the legs close on nothing and you give up the half guard.",
+  "their head low and near arm across your chest | the trapped leg can come free",
+  "isolate angle chain",
+  [[X.sideBuggy, 3, "s", "keeps their head low into your legs"], ["halfg.bottom.flattened", 3, "x", "postures and pulls the head and arm out"], [X.sideFlat, 2, "c", "steps over your legs as they open"]],
+  { g: "s.buggy" });
 B("halfg.bottom.flattened", "heel-hook-flat", "Heel hook on the passer's trapped leg", "ill",
   "Illegal at IBJJF white-belt level (graph), and you have no entanglement; you only risk your own knee.",
   "Compete under ADCC rules and learn entanglement first.", { g: "s.inside-heel-hook", leg: LEG.adccOnly });

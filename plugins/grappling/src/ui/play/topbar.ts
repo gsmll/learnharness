@@ -1,13 +1,19 @@
 import { OPPONENT_LEVELS, RULESET_LABEL, RULESETS, type PlayMode, type Ruleset } from "../../types.ts";
+import type { PluginWidgetHandle, PluginModelPickerProps } from "learnharness-plugin-api";
 import type { PlayView } from "../../rpg/view.ts";
 import { App, mountButton } from "../app.ts";
 import { h } from "../dom.ts";
 import { LABEL_TEXT, LEVEL_TEXT, type PlayActions, type PlayState } from "./state.ts";
 
-function segmented(label: string, value: PlayMode, onPick: (m: PlayMode) => void): HTMLElement {
+function segmented(label: string, value: PlayMode, onPick: (m: PlayMode) => void, disabled = false): HTMLElement {
   const el = h("div", { class: "gr-seg", attrs: { role: "radiogroup", "aria-label": label } });
-  for (const [m, text, title] of [["explore", "Explore", "See every outcome, force a 'what if' and rewind freely. Records exposure only."], ["live", "Live", "Odds follow your mastery and the opponent's level. Outcomes are rolled, moves stick, and results feed your mastery."]] as const) {
-    el.append(h("button", { class: `gr-seg-btn${value === m ? " gr-seg-on" : ""}`, text, title, attrs: { type: "button", role: "radio", "aria-checked": String(value === m) }, on: { click: () => { if (value !== m) onPick(m); } } }));
+  const lockNote = "A Live step locks the mode: no switching to Explore and retrying. Start a new run to change it.";
+  for (const [m, text, title] of [["explore", "Explore", "See every outcome, force a 'what if' and rewind freely. Records exposure only."], ["live", "Live", "Odds follow the opponent's level. Outcomes are rolled, moves stick, and the decision grade feeds your mastery."]] as const) {
+    el.append(h("button", {
+      class: `gr-seg-btn${value === m ? " gr-seg-on" : ""}`, text, title: disabled ? lockNote : title,
+      attrs: { type: "button", role: "radio", "aria-checked": String(value === m), ...(disabled ? { disabled: "" } : {}) },
+      on: { click: () => { if (!disabled && value !== m) onPick(m); } },
+    }));
   }
   return el;
 }
@@ -57,19 +63,27 @@ export function topbar(app: App, view: PlayView, st: PlayState, actions: PlayAct
   startOpts.addEventListener("change", () => void actions.start((startOpts as HTMLSelectElement).value));
 
   const newHost = h("span");
+  const rollHost = h("span");
   const level = select("Opponent level", OPPONENT_LEVELS.map(l => [l, LEVEL_TEXT[l]] as [string, string]), view.run.level, v => void actions.configure({ level: v as typeof view.run.level }), "Opponent level. Shifts Live odds: a beginner is easier to beat, an advanced opponent punishes mistakes.");
-  (level as HTMLSelectElement).disabled = view.run.mode === "explore";
+  (level as HTMLSelectElement).disabled = view.run.mode === "explore" || view.run.modeLocked;
   const fog = view.fog;
+  const pickerHost = h("span", { class: "gr-model" });
+  const picker: PluginWidgetHandle<PluginModelPickerProps> = app.ctx.ui.mountModelPicker(pickerHost, {
+    value: app.model, onChange: v => { app.model = v; app.thinking = undefined; picker.update({ value: v }); },
+  }, { signal: sig });
   const row2 = h("div", { class: "gr-play-controls" },
-    segmented("Mode", view.run.mode, m => void actions.configure({ mode: m })),
+    segmented("Mode", view.run.mode, m => void actions.configure({ mode: m }), view.run.modeLocked),
     select("Ruleset", RULESETS.map(r => [r, RULESET_LABEL[r]] as [string, string]), view.run.ruleset, v => void saveRuleset(app, v as Ruleset), "Illegal moves move to Don't"),
     level,
     h("span", { class: "gr-spacer" }),
     h("label", { class: "gr-start" }, h("span", { class: "gr-muted", text: "Start" }), startOpts),
     newHost,
+    rollHost,
+    pickerHost,
     h("span", { class: "gr-fogstat gr-muted", title: `${fog.triedOptions} of ${fog.totalOptions} options tried, ${fog.outcomesMet} of ${fog.totalOutcomes} outcomes met`, text: `Explored ${fog.seen}/${fog.total}` }),
   );
   mountButton(app, newHost, { label: "New run", size: "sm", variant: "secondary", title: "Start over from the selected start point", onClick: () => actions.start((startOpts as HTMLSelectElement).value) }, sig);
+  mountButton(app, rollHost, { label: "Roll from here", size: "sm", variant: "ghost", title: view.run.terminal ? "This situation has ended; rewind or start again first" : "Start a practice roll from this exact situation", disabled: !!view.run.terminal, onClick: () => void actions.rollFromHere() }, sig);
   bar.append(row1, row2);
   return bar;
 }

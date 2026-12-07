@@ -1,9 +1,11 @@
 /**
  * Persistence of Play runs: the run record, fog of war and mastery evidence. Pure functions over `Store`;
  * the service owns saving. Explore mode records exposure only; Live mode also feeds the mastery module.
+ * Live evidence is the *decision grade* from `scoreDecision`, never the dice result: a lucky outcome from
+ * a weak choice is not a success, and a sound choice that got countered is not a failure.
  */
 import type { GraphIndex } from "../graph.ts";
-import { applyEvent } from "../mastery.ts";
+import { applyEvent, evidenceTarget } from "../mastery.ts";
 import type { OpponentLevel, PlayMode, Ruleset, RunRecord, Store } from "../types.ts";
 import type { Engine, ChoiceResult } from "./engine.ts";
 
@@ -45,10 +47,16 @@ export function recordVisit(store: Store, situationId: string, now: number): voi
   store.journey.fog.situations[situationId] = { count: (cur?.count ?? 0) + 1, firstAt: cur?.firstAt ?? now, lastAt: now };
 }
 
-export type EvidenceKind = "success" | "fail";
-export interface RecordedChoice { evidence?: { graphId: string; kind: EvidenceKind } }
+export type EvidenceKind = "good" | "weak";
+export interface RecordedChoice {
+  evidence?: { graphId: string; kind: EvidenceKind; rating: 1 | 2 | 3 | 4; reasons: string[] }
+}
 
-/** Fog (tried options, outcomes met) for every choice; mastery evidence for Live option steps with a graphId. */
+/**
+ * Fog (tried options, outcomes met) for every choice; mastery evidence for Live option steps.
+ * The evidence rating is the decision grade: 3 for an acceptable read (rating 3–4), 1 for a weak one (1–2).
+ * Outcome luck stays in the narrative (`step.label`) and in the fog counters, never in mastery.
+ */
 export function recordChoice(store: Store, graph: GraphIndex, result: ChoiceResult, mode: PlayMode, now: number): RecordedChoice {
   const fog = store.journey.fog;
   const { step, option } = result;
@@ -59,18 +67,23 @@ export function recordChoice(store: Store, graph: GraphIndex, result: ChoiceResu
   o.tried++;
   o.lastAt = now;
   fog.options[option.id] = o;
-  if (mode !== "live") return {};
+  if (mode !== "live" || step.mode !== "live") return {};
+  // A step into an unauthored situation is not pushed onto the run; grading it would let a retry farm evidence.
+  if (!result.advanced) return {};
+  // Fog counts the result; mastery never does. A success that stays put ("buys time") is not a clean success.
   const label = step.label;
-  const kind: EvidenceKind | undefined = label === "success" ? "success" : label === "partial" ? undefined : "fail";
-  if (!kind) return {};
-  if (kind === "success") o.success++; else o.fail++;
-  const id = option.graphId;
-  if (!id || (!graph.node.has(id) && !graph.edge.has(id))) return {};
-  store.mastery[id] = applyEvent(store.mastery[id], {
-    kind: "sim", rating: kind === "success" ? 3 : 1, source: "journey",
-    note: `Play (live): ${option.name} → ${label}`,
+  const held = !!result.chance?.holds && label === "success";
+  if (label === "success" && !held) o.success++;
+  else if (label !== "partial" && !held) o.fail++;
+  const graphId = evidenceTarget(option, result.from, graph);
+  if (!graphId) return {};
+  const decision = result.decision;
+  const good = decision.rating >= 3;
+  store.mastery[graphId] = applyEvent(store.mastery[graphId], {
+    kind: "decide", rating: good ? 3 : 1, source: "journey",
+    note: `Play (live): ${option.name} — decision ${decision.rating}/4${decision.reasons[0] ? `; ${decision.reasons[0]}` : ""}`,
   }, now);
-  return { evidence: { graphId: id, kind } };
+  return { evidence: { graphId, kind: good ? "good" : "weak", rating: decision.rating, reasons: decision.reasons.slice(0, 2) } };
 }
 
 export interface FogSummary { seen: number; total: number; triedOptions: number; totalOptions: number; outcomesMet: number; totalOutcomes: number }

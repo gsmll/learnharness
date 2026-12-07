@@ -12,11 +12,14 @@ a technique reference: check it with your coach.
 | `ids.ts` | **Generated.** Every pose id. The only pose file in the plugin's initial bundle (`hasPose`). |
 | `positions.ts`, `keyframes.ts` | **Generated.** The pose data: one pose per graph position and the transition keyframes. Loaded lazily with the viewer. |
 | `index.ts` | `POSES`, `resolvePose(id, userPoses?)`. |
-| `author/` | The authoring tool: specs (`author/specs/*.ts`), the IK solver (`author/solve.ts`) and the generator (`author/build.ts`). Dev only, never bundled. |
+| `contacts.ts` | Contacts as data: named body-part connections for every hub, used by the pose build, the 5 cm test and the beat grip lock. |
+| `author/` | The authoring tool: specs (`author/specs/*.ts`), IK (`author/solve.ts`), joint-position refinement (`author/refine.ts`), the realistic GLB evaluator (`author/realRig.ts`), contact fitting (`author/contactSolve.ts`) and the generator (`author/build.ts`). Dev only, never bundled. |
 
-Edit the specs, then regenerate: `npm run poses:build` (fails on joints beyond their limits; hands that miss their
-target by more than 2.5 cm are printed as warnings). Render a contact sheet with
-`node src/three/dev/render.mjs --all --out docs/3d-poses.png` (headless Chromium via puppeteer-core).
+Edit the specs, then regenerate: `npm run poses:build`. The build solves each pose on the data rig, refines explicit joint
+targets, then fits every named contact on the **realistic Quaternius GLB** (`assets/models/quaternius-fighter.glb`, the same
+body as Roll). It fails on joints beyond their limits or a contact outside 5 cm surface gap. Render the realistic contact
+sheet with `node src/three/roll/dev/sheet.mjs --positions --out docs/3d-poses-real.png --cols 6 --w 380 --h 340`; the old
+mannequin sheet is `node src/three/dev/render.mjs --all --out docs/3d-poses.png`.
 
 ## Conventions
 
@@ -39,11 +42,17 @@ id → the situation's position (`sit.` and trailing slug segments stripped: `cl
 
 ## Positions
 
-All 58 graph positions have a pose of their own (no position resolves to a hub default or the neutral fallback). Treat hand and
-foot placement as approximate. Known simplifications: the leg entanglements (`dlr`, `slx`, `ashi`, `saddle`, `kguard`, `xguard`) share
-the entangler-on-back / defender-standing frame and differ in hooks and defender stance; `pass.*` poses are sketches; a few
-contacts (open guard grips, the guard player's hands in `closed.top`, `pass.stack`) stay 10–17 cm off because the bodies are
-stiff; scarf holds and S-mount are seated or kneeling approximations without grapevine or leg detail beyond the main hooks.
+All 58 graph positions have a pose of their own (no position resolves to a hub default or the neutral fallback). The
+realistic contact sheet (`docs/3d-poses-real.png`) is the current review: the guard families wrap the waist/hooks, the pins
+form the T or scarf shape, north-south is head-to-hip, the mount family sits on the torso, and back control is chest-to-back
+with the seatbelt and hooks. The build enforces the hub contacts; free limbs are still an approximation (a hand that cannot
+reach its grip target is printed as a warning, not a build failure).
+
+Visual acceptance is separate from the 5 cm contact test. `checklists.ts` holds a 3–6 line visual checklist for every
+position, `REVIEW.md` records the pass/fail of each line with its two render paths, and `constraints.ts` holds the
+orientation rules (torso angle, facing vectors, hip height, "ankle behind the pelvis", "bottom's back on the mat") that
+run in the build and in `tests/three-orientation.test.ts`. A pose that keeps every contact while rolling upside-down or
+facing the wrong way fails those tests.
 
 ## Keyframes (`kf.<move>.<n>`)
 
@@ -68,9 +77,11 @@ For `Option.keyframes` / `show(..., { via })`. Each is a complete two-figure pos
 
 `src/three/index.ts` exports `mountFigureScene(container, { signal, editable?, onPoseEdited?, userPoses? })`, `hasPose` and the
 `FigureSceneHandle` type (`show`, `setEditable`, `currentPose`, `dispose`). three.js loads on the first mount only.
-Editing, when `editable`: click a part to select it (highlighted); drag hands and feet (CCD IK over arm/leg), any other part
-swings (Shift: twist about the bone), the pelvis moves on the mat (Shift lifts, Alt tilts), the yellow knob on the floor ring
-turns the figure. Everything is clamped to the joint limits. Undo, Redo (Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) and Reset (back to the
+The viewer renders the same realistic Quaternius GLB as the Roll tab and retargets the pose data onto it. The mannequin
+rig stays underneath as the editable data skeleton and the pick proxies; if the GLB cannot load, the mannequin is shown as
+the fallback. Editing, when `editable`: click a part to select it (highlighted); drag hands and feet (CCD IK over arm/leg),
+any other part swings (Shift: twist about the bone), the pelvis moves on the mat (Shift lifts, Alt tilts), the yellow knob on
+the floor ring turns the figure. Everything is clamped to the joint limits. Undo, Redo (Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) and Reset (back to the
 library pose) are in the toolbar. `onPoseEdited` fires 400 ms after the last change with the full pose (`id` = the id passed
 to `show`, `source: "user"`). Camera: drag to orbit, right-drag or Shift-drag to pan, wheel / pinch to zoom, two-finger scroll
 on a trackpad orbits, double click re-frames.
