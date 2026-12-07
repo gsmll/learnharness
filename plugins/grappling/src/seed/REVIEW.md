@@ -54,3 +54,9 @@ flexion, mount turn-to-knees framing) and fleshed out the thin entries (wrist lo
 neckties, gogoplata, bulldog, chicken wing, estima, knee slicer, banana split, twister, crucifix and
 chin-strap cranks, gi chokes). Sources and the coverage report are in `src/rpg/world/REVIEW.md`,
 section "Content corrections and submission coverage (2026-12-07)".
+
+A live teaching session (Claude Opus, 2026-12-07) flagged `s.kimura.late`: it relied on peeling the
+grip at the thumb once the figure-four was already behind the back, when a peel rarely works. The peel
+moved to `early` (before the grip closes). `late` is now: move your body with the rotation so the
+shoulder does not twist alone, and tap early. This is standard coaching, but still unverified against a
+named source, like the rest of the seed.
