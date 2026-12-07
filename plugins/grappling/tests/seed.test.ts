@@ -66,3 +66,57 @@ test("shape validators", () => {
   assert.deepEqual(validateEdgeShape({ kind: "dilemma", id: "d.x", from: "a", to: "b", reaction: "r", principles: [], systems: [], source: "taught", summary: "" }), []);
   assert.ok(validateEdgeShape({ kind: "dilemma", id: "d.x", from: "a", to: "b", reaction: "", principles: [], systems: [], source: "taught", summary: "" }).length > 0);
 });
+
+test("no unresolved legality remains in submissions, techniques or positions", () => {
+  const all = [...SEED_GRAPH.nodes, ...SEED_GRAPH.edges];
+  for (const x of all) {
+    const l = "legality" in x ? x.legality : undefined;
+    if (!l) continue;
+    for (const r of ["ibjjf-white", "adcc", "sub-only"] as const) assert.ok(l[r] === "legal" || l[r] === "illegal", `${x.id} ${r}: ${l[r]}`);
+  }
+  for (const n of SEED_GRAPH.nodes) if (n.kind === "submission") assert.ok(n.legality, n.id);
+});
+
+test("legality spot checks against the cited rulebooks", () => {
+  const subs = new Map(SEED_GRAPH.nodes.filter((n): n is SubmissionNode => n.kind === "submission").map(s => [s.id, s]));
+  const L = (id: string) => subs.get(id)!.legality;
+  // IBJJF white: leg attacks other than the (2027-banned) straight ankle lock, slicers, wrist locks and cranks are illegal
+  for (const id of ["s.kneebar", "s.toe-hold", "s.inside-heel-hook", "s.outside-heel-hook", "s.estima-lock", "s.calf-slicer", "s.bicep-slicer", "s.wrist-lock", "s.can-opener", "s.twister", "s.straight-ankle"]) assert.equal(L(id)["ibjjf-white"], "illegal", id);
+  for (const id of ["s.banana-split", "s.omoplata", "s.triangle", "s.ezekiel", "s.guillotine", "s.arm-triangle-mount", "s.waki-gatame", "s.rnc"]) assert.equal(L(id)["ibjjf-white"], "legal", id);
+  // ADCC pro: all leg locks, wrist locks, can opener and twister are legal; cranks that trap both shoulders are not
+  for (const id of ["s.kneebar", "s.inside-heel-hook", "s.calf-slicer", "s.wrist-lock", "s.can-opener", "s.twister", "s.banana-split"]) assert.equal(L(id).adcc, "legal", id);
+  assert.equal(L("s.crucifix-crank").adcc, "illegal");
+  // EBI-style beginner rules ban twisting leg locks, slicers, kneebars, twisters and can openers
+  for (const id of ["s.inside-heel-hook", "s.toe-hold", "s.calf-slicer", "s.bicep-slicer", "s.kneebar", "s.twister", "s.can-opener"]) assert.equal(L(id)["sub-only"], "illegal", id);
+  assert.equal(L("s.straight-ankle")["sub-only"], "legal");
+  const slam = SEED_GRAPH.edges.find(e => e.id === "t.closed-slam");
+  assert.ok(slam?.kind === "technique" && slam.legality && slam.legality["ibjjf-white"] === "illegal" && slam.legality["sub-only"] === "illegal");
+});
+
+test("every submission has non-trivial attributes", () => {
+  for (const n of SEED_GRAPH.nodes) {
+    if (n.kind !== "submission") continue;
+    assert.ok(n.summary.length >= 30, `${n.id} summary`);
+    assert.ok(n.mechanism.length >= 50, `${n.id} mechanism (${n.mechanism.length})`);
+    assert.ok(n.earlyCounter.length >= 30, `${n.id} earlyCounter (${n.earlyCounter.length})`);
+    assert.ok(n.lateEscape.length >= 30, `${n.id} lateEscape (${n.lateEscape.length})`);
+    assert.ok(n.controlPrerequisites.length >= 2, `${n.id} prerequisites`);
+    for (const p of n.controlPrerequisites) assert.ok(p.length >= 15, `${n.id} prerequisite "${p}"`);
+    assert.notEqual(n.earlyCounter, n.lateEscape, `${n.id} early/late identical`);
+  }
+});
+
+test("judo staples and kesa family transitions are present with kuzushi in the description", () => {
+  const edges = new Map(SEED_GRAPH.edges.map(e => [e.id, e]));
+  for (const id of ["t.ko-uchi-gari", "t.o-soto-gari", "t.uchi-mata", "t.harai-goshi", "t.sumi-gaeshi", "t.tani-otoshi", "t.kata-guruma", "t.de-ashi-harai", "t.okuri-ashi-harai"]) {
+    const e = edges.get(id);
+    assert.ok(e && e.kind === "technique" && e.type === "throw", id);
+    assert.match(e.summary, /balance|kuzushi|sweep|step|break/i, `${id} entry description`);
+  }
+  for (const id of ["t.side-to-kesa", "t.kesa-to-ushiro", "t.kesa-to-kuzure", "t.kuzure-to-ns", "t.kuzure-kata-gatame"]) assert.ok(edges.has(id), id);
+  // Kodokan kuzushi corners: reaps go to the rear corner, hip/thigh throws to the front corner
+  assert.match(edges.get("t.o-soto-gari")!.summary, /rear/i);
+  assert.match(edges.get("t.ko-uchi-gari")!.summary, /rear/i);
+  assert.match(edges.get("t.uchi-mata")!.summary, /front/i);
+  assert.match(edges.get("t.harai-goshi")!.summary, /front/i);
+});

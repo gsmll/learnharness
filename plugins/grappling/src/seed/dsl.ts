@@ -1,7 +1,7 @@
 import type { EdgeType, Family, GiRequirement, Legal, Legality, Perspective, PositionNode, PrincipleNode, SubmissionNode, SystemId, TechniqueEdge, DilemmaEdge } from "../types.ts";
 
-const LEG: Record<string, Legal> = { L: "legal", X: "illegal", "?": "check" };
-/** Legality shorthand in the order IBJJF-white, ADCC, sub-only: L legal, X illegal, ? verify. */
+const LEG: Record<string, Legal> = { L: "legal", X: "illegal" };
+/** Legality shorthand in the order IBJJF-white, ADCC, sub-only: L legal, X illegal. There is no "unknown": see the sources block in subs.ts. */
 export function lg(code: string): Legality {
   const [a, b, c] = code.split("").map(ch => LEG[ch]);
   if (!a || !b || !c) throw new Error(`bad legality code ${code}`);
@@ -9,8 +9,8 @@ export function lg(code: string): Legality {
 }
 export const ALL_LEGAL = lg("LLL");
 
-export function pos(id: string, name: string, hub: string, perspective: Perspective, summary: string, keyPoints?: string[], aliases?: string[]): PositionNode {
-  return { kind: "position", id, name, hub, perspective, summary, ...(keyPoints ? { keyPoints } : {}), ...(aliases ? { aliases } : {}), source: "seed" };
+export function pos(id: string, name: string, hub: string, perspective: Perspective, summary: string, keyPoints?: string[], aliases?: string[], legal?: string, note?: string): PositionNode {
+  return { kind: "position", id, name, hub, perspective, summary, ...(keyPoints ? { keyPoints } : {}), ...(aliases ? { aliases } : {}), ...(legal ? { legality: lg(legal) } : {}), ...(note ? { note } : {}), source: "seed" };
 }
 export function principle(id: string, name: string, summary: string): PrincipleNode {
   return { kind: "principle", id, name, summary, source: "seed" };
