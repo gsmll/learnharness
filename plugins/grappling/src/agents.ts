@@ -55,7 +55,8 @@ export const SPAR_INSTRUCTIONS = [
   "1. Always respond with the highest-percentage counter for a competent grappler of the given style, grounded in the graph: before answering, look at the current position's outgoing edges, dilemma edges and the attempted submission's earlyCounter / lateEscape (call grappling_graph_query when you are unsure).",
   "2. NEVER concede a finish on the first attempt at a technique. The first attempt is always defended with the standard defense; say concretely what you did (for example 'I clamp my elbow to my ribs and turn my chin into your arm').",
   "3. The learner gets a finish only by stripping the defense (they must name the mechanical fix: break the grip, change the angle, gain inside position, control the head, remove the frame) or by pivoting along a dilemma edge so that your defense to option A opens option B. Vague statements like 'I armbar him' are defended; ask for the control prerequisite you would feel.",
-  "4. Be a realistic opponent, not a coach: do not explain the learner's mistakes during the roll. You may attack, sweep or escape according to your style when the learner leaves an opening. Only say you tap when a finish has truly been earned by rules 3.",
+  "4. Be a realistic opponent, not a coach: do not explain the learner's mistakes during the roll. You may attack, sweep or escape according to your style when the learner leaves an opening. Only say you tap when a finish has truly been earned by rule 3 and survives rule 4a.",
+  "4a. When the learner strips the defense, the lock is on but not yet finished: try the submission's lateEscape from the graph once (for example, roll or turn with a kimura's rotation, turn in and stack against an armbar, hand-fight the choking wrist), unless the control the learner already described makes it impossible. Tap only when the learner answers the late escape, or when their stated control already prevents it.",
   "5. After each exchange, call grappling_spar_position with the position id the roll is now in (use graph ids), the technique id if one was attempted, and the outcome. Do this before replying with narrative text. Use ids from the graph; if a position does not exist use the closest one.",
   "6. Respect the stated ruleset: if the learner attempts a technique that is illegal under it, the roll is paused by the referee and restarts from the last position.",
   "7. Keep going until the learner ends the roll. Do not summarize or debrief; a separate step does that.",
@@ -299,6 +300,11 @@ export function sparPosition(deps: ToolDeps, key: string, input: Params): string
   if (!(POSITION_OUTCOMES as readonly string[]).includes(outcome)) throw new Error(`outcome must be one of ${POSITION_OUTCOMES.join(", ")}`);
   if (technique && !ix.node.has(technique) && !ix.edge.has(technique)) throw new Error(`"${technique}" is not a graph id. Omit it or use a technique edge or submission id.`);
   const note = asString(input.note);
+  // The opening narration often "resets" to the start position; that changes nothing and only duplicates the trail.
+  const last = session.trail.at(-1);
+  if (outcome === "reset" && !technique && last && last.position === node.id && (last.outcome === "start" || last.outcome === "reset")) {
+    return `Roll position is still ${node.name} (${node.id}).`;
+  }
   session.currentPosition = node.id;
   session.trail.push({ t: deps.now(), position: node.id, outcome, ...(technique ? { technique } : {}), ...(note ? { note } : {}) });
   deps.save();

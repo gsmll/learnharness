@@ -90,6 +90,7 @@ test("instructions are domain-gated and encode the teaching rules", () => {
   assert.match(PRACTICE_INSTRUCTIONS, /most common counter/);
   assert.match(SPAR_INSTRUCTIONS, /NEVER concede a finish on the first attempt/);
   assert.match(SPAR_INSTRUCTIONS, /highest-percentage counter/);
+  assert.match(SPAR_INSTRUCTIONS, /try the submission's lateEscape from the graph once/, "a stripped defense still faces the late escape before a tap");
 });
 
 test("holes: bottom positions with no known escape and high failure rates are reported, with drills", () => {
@@ -193,6 +194,9 @@ test("spar: start registers a per-roll agent, the position tool updates the map 
   const def = agents.definitions[`grappling-spar-${session.key}`]!;
   assert.match(def.instructions, /NEVER concede a finish on the first attempt/);
   assert.deepEqual(def.tools!.map(t => t.name).sort(), ["grappling_graph_query", "grappling_spar_position"]);
+  const trailAtStart = service.store.data.spar.find(s => s.key === session.key)!.trail.length;
+  sparPosition(service.deps, session.key, { positionId: "mount.top", outcome: "reset", note: "Roll starts" });
+  assert.equal(service.store.data.spar.find(s => s.key === session.key)!.trail.length, trailAtStart, "an opening reset to the start position adds no trail entry");
   const out = await def.tools!.find(t => t.name === "grappling_spar_position")!.execute("c1", { positionId: "back.hooks.top", technique: "t.mount-back-exposed", outcome: "advanced", note: "he turned" });
   assert.match(JSON.stringify(out), /Back control: both hooks/);
   assert.equal(service.state().activeSpar!.currentPosition, "back.hooks.top");
