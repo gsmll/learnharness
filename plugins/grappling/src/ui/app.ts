@@ -52,6 +52,18 @@ export const STATE_LABEL: Record<MasteryState, string> = {
 
 export type TabId = "today" | "roll" | "study" | "map" | "matlog" | "more" | "library" | "spar";
 
+const MODEL_KEY = "grappling.model";
+/** The learner's last explicit model pick, or undefined. Validated so a stale or hand-edited value is ignored. */
+function rememberedModel(): PluginModelValue | undefined {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(MODEL_KEY) ?? "null");
+    if (raw && typeof raw === "object" && "provider" in raw && "id" in raw && typeof raw.provider === "string" && typeof raw.id === "string") {
+      return { provider: raw.provider, id: raw.id };
+    }
+  } catch { /* storage unavailable or corrupt */ }
+  return undefined;
+}
+
 /** Window-lifetime state shared by every tab: the merged graph, mastery views, settings and navigation. */
 export class App {
   graph!: GraphIndex;
@@ -66,8 +78,14 @@ export class App {
   tab: TabId = "today";
   /** Id the Map should select/focus when it next mounts or when `focus` is called. */
   pendingFocus: string | null = null;
-  /** Model chosen in the host picker; shared by the Mat log and Spar tabs. Never a silent default. */
-  model: PluginModelValue | undefined;
+  /** Model chosen in the host picker; shared by the Mat log, Spar and Roll tabs. Never a silent default:
+   *  it starts empty and only remembers the learner's own last explicit pick (across reloads). */
+  private chosenModel: PluginModelValue | undefined = rememberedModel();
+  get model(): PluginModelValue | undefined { return this.chosenModel; }
+  set model(value: PluginModelValue | undefined) {
+    this.chosenModel = value;
+    try { if (value) localStorage.setItem(MODEL_KEY, JSON.stringify(value)); else localStorage.removeItem(MODEL_KEY); } catch { /* storage unavailable */ }
+  }
   thinking: ThinkingLevel | undefined;
   modelSpec(): { provider: string; id: string; thinkingLevel?: ThinkingLevel } | null {
     return this.model ? { ...this.model, ...(this.thinking !== undefined ? { thinkingLevel: this.thinking } : {}) } : null;

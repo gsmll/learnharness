@@ -191,13 +191,13 @@ export class RollService {
 
   /** Rebuild a Roll from its persisted record (deterministic), or reuse the live instance. */
   private async rollFor(meta: RollSessionRecord, sim?: SimModule | null): Promise<Roll> {
-    const module = sim ?? (await this.sim());
-    if (!module) throw new Error(ENGINE_MISSING);
+    const simModule = sim ?? (await this.sim());
+    if (!simModule) throw new Error(ENGINE_MISSING);
     const hit = this.cache.get(meta.id);
     if (hit && hit.meta === meta) return hit.roll;
-    const roll = module.createRoll(this.deps.world.world, SIM, meta.config, meta.record);
+    const roll = simModule.createRoll(this.deps.world.world, SIM, meta.config, meta.record);
     this.cache.set(meta.id, { meta, roll });
-    this.modules.set(meta.id, module);
+    this.modules.set(meta.id, simModule);
     return roll;
   }
 

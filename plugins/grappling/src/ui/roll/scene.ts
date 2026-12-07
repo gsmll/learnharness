@@ -56,15 +56,15 @@ export async function mountRollSceneHost(container: HTMLElement, signal: AbortSi
     setOpponentKg: () => undefined,
     dispose: () => undefined,
   };
-  const module = await loadRollScene();
+  const sceneModule = await loadRollScene();
   if (signal.aborted) return inert;
-  if (!module) {
+  if (!sceneModule) {
     container.replaceChildren(placeholder("The 3D roll scene is not part of this build yet. The roll still plays beat by beat."));
     return inert;
   }
   let handle: RollSceneHandle;
   try {
-    handle = module.mountRollScene(container, { signal, showForces: opts.showForces, userPoses: opts.userPoses, opponentKg: opts.opponentKg });
+    handle = sceneModule.mountRollScene(container, { signal, showForces: opts.showForces, userPoses: opts.userPoses, opponentKg: opts.opponentKg });
   } catch (error) {
     container.replaceChildren(placeholder(`The roll scene could not start (${error instanceof Error ? error.message : String(error)}).`));
     return inert;

@@ -65,7 +65,7 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
       onChange: v => { draft.text = v; composer.update(composerProps()); },
       onSend: () => run(true),
     },
-    model: { value: app.model, onChange: v => { app.model = v; app.thinking = undefined; composer.update(composerProps()); } },
+    model: { value: app.model, onChange: v => { app.model = v; app.thinking = undefined; composer.update(composerProps()); render(); } },
     thinking: { model: app.model, value: app.thinking, onChange: v => { app.thinking = v; composer.update(composerProps()); } },
     dictation: { onTranscript: t => { draft.text += (draft.text ? " " : "") + t; composer.update(composerProps()); } },
   });
@@ -85,7 +85,7 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
       try {
         const entry = await app.ctx.call<MatLogEntry>("matlog.add", { text: draft.text, date: draft.date, partnerNotes: draft.partner });
         draft.text = ""; draft.partner = ""; partner.value = "";
-        if (debrief) await app.ctx.call("matlog.debrief", { id: entry.id, model });
+        if (debrief) { await app.ctx.call("matlog.debrief", { id: entry.id, model }); pendingDebrief = entry.id; }
         note.textContent = debrief ? "Saved. The debrief is running; you can leave this tab." : "Saved without a debrief. Use “Run debrief” on the entry to analyse it later.";
         await load();
       } finally { busy = false; if (alive) composer.update(composerProps()); }
@@ -94,9 +94,22 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
 
   // ---- results ----------------------------------------------------------------------------------------------------
   let aborts: AbortController[] = [];
+  /** Typed clarification answers by entry id. `render()` rebuilds the pane on every state event, so without this
+   *  a background refresh would wipe what the learner was writing. */
+  const answerDrafts = new Map<string, string[]>();
+  /** Entry whose debrief this tab started; the save note follows it until it settles. */
+  let pendingDebrief: string | null = null;
+  function syncNote(): void {
+    if (!pendingDebrief) return;
+    const status = entries.find(e => e.id === pendingDebrief)?.debrief?.status;
+    if (!status || status === "running") return;
+    note.textContent = status === "clarifying" ? "The debrief has a few questions for you: answer them under History."
+      : status === "failed" ? "The debrief failed; see the entry under History." : "Debriefed. The holes report and drills below are updated.";
+    pendingDebrief = null;
+  }
   async function reloadData(): Promise<void> {
     [entries, report] = await Promise.all([app.ctx.call<MatLogEntry[]>("matlog.list"), app.ctx.call<Report>("matlog.report")]);
-    if (alive) render();
+    if (alive) { syncNote(); render(); }
   }
   /** Refreshing app state emits "state", which re-reads this tab's data. */
   async function load(): Promise<void> { await app.refresh(); }
@@ -230,8 +243,12 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
     const wrap = h("div", { class: "gr-clarify" },
       h("h4", { text: "A few details change the diagnosis" }),
       h("p", { class: "gr-muted", text: "Answer by voice or text. The debrief runs again with your answers; nothing is applied until then." }));
-    const areas = qs.map(q => {
+    const drafts = answerDrafts.get(e.id) ?? qs.map(() => "");
+    answerDrafts.set(e.id, drafts);
+    const areas = qs.map((q, i) => {
       const area = h("textarea", { class: "gr-recall-input", attrs: { rows: "2", "aria-label": q, placeholder: "Your answer" } });
+      area.value = drafts[i] ?? "";
+      area.addEventListener("input", () => { drafts[i] = area.value; });
       wrap.append(h("label", { class: "gr-clarify-q" }, h("span", { text: q }), area));
       return area;
     });
@@ -244,7 +261,7 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
       dict = app.ctx.ui.mountDictation(mic, {
         onTranscript: text => {
           const target = areas.find(a => !a.value.trim()) ?? areas[areas.length - 1];
-          if (target) target.value = `${target.value}${target.value ? " " : ""}${text}`;
+          if (target) { target.value = `${target.value}${target.value ? " " : ""}${text}`; const i = areas.indexOf(target); if (i >= 0) drafts[i] = target.value; }
         },
       }, { signal: s });
     } catch { dict = null; }
@@ -256,6 +273,7 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
         await load();
       }),
     }, s);
+    if (!app.model) row.append(h("span", { class: "gr-muted gr-small", text: "Pick a model in the composer above to finish." }));
     wrap.append(row);
     return wrap;
   }
