@@ -61,13 +61,19 @@ mount only (never writes Settings); unset follows Settings. `DictationLanguage` 
 Invalid values throw `TypeError` ("Dictation language must be a supported Deepgram Nova-3 code ...") from the mount or `update()`.
 The language is read when recording starts, so an `update({ language })` applies to the next recording.
 
-**Implementation:** `useDictation({ language })` uses the override instead of `getLanguage()` before `deepgramListenUrl`;
-`usePluginDictation` and both plugin composers forward it; validation via `isDictationLanguage` in `components/plugin-ui-host.tsx`
-using the host's existing `validate` hook.
+**Implementation:** after upstream's multi-engine dictation (#1190), `useDictation({ language })` takes the confirmed run
+config from `confirmRecordingConfig()` and, for that run only, replaces `language` and sets `languageOverride: true`.
+Deepgram reads it in `deepgramListenUrl`. The batch engines (OpenAI, Groq, custom) send it in `x-dictation-config`, and
+`src/server/batch-stt.ts` `stillCurrent()` skips only the language comparison for a flagged config. Engine, Groq model
+and custom server/model must still match Settings, so routing stays fail-closed. Parakeet ignores language as before.
+`usePluginDictation` and both plugin composers forward the prop; validation via `isDictationLanguage` in
+`components/plugin-ui-host.tsx` using the host's existing `validate` hook.
 
 **Tests:** `tests/plugin-dictation.test.tsx` asserts the websocket URL carries `language=zh-CN` for the override, while core
 dictation and an unset override still use the saved `en`. `tests/plugin-ui.test.tsx` covers rejection and update validation.
-No live microphone check was possible; the URL is verified at the socket constructor in the unit test.
+`tests/batch-stt.test.ts` asserts a flagged `zh-CN` override passes the staleness check and is sent as the `zh` hint, an
+unflagged language mismatch still returns 409, and a flagged config with a changed engine/model still returns 409.
+No live microphone check was possible; the URL and multipart form are verified in unit tests.
 
 **PR description draft**
 
