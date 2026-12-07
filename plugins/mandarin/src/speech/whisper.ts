@@ -5,9 +5,10 @@
  * files. Models are never downloaded implicitly; the user presses a button, and the download is checked
  * against a pinned byte size and SHA-256 before it is installed.
  */
-import { execFile } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import * as fs from "node:fs";
+import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
@@ -292,7 +293,9 @@ export class WhisperCli {
 		const temp = fs.mkdtempSync(path.join(this.options.tmpdir ?? os.tmpdir(), "lh-whisper-"));
 		const output = path.join(temp, "out");
 		try {
-			const args = ["-m", this.modelPath(id), "-f", wavPath, "-l", "zh", "-ojf", "-of", output, "-np"];
+			// -nt disables timestamp tokens. With Chinese, timestamp tokens can perturb the decoder enough to
+			// change a final consonant (地铁站 → 地铁刃); the JSON still carries offsets and probabilities.
+			const args = ["-m", this.modelPath(id), "-f", wavPath, "-l", "zh", "-ojf", "-nt", "-of", output, "-np"];
 			if (options.prompt) args.push("--prompt", options.prompt);
 			if (options.threads) args.push("-t", String(options.threads));
 			const started = performance.now();
@@ -323,4 +326,161 @@ export class WhisperCli {
 			return hash === spec.sha256;
 		} catch { return false; }
 	}
+}
+
+export interface WhisperServerJson {
+	text?: unknown;
+	duration?: unknown;
+	segments?: {
+		text?: unknown; start?: unknown; end?: unknown;
+		words?: { word?: unknown; start?: unknown; end?: unknown; probability?: unknown }[];
+	}[];
+}
+
+/** Scan whisper-server's verbose_json response into the same shape as the CLI parser. */
+export function parseWhisperServerJson(raw: WhisperServerJson): { rawText: string; text: string; segments: WhisperResult["segments"]; tokens: AsrToken[] } {
+	const segments: WhisperResult["segments"] = [];
+	const tokens: AsrToken[] = [];
+	for (const segment of raw.segments ?? []) {
+		const text = typeof segment.text === "string" ? segment.text.trim() : "";
+		const fromMs = Number(segment.start ?? 0) * 1000, toMs = Number(segment.end ?? 0) * 1000;
+		const segmentTokens: AsrToken[] = [];
+		for (const word of segment.words ?? []) {
+			const tokenText = typeof word.word === "string" ? word.word : "";
+			if (!tokenText) continue;
+			const entry: AsrToken = {
+				text: tokenText,
+				probability: typeof word.probability === "number" ? word.probability : undefined,
+				fromMs: Number(word.start ?? 0) * 1000,
+				toMs: Number(word.end ?? 0) * 1000,
+			};
+			segmentTokens.push(entry);
+			tokens.push(entry);
+		}
+		segments.push({ text, fromMs, toMs, tokens: segmentTokens });
+	}
+	const rawText = (segments.map(segment => segment.text).join(" ").replace(/\s+/g, " ").trim()) || (typeof raw.text === "string" ? raw.text.trim() : "");
+	return { rawText, text: normalizeHanzi(rawText).replace(/\s+/g, " ").trim(), segments, tokens };
+}
+
+export interface WhisperServerOptions {
+	dataDirectory: string;
+	model: string;
+	binary?: string;
+	port?: number;
+	threads?: number;
+	platform?: NodeJS.Platform;
+	/** Override the executable (tests). */
+	spawnImpl?: typeof spawn;
+}
+
+const SERVER_BINARIES = ["/opt/homebrew/bin/whisper-server", "/usr/local/bin/whisper-server", "/usr/bin/whisper-server"];
+
+/** A long-lived whisper-server process. Model load happens once; each request is HTTP. */
+export class WhisperServer {
+	private child: ChildProcess | null = null;
+	private port = 0;
+	private starting: Promise<void> | null = null;
+	private readonly spawnImpl: typeof spawn;
+
+	constructor(private readonly options: WhisperServerOptions) {
+		this.spawnImpl = options.spawnImpl ?? spawn;
+	}
+
+	get running(): boolean { return this.child !== null && this.port > 0; }
+
+	binary(): string | null {
+		if (this.options.binary !== undefined) return fs.existsSync(this.options.binary) ? this.options.binary : null;
+		const candidates = process.env.WHISPER_SERVER ? [process.env.WHISPER_SERVER, ...SERVER_BINARIES] : SERVER_BINARIES;
+		return candidates.find(candidate => { try { return fs.existsSync(candidate); } catch { return false; } }) ?? null;
+	}
+
+	async start(): Promise<void> {
+		if (this.running) return;
+		if (this.starting) return this.starting;
+		this.starting = this.startProcess().finally(() => { this.starting = null; });
+		return this.starting;
+	}
+
+	private async startProcess(): Promise<void> {
+		const binary = this.binary();
+		if (!binary) throw new SpeechModelError("whisper-server is not installed. Install whisper.cpp (`brew install whisper-cpp`) or use the CLI.");
+		const modelPath = path.join(this.options.dataDirectory, "models", `ggml-${this.options.model}.bin`);
+		if (!fs.existsSync(modelPath)) throw new SpeechModelError(`The speech model “${this.options.model}” is not downloaded yet.`);
+		const port = this.options.port ?? await freePort();
+		const args = ["-m", modelPath, "-l", "zh", "--host", "127.0.0.1", "--port", String(port), "-t", String(this.options.threads ?? 4)];
+		const child = this.spawnImpl(binary, args, { stdio: "ignore" });
+		this.child = child;
+		this.port = port;
+		const failed = Promise.withResolvers<never>();
+		failed.promise.catch(() => undefined);
+		child.once("error", failed.reject);
+		try {
+			await Promise.race([this.waitReady(port), failed.promise]);
+		} catch (error) {
+			try { child.kill("SIGKILL"); } catch { /* gone */ }
+			this.child = null;
+			this.port = 0;
+			throw error;
+		}
+	}
+
+	private async waitReady(port: number): Promise<void> {
+		const deadline = Date.now() + 30_000;
+		while (Date.now() < deadline) {
+			const attempt = Promise.withResolvers<boolean>();
+			const socket = net.connect({ host: "127.0.0.1", port }, () => { socket.destroy(); attempt.resolve(true); });
+			socket.once("error", () => { socket.destroy(); attempt.resolve(false); });
+			if (await attempt.promise) return;
+			await new Promise(resolve => setTimeout(resolve, 120));
+		}
+		throw new SpeechModelError("whisper-server did not start within 30 s.");
+	}
+
+	async transcribeWav(bytes: Uint8Array, options: { prompt?: string; timeoutMs?: number } = {}): Promise<WhisperResult> {
+		await this.start();
+		const started = performance.now();
+		const form = new FormData();
+		const copy = new Uint8Array(bytes.length);
+		copy.set(bytes);
+		form.append("file", new Blob([copy.buffer], { type: "audio/wav" }), "clip.wav");
+		form.append("language", "zh");
+		form.append("response_format", "verbose_json");
+		if (options.prompt) form.append("prompt", options.prompt);
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 60_000);
+		try {
+			const response = await fetch(`http://127.0.0.1:${this.port}/inference`, { method: "POST", body: form, signal: controller.signal });
+			if (!response.ok) throw new SpeechModelError(`whisper-server answered HTTP ${response.status}.`);
+			const parsed = parseWhisperServerJson(await response.json() as WhisperServerJson);
+			const decoded = decodeWav(bytes);
+			return { ...parsed, durationSeconds: decoded.durationSeconds, model: this.options.model, latencyMs: Math.round(performance.now() - started), prompt: options.prompt ?? null };
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	async stop(): Promise<void> {
+		const child = this.child;
+		this.child = null;
+		this.port = 0;
+		if (!child) return;
+		const stopped = Promise.withResolvers<void>();
+		const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } stopped.resolve(); }, 2000);
+		child.once("exit", () => { clearTimeout(timer); stopped.resolve(); });
+		try { child.kill("SIGTERM"); } catch { clearTimeout(timer); stopped.resolve(); }
+		await stopped.promise;
+	}
+}
+
+function freePort(): Promise<number> {
+	const found = Promise.withResolvers<number>();
+	const server = net.createServer();
+	server.once("error", found.reject);
+	server.listen(0, "127.0.0.1", () => {
+		const address = server.address();
+		const port = typeof address === "object" && address ? address.port : 0;
+		server.close(() => (port ? found.resolve(port) : found.reject(new Error("Could not find a free port"))));
+	});
+	return found.promise;
 }

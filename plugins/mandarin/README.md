@@ -1,11 +1,13 @@
 # Mandarin (LearnHarness community plugin)
 
-Mandarin from zero, simplified script, built on four ideas the core loop lacks:
+Mandarin from zero, simplified script, built around a daily loop the core loop lacks:
 
-- **Mastery that decays**: every item has an FSRS-6 card *per skill channel* (`recognize`, `read`, `hear`, `say`, `write`), so "I can read it" and "I can say it" are tracked separately.
-- **Embodied feedback**: macOS text-to-speech for listening, and microphone pitch tracking (YIN) drawn over the target Chao tone contour. Scoring is local: no audio leaves the page and no model is involved.
-- **A situation RPG that starts standing up**: real-life chains (airport, food, metro, a new friend, a market, a pharmacy, a phone booking, a BJJ gym). Each step shows what you can say and why, what not to say, and a weighted set of things you might hear back — including fast speech and not being understood. Explore mode rewinds and auditions other replies; Challenge hides the options until you type or dictate the line.
-- **A conversation partner that stays inside what you know**: a model-driven NPC limited to your known words plus about 2% new ones, followed by a debrief worker that finds your errors and register problems.
+- **One door: Today's plan**. Reviews due, five new chunks, the next scene in Challenge, a two-minute tone warm-up aimed at your own confusions, and a real-world mission. Due/new counts sit on the tab bar. A six-screen first run asks your goal, the microphone, a ten-second glide, optional downloads with sizes, and three tone-perception questions before it opens the first scene.
+- **Mastery that decays**: every item has an FSRS-6 card *per skill channel* (`recognize`, `read`, `hear`, `say`, `write`, `respond`), so "I can read it", "I can say it" and "I can answer in this situation" are tracked separately. Every retrieval — Today, Journey Challenge, Say it, drills, the tone problem, a Converse debrief, a mission voice-dump — writes one evidence event; only true retrievals move FSRS, exposure stays a counter.
+- **Embodied feedback**: macOS text-to-speech for listening, and microphone pitch tracking (YIN) drawn over the target Chao tone contour. Scoring is local: no audio leaves the machine and no cloud model is involved. A small phoneme CTC model is an optional explicit download; sounds and tones are two separate verdicts, and a confidently wrong tone can never pass.
+- **A situation RPG that starts standing up**: a day-1 micro-chain (first day, first words), then real-life chains (airport, food, metro, a new friend, a market, a pharmacy, a phone booking, a BJJ gym). Each later chain asks for an 8–12 chunk pre-teach that goes into the normal new-item queue. Each step shows what you can say and why, what not to say, and a weighted set of things you might hear back — including fast speech and not being understood. Explore rewinds and auditions other replies; Challenge hides the options until you type (tones required in pinyin) or dictate.
+- **Listening before reading**: Journey and Converse lines start as audio, then gist, hanzi, pinyin and English, one layer at a time. Pinyin fades as the `read` card becomes stable; Challenge keeps the English behind an explicit click.
+- **A conversation partner that stays inside what you know**, followed by a debrief worker that finds your errors and judges your gist guesses. Finish a chain and a mission sends you into the world; after you do it (or after a tutor session), voice-dump what happened and a worker turns it into passes, lapses and new items.
 
 Seed content (starter words, glosses, grammar notes, sentences) is **AI-authored and marked `source: "seed"`; the UI says it is unverified**. Verify it with a teacher; corrections from teaching sessions replace it.
 
@@ -24,34 +26,72 @@ Then Settings → Community plugins → leave Restricted mode, Refresh, enable *
 
 | Tab | What it does |
 | --- | --- |
-| **Journey** | The situation RPG described below. It is the default tab. Each chain is a place you walk through, with the scene, the other person's line (hanzi, pinyin toggle, TTS, tap-to-look-up), 3–6 graded lines you can say (with register, rationale, requirements and a grammar note when relevant), a list of common mistakes and why they fail, and the weighted replies you might get. Choose, hear it, repeat it (dictation in `zh-CN`, optional pitch scoring), then continue. Explore mode rewinds to an earlier step and lets you audition a different reaction. Challenge mode hides the options until you type or dictate; a fuzzy match accepts a close answer, asks which line you meant when it is ambiguous, and explains a listed mistake instead of advancing. Progress, endings, exposure and mined lines persist in the plugin store. |
-| **Today** | The review queue: due cards (learning steps first, siblings of one item spread apart) plus new items up to the daily limit. Prompts fit the channel: *recognize* (hanzi → meaning), *read* (type pinyin, checked tone by tone), *hear* (TTS audio → meaning; syllables → pick the tone), *say* (meaning → speak; local whisper.cpp transcription plus pitch scoring against the target, then self-grade), *write* (Hanzi Writer quiz; mistakes suggest a grade). Grades are 1–4 (Again/Hard/Good/Easy); automatic checks only *suggest* a grade and never suggest Easy. Keys: Space/Enter reveal, 1–4 grade. |
-| **Sounds** | *Pinyin chart*: every initial × final, click to hear, tone selector. *Listening drills*: four tones (±neutral), tone pairs (mā/má), initial/final contrasts (zh/z, x/sh, an/ang…), sandhi for 3rd+3rd, 一 and 不 (the unshifted form is always an option). *Tone trainer*: calibrate your range with a low→high glide, pick a syllable or a two-syllable phrase (sandhi applied), hear the model, record, and see your semitone-normalised contour over the Chao target (55 / 35 / 214, 21(1) before another syllable / 51, neutral from the previous tone) with a score, "heard as tone N" and specific feedback. *Say anything*: free practice on any word or sentence with the full local pronunciation check, plus a picker of words you are studying. |
-| **Converse** | Scenario picker (8 seeds) or a custom scenario. The model comes from the host composer's picker (explicit selection; nothing runs until you press Start). Each NPC turn shows tappable hanzi (lookup, add to deck), a pinyin toggle, auto-played audio, a *guess the gist* box before the English is revealed, declared new words, and any word outside your list (transparency). You reply by dictation (Chinese, `zh-CN`) or typing, with an optional "why this wording" note. **End & debrief** runs a worker (result schema) that returns errors with corrections, textbook-vs-natural register notes, and sentences to mine; you add the ones you want to the deck. |
+| **Today** | The default door and the daily plan: ① reviews due ② five new chunks (tone foundation first, then the next Journey step's chunks) ③ play that step in Challenge ④ a two-minute tone warm-up aimed at your top confusion ⑤ the pending real-world mission. Due/new counts are on the tab bar. The review session uses FSRS-6 per channel; prompts fit the channel: *recognize* (hanzi → meaning, pinyin never leaks the answer), *read* (type pinyin, checked tone by tone), *hear* (TTS audio → meaning, voice rotating across installed zh_CN voices; syllables → pick the tone), *say* (meaning → speak; local whisper.cpp transcription plus pitch scoring, then self-grade), *write* (stroke demo first, then Hanzi Writer quiz), *respond* (a scene card: hear the NPC, type or dictate your reply). Grades are 1–4; automatic checks only *suggest* and never suggest Easy, and a failed tone never suggests Good. Keys: Space/Enter reveal, 1–4 grade. |
+| **Journey** | The situation RPG described below. Opens on **First day, first words**, a six-turn micro-chain. Each chain is a place you walk through, with the scene, the other person's line behind an audio-first ladder (listen → hanzi → pinyin → English), 3–6 graded lines you can say (with register, rationale, requirements and a grammar note when relevant), a list of common mistakes and why they fail, and the weighted replies you might get. Choose, hear it, record it (Say it; intelligibility re-weights the “not understood” reply in Explore and Challenge alike, and dictation is mounted in the Challenge panel), then continue. Explore mode rewinds and auditions a different reaction. Challenge hides the options until you type or dictate; pinyin answers need tones, a fuzzy match accepts a close answer, slot lines let you swap the number/place/name, a listed mistake is explained only when you actually said its distinctive part, and **Challenge from this step** keeps your path. Chains after the first ask for an 8–12 chunk pre-teach. |
+| **Sounds** | *Pinyin chart*: every initial × final, click to hear, tone selector. *Listening drills*: four tones, the neutral tone **in context** (好吗/我的/走吧, never a bare particle), tone pairs (mā/má), initial/final contrasts (zh/z, x/sh, an/ang…), sandhi for 3rd+3rd, 一 and 不, plus measure words, 了/过/着 and prices/times. Every answer records tone/confusion evidence; per-tone accuracy persists and drives Today's warm-up. Voices rotate across installed zh_CN speakers. *Tone trainer*: calibrate your range with a low→high glide, pick a syllable or a two-syllable phrase (sandhi applied), hear the model, record, and see your contour over the Chao target with a score and specific feedback; results are evidence too. *Say anything*: free practice on any word or sentence with the full local check. |
+| **Converse** | Scenario picker (8 seeds) or a custom scenario. Each NPC turn is audio-first (listen, then reveal hanzi/pinyin) with tappable words, a *guess the gist* box before the English, declared new words, and any word outside your list. You reply by dictation (`zh-CN`) or typing, with an optional "why this wording" note. **End & debrief** runs a worker that returns errors with corrections, register notes, **a verdict on every gist guess**, and sentences to mine. Errors become lapses and judged gists become comprehension evidence on the words involved; accepted sentences join the new-item queue under the same mining rule as Journey and Read. |
 | **Read** | The graded reader (see below): pick a topic and length (or leave it empty), generate a story from your known words, read it with tap-a-word lookup, per-word pinyin and sentence-by-sentence read-aloud, guess the gist, answer three questions, mine words or sentences, and keep a library of stories with their measured coverage. |
 | **Library** | Two sub-tabs. **Items**: browse/filter/search all items with their cards, add your own, and manage the full-data downloads. Grammar items have a **Teach me this pattern** button (opens a prefilled teaching session via `ctx.app.startTeaching`, shown only on hosts that have it). **Characters**: Hanzi Writer stroke animation and handwriting quiz, the component tree (semantic / phonetic tagged, from Make Me a Hanzi) with etymology, words that contain the character, and "Add to review". Starter characters work offline; the full pack is a one-click download. |
+
+### First run: six screens, then a scene
+
+![First run](docs/onboarding-goal.png)
+
+A new profile gets a wizard before any tab: **goal** (it only changes what the plan suggests first), **microphone** permission (skippable; the checks stay local), a **ten-second calibration glide**, **downloads with sizes or skip** (dictionary, HSK lists, stroke pack, whisper model), a **three-question tone-perception primer** where being wrong is the point, and the **first scene**. Nothing downloads without a button press; every screen states its size. The choices and the calibration are saved, and the wizard can be skipped entirely.
+
+| | |
+| --- | --- |
+| ![Downloads](docs/onboarding-downloads.png) | ![Tone primer](docs/onboarding-tones.png) |
+| ![Calibration](docs/onboarding-calibration.png) | ![First scene](docs/onboarding-first-scene.png) |
+
+### Today: one plan, not six tabs
+
+![Today plan](docs/today-plan.png)
+
+Today is the default door and the only thing a beginner has to open. It is one column:
+
+1. **Reviews due** — start only the cards that are actually due; a failed card returns in about ten minutes.
+2. **Five new chunks** — the tone/sandhi foundation first, then chunks from the next Journey step, interleaved with the everyday curriculum.
+3. **Play the next scene in Challenge** — jumps straight to that step with the options hidden and the scene's `respond` card scheduled for spaced production.
+4. **A two-minute tone warm-up** — aimed at your own confusion matrix (e.g. tone 2 heard as tone 3).
+5. **A real-world mission** — once a chain ends.
+
+Due and available-new counts are on the Today tab (`Today · 3/5`). The raw review queue is still available inside a session; when the plan service is missing, the tab falls back to it and says so. The session-complete card tells you that Again cards return in ten minutes and offers the next Challenge.
+
+### Missions and real conversations
+
+![Mission debrief](docs/mission-debrief.png)
+
+Every chain ending adds one concrete mission (“Greet three people this week”, “Order bubble tea with 少冰 and 半糖”, “Ask the coach about the next class”). After you do it, or after an italki/tutor session, voice-dump what happened in English, Chinese or both. A worker (explicit model, `purpose: "user"`, nothing runs before you press Debrief) returns a summary and three lists: **used** (production passes), **failed** (production lapses) and **needed** (new items). Evidence goes into the same learner model as every other tab; needed words join the new-item queue, not the deck. Logs persist in `missions-log.json` and survive a restart; the dump itself can be dictated. There is no grade and no streak — failing a mission is data.
+
+
 
 ### Journey: situations, not a skill tree
 
 ![Journey home](docs/journey-home.png)
 
-You start standing somewhere. The home screen is a set of real-life chains rather than a syllabus: **Landing in Beijing** (passport control → SIM card → taxi → hotel check-in), **Eating in the city** (street food → bubble tea → restaurant ordering and paying), **Finding the metro** (directions → ticket → platform), **Meeting someone new** (names → origin → work and study → hobbies), **Haggling at the market**, **At the pharmacy** (symptoms → dosage → doctor), **Booking by phone**, and **First BJJ class**. They form a day: each ending suggests the natural next chain, and every chain can be played on its own. Unvisited steps are fogged out; a step is revealed when you stand in it or when a reply points to it.
+You start standing somewhere. The first door is **First day, first words**: six turns (greet, name, where you are from, thanks, sorry, goodbye) made of about twenty starter chunks. Then come the real-life chains: **Landing in Beijing** (passport control → SIM card → taxi → hotel check-in), **Eating in the city** (street food → bubble tea → restaurant ordering and paying), **Finding the metro** (directions → ticket → platform), **Meeting someone new** (names → origin → work and study → hobbies), **Haggling at the market**, **At the pharmacy** (symptoms → dosage → doctor), **Booking by phone**, and **First BJJ class**. They form a day: each ending suggests the natural next chain and leaves a mission. Chains after the first are locked until a **pre-teach** of 8–12 chunks; those chunks become real cards in the normal new-item queue, not a separate system. Unvisited steps are fogged out; a step is revealed when you stand in it or when a reply points at it.
 
 Each step is a live scene, not a quiz:
 
-- **What you hear.** The other person's line, segmented into tappable words with pinyin, gloss and text-to-speech (normal and slow). Tap a word to look it up or add it to review.
-- **What you can say.** 3–6 lines, each with hanzi, tone-marked pinyin, English gloss, register (`casual` / `neutral` / `polite`), a reason to pick it, and a grammar note where one matters. Every option is graded **all known / 1–2 new words / new vocabulary** against the starter set plus everyday HSK-1 words and what you have actually reviewed; the new words are named.
-- **What not to say.** Common learner mistakes, wrong register, wrong measure words, literal translations and off-topic answers, each with the reason and what happens if you say it anyway.
-- **What you might hear back.** Every reply has a weight, a kind (`likely`, `fast speech`, `follow-up`, `unexpected`, `not understood`), its own hanzi/pinyin/gloss, an optional clearer version and a coping note. A reply can move the scene on, end the chain, or make the other person repeat themselves. The sampled reply is highlighted with its percentage; in Explore mode you can tap another reaction and see where it would have led.
-- **Say it.** Choosing a line plays it. The tools panel mounts the host's Mandarin dictation (`language: "zh-CN"`) for a text match, and the **Say it** widget records the line, recognises it locally with whisper.cpp, and compares each syllable's initial, final and pitch contour with the sandhi-aware target. It names the likely confusion (zh/z, x/sh, ü/u, -n/-ng…) and gives one concrete tone tip per syllable. Recognition and scoring run on this machine; the temp audio is deleted. Calibration lives in Sounds → Tone trainer.
-- **Optional model check.** A free-form answer can be sent to a model **only when you press Check**, with a model you pick and `purpose: "user"`. The worker returns `natural` / `understandable` / `awkward`, one correction and its pinyin. No model runs while you type or choose.
-- **Exposure and review.** Words met and words said are counted per hanzi (a counter, never an FSRS signal). **Add to review** on any line creates real FSRS cards due now, without using the daily new-item allowance.
+- **What you hear.** The other person's line is audio-first: hear it, guess what it was, then reveal hanzi, pinyin and English one layer at a time. Words are tappable for lookup. Pinyin starts hidden once the word's `read` card is stable; a per-run Auto/On/Off toggle overrides it. In Challenge the English stays behind an explicit “Show English (challenge)”.
+- **What you can say.** 3–6 lines, each with hanzi, tone-marked pinyin, English gloss (behind a Meaning toggle), register, a reason to pick it, and a grammar note where one matters. Every option is graded against what you have actually reviewed; a fresh profile honestly reads “new vocabulary”, and the new words are named. Options that invite substitution (a number, place, country, name) declare a slot, so “I'm staying ten days” matches an option written with five.
+- **What not to say.** Common learner mistakes, wrong register, wrong measure words, literal translations and off-topic answers, each with the reason and what happens if you say it anyway. Challenge applies a mistake only when you say its distinctive part: 你好 is not flagged as 你好吗.
+- **What you might hear back.** Every reply has a weight, a kind (`likely`, `fast speech`, `follow-up`, `unexpected`, `not understood`), hanzi/pinyin/gloss behind its own ladder, an optional clearer version and a coping note. The sampled reply is highlighted with its percentage; in Explore you can tap another reaction and see where it would have led.
+- **Say it.** Choosing a line plays it, then the pending panel mounts the local **Say it** widget. Its intelligibility sets the weight of the “not understood” reply: a mumble is likely to be met with a confused reply even if the line was right; a clear recording almost never is. This works in Explore and Challenge. The widget’s two verdicts (Sounds, Tones) are separate, and a failed tone can never pass. The host’s Mandarin dictation is mounted inside the Challenge panel itself, so recording has a visible indicator before the first answer.
+- **Challenge from this step.** Switching Explore → Challenge keeps your path and hides the options from here; switching back jumps to the same step in Explore. Restart is a separate button.
+- **Exposure and review.** Words met and said count in one exposure counter shared with Read (never an FSRS signal). Mining follows one rule everywhere: the line joins the new-item queue and is taught by the normal allowance; the notification shows the forecast (`n/limit introduced today`). Punctuation is kept, so TTS gets question intonation.
+- **Optional model check.** A free-form answer can be sent to a model only when you press Check, on a model you pick, as a user request.
 
-Explore is the default: all options and avoid notes are visible, the path rail rewinds to an earlier step, and any weighted reply can be auditioned. Challenge restarts the chain with the options hidden: type in Chinese or pinyin (no IME needed) or dictate. A fuzzy match accepts word-order and particle differences, a close match asks which line you meant, and a listed mistake gets its explanation and a stumble in the challenge counter instead of progress.
+Explore is the default: options and avoid notes are visible, the path rail rewinds to an earlier step, and any weighted reply can be auditioned. Challenge hides the options; type in Chinese or **pinyin with tones** (a toneless answer is close, never a match) or dictate. A close match asks which line you meant. The challenge counters persist, including a close verdict.
 
 Content is pure data in `src/journey/`: each chain is one DSL file, the vocabulary is a separate lexicon, and nothing is generated at runtime. `tests/journey.test.ts` validates all of it: ids and legs, 3–6 options, at least two mistakes and a grammar note per step, exactly one exit per reply, no dangling or backward steps, reachability from the start and an ending from every step. It segments every line with max-match and requires the written pinyin to match the word readings; when the cached CC-CEDICT is present it also verifies every lexicon reading against the dictionary. Everything is `source: "seed"` (AI-authored, unverified); verify with a teacher.
 
-![Journey scene](docs/journey-scene.png)
+![Journey scene](docs/journey-first-scene.png)
+
+When a chain ends, the ending card shows the week's mission:
+
+![Journey ending and mission](docs/journey-ending-mission.png)
 
 ### Graded reader (Read tab)
 
@@ -59,48 +99,63 @@ Content is pure data in `src/journey/`: each chain is one DSL file, the vocabula
 
 1. **Generate.** A `ctx.workers` worker (`mandarin-reader`, result schema) writes a story on the model you pick in the composer (`purpose: "user"`; nothing runs until you press Send). The prompt lists your known words tiered by mastery: words still *learning* come first and are marked PRACTICE (the story should reuse them), then known/mature words, with the less-read words first inside each tier. If you have reviewed fewer than 40 words, the first starter words are assumed known and the story says so. New words are capped at three per hundred characters (at least one) and must be declared with pinyin and gloss.
 2. **Validate deterministically.** After every submission the host calls `validateResult`: structure (length, three questions, declared words appear in the text, pinyin without hanzi) is always enforced; the text is then segmented by max-match (full CC-CEDICT when downloaded, otherwise the starter/catalog words) and measured. **The 98% target applies to *known or declared-new* tokens** (undeclared words at most 2%), and declared new words must stay under the cap. A story below target gets exactly one correction turn, with the measured percentages and the offending words as feedback; if the second try is still below target it is kept and shown as measured, flagged **below target**, never rounded up. Both numbers are displayed: "known or taught" and "already known". Proper names the story declares are excluded from the count. When the dictionary is the starter list only, the UI says that segmentation is approximate.
-3. **Read.** Hanzi buttons (new word = amber underline, undeclared unknown word = red), a pinyin toggle that puts pinyin over each word, tap for pinyin, gloss, mastery and how many readings it appeared in, **Read aloud** (sentence by sentence through the existing `say` pipeline with the current sentence highlighted; Slow toggle; per-sentence play), a 🎙 pronunciation check for any sentence, a **guess the gist** box before the one-sentence English summary is revealed (the full translation stays behind a second click), and a one-click **＋** to mine a word or a sentence into the deck. Mined items are `source: "reader"` with FSRS cards due now; they do not use the daily new-item allowance.
+3. **Read.** Hanzi buttons (new word = amber underline, undeclared unknown word = red), a pinyin toggle that puts pinyin over each word, tap for pinyin, gloss, mastery and how many readings it appeared in, **Read aloud** (sentence by sentence through the existing `say` pipeline with the current sentence highlighted; Slow toggle; per-sentence play), a 🎙 pronunciation check for any sentence, a **guess the gist** box before the one-sentence English summary is revealed (the full translation stays behind a second click), and a one-click **＋** to mine a word or a sentence. Mining follows the same rule as Journey and Converse: `source: "reader"`, it joins the new-item queue un-introduced, and the notification shows the forecast. It never spends or bypasses the daily allowance.
 4. **Questions.** Three English comprehension questions. The composer at the bottom becomes the answer box (type or dictate, in your global dictation language since the answers are English), one answer per Send. A second small worker (`mandarin-reader-check`, your selected model) judges the answers against the reference answers and gives one line of feedback each; reference answers are shown only afterwards.
 5. **Library and exposure.** Stories are saved with their coverage. **Finish reading** counts one *exposure* for every known word in the story. Choice: this is a plain counter (`exposure[word] = {count, last}`) and never touches an FSRS card, because passive reading is not a graded recall and would inflate stability. The counter lowers the word's priority in the next story prompt (read-less words come first) and shows in lookups. Cards still age and are reviewed only through Today.
 
-Stories, coverage, gist guesses, answers and checks persist in `state.json` (additive fields on schema v1: `stories`, `exposure`); a task that finished while the plugin was down is picked up the next time the story is opened.
+Stories, coverage, gist guesses, answers and checks persist in `state.json` (schema 2: `stories`, `exposure`); a task that finished while the plugin was down is picked up the next time the story is opened.
 
 ### Pronunciation checking (Say it)
 
-The learner records one short phrase (up to 15 s). It is transcribed by **local whisper.cpp** and scored
-against the target; no audio or text leaves the machine, no model call is involved, and the temp WAV is
-deleted after recognition. Only the score and transcript are kept (last 30 attempts) so a practice or
-teacher agent can discuss the recording through `mandarin_check_pronunciation`.
+The learner records one short phrase (up to 15 s). It is transcribed by **local whisper.cpp**, the
+pitch is tracked locally, and an optional 242 MB Mandarin phoneme CTC model checks the segments. No
+audio or text leaves the machine, no cloud model call is involved, and the temp WAV is deleted after
+recognition. Only the score and transcript are kept (last 30 attempts) so a practice or teacher agent
+can discuss the recording through `mandarin_check_pronunciation`.
 
-- **Sounds.** You supply the target's hanzi and (ideally) tone-marked pinyin. The backend may add pinyin
-  from CC-CEDICT when it is downloaded.
-- **Syllables.** Recognized hanzi are normalised to simplified, segmented with the dictionary, converted to
-  pinyin, and aligned to the target by dynamic programming. Each target syllable reports whether its
-  initial and final were heard, with a specific contrast hint when they were not.
-- **Tones come from pitch, not ASR.** Whisper's tone marks are its language model's guess. The YIN contour
-  is split per syllable using whisper token offsets when available (evenly otherwise), scored against
-  `pitch.ts`'s sandhi-applied Chao target, and drawn as a mini plot beside the syllable. Without a
-  calibrated range the result says the range was estimated and lowers its confidence.
-- **Honest output.** The overall score is 50% intelligibility, 30% initials/finals, 20% tone. Low
-  whisper token confidence, an uncalibrated range, or missing syllables are reported as such; the widget
-  never presents a shaky guess as a pass.
-- **First run.** The model is an explicit, size- and SHA-256-checked download (default
-  `ggml-large-v3-turbo-q5_0.bin`, ~547 MB) into the plugin data folder. No implicit download, no URL from
-  the renderer. `whisper-cli` itself is a separate install (`brew install whisper-cpp`).
+- **Sounds.** Recognized hanzi are normalised to simplified, segmented with the dictionary, converted to
+  pinyin, and aligned to the target by dynamic programming. The recognised character identity and the
+  initial/final comparison are the primary verdict; an extra recognised syllable fails the line. When
+  the phoneme model is installed, its speaker-independent CTC margin is reported per syllable and can
+  reject a syllable the language model repaired from context, but it never overrules a clear ASR
+  disagreement by itself. Each target syllable reports a specific contrast hint.
+- **Tones come from pitch, not ASR.** Whisper's tone marks are its language model's guess. The YIN
+  contour is split per syllable and **z-scored over the whole utterance**, so the same shape works for a
+  deep and a high voice. Shape features (start/end height above the syllable minimum, slope, curvature,
+  the dip and its position, the final rise) are checked against the sandhi-applied surface tone and the
+  citation tone. A model-voice contour can break a tie, but not override a clear direction
+  contradiction. A decline at the end of a phrase, a half-third, a question-final second tone and an
+  emphatic level tone are marked “couldn't judge” instead of wrong.
+- **Two verdicts, not one score.** **Sounds** asks whether every target syllable's segments were heard
+  and no extra syllable was added. **Tones** asks whether every syllable has a contour and none
+  confidently contradicts its target. They are shown as separate badges. `pass` requires score ≥ 70,
+  intelligibility ≥ 60, **and both verdicts**. A failed tone can never produce “Clear!” or suggest Good;
+  a genuinely uncertain syllable is never reported as a confident fail. When no contour is available the
+  tones badge says “not scored” instead of red.
+- **Honest output.** Low whisper token confidence, an uncalibrated range, uncertain syllables or missing
+  syllables are reported as such. The pitch contour is drawn beside each syllable with its Chao target
+  and a per-syllable verdict. The two-verdict shape is what Say it, Journey, the tone problem and the
+  drills share.
+- **First run.** Both models are explicit, size- and SHA-256-checked downloads into the plugin data
+  folder: whisper `ggml-large-v3-turbo-q5_0.bin` (~547 MB) and, optionally, the Mandarin phoneme
+  CTC model (~242 MB). No implicit download, no URL from the renderer. `whisper-cli` itself is a
+  separate install (`brew install whisper-cpp`).
 
-Measured on macOS TTS through 8 phrases (Tingting, Eddy, Flo, Shelley, Sandy), 16 kHz mono, no initial
-prompt: large-v3-turbo 100% character overlap at ~0.94 s per clip, medium 98% at ~0.70 s, small 89% at
-~0.36 s. Prompting with the target text helped medium slightly, did nothing for large, and can hide real
-errors, so it is off by default. Full numbers, the pinned hashes and the wiring steps are in
-[`docs/speech.md`](docs/speech.md).
+Calibration is on macOS reference voices; the acceptance run uses speakers that are never references:
+gTTS, leave-one-macOS-voice-out, and 0.8×/1.2× rate variants. On held-out **gTTS** the current scorer
+passes 27/30 correct lines, catches 20/23 wrong tones and 8/11 wrong segments, and says “couldn't
+judge” on 1/30. The leave-one-out macOS rows are lower because whisper itself mishears several
+non-Tingting macOS TTS voices before scoring (e.g. `say -v Shelley "苹果"` transcribes as 如果); the
+speaker-by-speaker table and that reproduction are in [`docs/speech.md`](docs/speech.md). TTS is still
+not a human benchmark; noise, names and code-switching remain honest but sometimes harsh.
 
 ### Item model
 
-Kinds: `syllable`, `component`, `character`, `word`, `grammar`, `sentence`. Channels per kind: syllable → hear, say; component → recognize; character → recognize, read, write; word → recognize, read, hear, say (+ write for one-character words); grammar → recognize; sentence → hear, read. One-character words are words (not duplicated as characters); bound characters (客, 馆, 院…) become their own items right after the first word that uses them, and recurring components (亻, 讠, 氵…) are introduced before the first character that uses them. The "known words" set that feeds the NPC and the agent tools is: items with at least one answered comprehension card (recognize/read/hear). Production alone does not count.
+Kinds: `syllable`, `component`, `character`, `word`, `grammar`, `sentence`. Channels per kind: syllable → hear, say; component → recognize; character → recognize, read, write; word → recognize, read, hear, say (+ write for one-character words); grammar → recognize; sentence → hear, read, respond. `respond` is a scene card: a Journey NPC line plus the scene, or a mined line with its English cue, and any listed option is an acceptable spoken answer. Channels are configurable in settings and staged: `read` opens after a first successful comprehension review, `say` from day 2, `write` from day 3, `respond` from day 2 (a scene is still playable immediately through Challenge). The queue puts at most one channel per item per day, so siblings do not run in lockstep. One-character words are words (not duplicated as characters); bound characters (客, 馆, 院…) become their own items right after the first word that uses them, and curated bound components (亻, 讠, 氵…) with real names, meanings and mnemonics are introduced before the first character that uses them; strokes are never items. The "known words" set that feeds the NPC, the reader and the agent tools is strict: a comprehension card (recognize/read/hear) in Review state, last graded Hard or better, reviewed at least a day after the item was introduced. Production alone does not count, and an Again removes the word.
 
 ### Agent integration (prober / teacher / practice)
 
-`registerInstructions` text opens with "apply this section only when the session's subject is Mandarin/Chinese; otherwise ignore it". It pushes pinyin with tone marks, input-mode predictions (segment, call the sandhi, give the meaning before the breakdown), output-mode predictions (a situational constraint answered by dictation; explain measure-word and particle choices), counterexample probing (where a rule breaks), and mentions that the Read tab exists (suggest it; keep in-session passages short). Tools: `mandarin_lookup`, `mandarin_known_words`, `mandarin_add_items` (teacher-taught items go straight into the deck as `source: "teacher"` and do not use the daily allowance), and `mandarin_graded_text` (no model call: returns a few sentences made only of the learner's known words with pinyin and glosses, taken from saved stories first, then introduced sentences, hand-written frames and starter sentences; deterministic per seed). A `mandarin_tone` practice problem (`mandarin_tone_problem` pose tool) has the learner pick or speak the spoken tone of each syllable; sandhi is applied by the plugin and `processSubmission` returns per-syllable observations.
+`registerInstructions` text opens with "apply this section only when the session's subject is Mandarin/Chinese; otherwise ignore it". It pushes pinyin with tone marks, input-mode predictions (segment, call the sandhi, give the meaning before the breakdown), output-mode predictions (a situational constraint answered by dictation; explain measure-word and particle choices), counterexample probing (where a rule breaks), and mentions that the Read tab exists (suggest it; keep in-session passages short). Tools: `mandarin_lookup`, `mandarin_known_words` (strict known definition: Review-state comprehension, last rating Hard or better, a day after introduction), `mandarin_record_evidence` (a real retrieval observed in the session → FSRS + confusion matrix; exposure only when there was no answer), `mandarin_add_items` (teacher-taught items go straight into the deck as `source: "teacher"` and do not use the daily allowance), and `mandarin_graded_text` (no model call: returns a few sentences made only of the learner's known words with pinyin and glosses, taken from saved stories first, then introduced sentences, hand-written frames and starter sentences; deterministic per seed). A `mandarin_tone` practice problem (`mandarin_tone_problem` pose tool) has the learner pick or speak the spoken tone of each syllable; sandhi is applied by the plugin and `processSubmission` returns per-syllable observations.
 
 ## Data and licenses
 
@@ -117,7 +172,7 @@ Everything works offline from the bundled starter set. "Full data" downloads run
 
 macOS voices: Tingting (default), Eddy, Flo, Reed, Shelley, Sandy (zh_CN). The plugin calls `say -v "<Name> (Chinese (China mainland))"`; the short names silently fall back to a non-Chinese voice, so the qualified names are required. `say`/`afconvert` run through `execFile` (no shell) and the text goes in a temp file, never argv; WAV output is cached by hash under the plugin data folder. On non-macOS systems audio is reported unavailable.
 
-State lives in the plugin data folder (`state.json` schema v1, atomic writes, `reviews.jsonl`, `tts/`, `datasets/`). A newer schema is refused rather than overwritten; unreadable JSON is moved aside.
+State lives in the plugin data folder (`state.json` schema 2, atomic writes, `reviews.jsonl`, `tts/`, `datasets/`). Schema 1 is migrated losslessly on load (settings, items, cards, stories, conversations, Journey progress and exposure are kept; `channels`, `evidence`, `confusions`, `study`, `missions` are added, multi-reading pinyin is split into `readings`, and each reviewed card's last rating is backfilled from `reviews.jsonl`). A newer schema is refused rather than overwritten; unreadable JSON is moved aside.
 
 ## Development
 
@@ -133,14 +188,23 @@ Layout: `src/pitch.ts` (YIN, calibration, Chao targets, scoring), `src/pinyin.ts
 
 `tests/` covers: YIN and contour scoring on synthetic signals (glides, all four tones, octave glitches, wrong tone, wrong register), pinyin/sandhi, drill generation, SVG plot geometry, FSRS scheduling/queue/mastery, store persistence across a restart, schema/corruption handling, settings validation, the starter data (≥150 words, valid pinyin, stroke data for every character), dataset integrity/size rejection, the tar reader, TTS argv safety and caching (fake `say`), the speech scorer (DP alignment, confusion hints, sandhi-aware per-syllable tone scoring on synthetic contours, traditional→simplified, lexicon syllabification), the whisper runner with a fake exec (argv, JSON-full parsing, timeout, 15 s limit, temp cleanup) and verified/cancellable model downloads (fake fetch), the Converse flow with a **fake agent and fake worker** (no model calls), structured-reply parsing, the debrief contract, agent tools and the tone problem.
 
-`tests/journey.test.ts` covers the situation RPG: full content validation (structure, segmentation, pinyin, CC-CEDICT when cached, reachability), fuzzy answer matching and the avoid threshold, weighted replies summing to 100, a full run with exposure and an ending, restart persistence, Explore rewind and what-ifs, Challenge matched/close/none and listed mistakes, mining into FSRS cards, and the optional model worker (explicit model, `purpose: "user"`, never called before the click).
+`tests/journey.test.ts` covers the situation RPG: full content validation (structure, segmentation, pinyin, CC-CEDICT when cached, reachability), the day-1 micro-chain and pre-teach gate, slot matching, tone-required pinyin, avoid-diff, intelligibility sampling, fuzzy answer matching, weighted replies summing to 100, a full run with exposure and an ending, restart persistence, Explore rewind and what-ifs, Challenge matched/close/none and listed mistakes, Challenge-from-this-step, mining into the new-item queue, and the optional model worker (explicit model, `purpose: "user"`, never called before the click).
 
-`tests/reader.test.ts` covers the graded reader: sentence splitting, max-match segmentation (starter fallback vs a CC-CEDICT fixture), coverage computation (known / declared / names / unexplained, new-word cap), result validation (one correction turn, then the honest measurement; structure always enforced), the worker flow with a **fake host** (explicit user model, no start without one, correction turn, library, mining into FSRS cards, exposure counter, restart persistence, tasks finished while down, failed and lost tasks, the comprehension-check worker), and the model-free `mandarin_graded_text` passages.
+`tests/reader.test.ts` covers the graded reader: sentence splitting, max-match segmentation (starter fallback vs a CC-CEDICT fixture), coverage computation (known / declared / names / unexplained, new-word cap), result validation (one correction turn, then the honest measurement; structure always enforced), the worker flow with a **fake host** (explicit user model, no start without one, correction turn, library, mining into the new-item queue, exposure counter, restart persistence, tasks finished while down, failed and lost tasks, the comprehension-check worker), and the model-free `mandarin_graded_text` passages.
+
+`tests/missions.test.ts` covers the real-world loop: a chain ending leaves a mission, the voice-dump worker is registered and runs as a user request, used/failed/needed words become evidence and new items, and pending/done state plus debrief logs survive a restart.
+
+`tests/evidence-plan.test.ts` covers the unified evidence model and the daily plan: FSRS mapping by outcome and channel, exposure as a counter, confusion pairs, staged channels, `items.forChunks`/scene cards, and the five-step `plan.today` order.
 
 ## Screenshots
 
 | | |
 | --- | --- |
+| ![First run](docs/onboarding-goal.png) | ![Downloads with sizes](docs/onboarding-downloads.png) |
+| ![Tone primer](docs/onboarding-tones.png) | ![First scene](docs/onboarding-first-scene.png) |
+| ![Today plan](docs/today-plan.png) | ![Journey first scene](docs/journey-first-scene.png) |
+| ![Challenge with dictation](docs/challenge-dictation.png) | ![Say it on a Journey line](docs/journey-sayit.png) |
+| ![Ending and mission](docs/journey-ending-mission.png) | ![Mission debrief](docs/mission-debrief.png) |
 | ![Journey home](docs/journey-home.png) | ![Journey scene](docs/journey-scene.png) |
 | ![Weighted replies](docs/journey-replies.png) | ![Challenge mode](docs/journey-challenge.png) |
 | ![Today](docs/today.png) | ![Say card](docs/today-say-card.png) |
@@ -152,9 +216,31 @@ Layout: `src/pitch.ts` (YIN, calibration, Chao targets, scoring), `src/pinyin.ts
 
 The tone-trainer shot was produced with a synthetic oscillator standing in for the microphone device (calibration glide 110→230 Hz, then a 161→225 Hz rise); the page's real `getUserMedia` → YIN → scoring path ran on it.
 
+## In-app verification (2026-12-07)
+
+Run from the repository root against a built plugin installed in a disposable data directory:
+
+```sh
+cd plugins/mandarin && npm run build
+node ../../scripts/install-plugin-local.mjs /tmp/lh-mandarin-ux/plugins
+PORT=3101 LH_DATA_DIR=/tmp/lh-mandarin-ux LH_AUTH_FILE=/tmp/lh-mandarin-ux/auth.json \
+  LH_IGNORE_ENV_KEYS=1 npm run dev
+```
+
+Checked in Chromium at `http://localhost:3101/plugins/mandarin/mandarin`:
+
+- **First run** — goal, microphone prompt, calibration, downloads with sizes, three tone questions, first scene; the wizard's screenshots above are from this run.
+- **Day-1 plan** — tab badge `Today · 0/5`; five ordered steps; the new chunks are the tone foundation (`妈 麻 马 骂 好吗`); “Play in Challenge” jumps to `first.hello`; reviews due is disabled at zero; the state survives a server restart.
+- **Journey step in Challenge with dictation** — options hidden, the host dictation widget visible in the Challenge panel, a toneless pinyin answer (`ni3 hao3` → `ni hao`) marked close with the tone note and candidate lines, the chosen line opening the Say it panel, and `Challenge from this step` preserving the path.
+- **Mission debrief with a loopback stub** — the first chain was finished, the ending created `Greet three people this week`, and a voice-dump was submitted to a local OpenAI-compatible loopback (`/tmp/fake-model.mjs`, not shipped). The worker call (`purpose: "user"`) returned used/failed/needed; `state.json` shows `word:你好` pass and `word:谢谢` fail with `source: "mission"`, and `word:服务员` created un-introduced. The `missions-log.json` entry survived a restart.
+
+No real model calls were made; the microphone prompt could not be granted in the automated browser, so calibration and Say it were inspected without a recording.
+
 ## Known gaps
 
-- Converse and the debrief were only exercised against fakes: no model is configured in the test profile and no real model calls were made. Prompt quality (vocabulary adherence, 2% budget) needs a real run; the UI shows words beyond your list so you can see violations.
+- Converse and the mission debrief were exercised against fakes and a loopback OpenAI-compatible stub, not a real provider: prompt quality (vocabulary adherence, 2% budget, extraction accuracy) still needs a real run. The UI shows words beyond your list so you can see violations.
+- The microphone path in the automated browser was blocked; human-voice calibration and Say it still need a real recording. Speech scoring is benchmarked on macOS TTS, not learners.
+
 - The Journey content is seed data. The language was checked mechanically against CC-CEDICT and the validator; it has not been reviewed by a teacher. Grammar notes and register judgements are the most likely places to need correction.
 - Journey Challenge matching is text similarity, not error analysis: a grammatical near-synonym may be marked close or not understood. The optional model check exists for exactly that case and was exercised against a fake worker only.
 - Journey tone scoring reuses the tone trainer and was not re-verified on human speech; it needs a calibrated range and a quiet room.

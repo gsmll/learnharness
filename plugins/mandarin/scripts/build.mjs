@@ -14,7 +14,22 @@ fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 const common = { bundle: true, target: "es2022", minify: true, legalComments: "eof", logLevel: "warning", absWorkingDir: root };
 const frontend = await build({ ...common, entryPoints: { main: "src/main.ts" }, outdir: output, format: "esm", platform: "browser", splitting: true, chunkNames: "assets/[name]-[hash]", metafile: true });
-await build({ ...common, entryPoints: ["src/backend.ts"], outfile: path.join(output, "backend.cjs"), format: "cjs", platform: "node" });
+await build({
+  ...common, entryPoints: ["src/backend.ts"], outfile: path.join(output, "backend.cjs"), format: "cjs", platform: "node",
+  // onnxruntime-web's Node entry is ESM and calls createRequire(import.meta.url). The host loads a CJS
+  // backend, where import.meta is absent. esbuild's CJS output otherwise turns import.meta.url into an
+  // empty object, so createRequire receives undefined. Give it a real file URL instead of __filename
+  // (some loaders do not define __filename, and createRequire accepts either).
+  define: { "import.meta.url": "__importMetaUrl" },
+  banner: { js: 'const __importMetaUrl = require("url").pathToFileURL(__filename).href;' },
+});
+// onnxruntime-web loads its WASM backend from a URL. The plugin ships one dist/ and no node_modules,
+// so the runtime binary and its loader are copied next to the other assets and wired by PhoneModel.
+const ortAssets = path.join(output, "assets", "ort");
+fs.mkdirSync(ortAssets, { recursive: true });
+for (const file of ["ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.mjs"]) {
+  fs.copyFileSync(path.join(root, "node_modules", "onnxruntime-web", "dist", file), path.join(ortAssets, file));
+}
 for (const [from, to] of [
   ["manifest.json", "manifest.json"], ["README.md", "README.md"], ["LICENSE", "LICENSE"], ["THIRD-PARTY.md", "THIRD-PARTY.md"],
   ["licenses/ARPHICPL.txt", "assets/licenses/ARPHICPL.txt"], ["licenses/LGPL-3.0.txt", "assets/licenses/LGPL-3.0.txt"],

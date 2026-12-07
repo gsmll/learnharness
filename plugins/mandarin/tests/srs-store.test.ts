@@ -56,15 +56,21 @@ test("queue: learning cards first, siblings spread, new items limited, max revie
 	assert.equal(buildQueue({ cards, now, maxReviews: 2, newCandidates: [], newRemaining: 0 }).length, 2);
 });
 
-test("mastery and known words", () => {
-	const now = new Date("2026-01-01T00:00:00Z");
-	const rec = (channel: CardRecord["channel"], reps: number, state: 0 | 1 | 2 | 3, stability: number): CardRecord => ({ itemId: "w", channel, createdAt: "x", fsrs: { ...newFsrs(now), reps, state, stability } });
+test("mastery and known words: a day-later Review comprehension card with last rating >= 2", () => {
+	const now = new Date("2026-01-04T00:00:00Z");
+	const intro = "2026-01-01T00:00:00Z";
+	const rec = (channel: CardRecord["channel"], reps: number, state: 0 | 1 | 2 | 3, stability: number, lastRating?: 1 | 2 | 3 | 4, lastReview?: string): CardRecord =>
+		({ itemId: "w", channel, createdAt: intro, ...(lastRating ? { lastRating } : {}), fsrs: { ...newFsrs(now), reps, state, stability, ...(lastReview ? { last_review: lastReview } : {}) } });
 	assert.equal(masteryOf({}, []), "new");
 	assert.equal(masteryOf({ introducedAt: "x" }, [rec("recognize", 0, 0, 0)]), "learning");
-	assert.equal(masteryOf({ introducedAt: "x" }, [rec("recognize", 3, 2, 10)]), "known");
-	assert.equal(masteryOf({ introducedAt: "x" }, [rec("recognize", 9, 2, 60)]), "mature");
-	assert.ok(isKnown([rec("say", 5, 2, 9), rec("hear", 1, 1, 1)]));
-	assert.ok(!isKnown([rec("say", 5, 2, 9)]), "say alone is production, not comprehension");
+	assert.equal(masteryOf({ introducedAt: "x" }, [rec("recognize", 3, 2, 10, 3, "2026-01-03T00:00:00Z")]), "known");
+	assert.equal(masteryOf({ introducedAt: "x" }, [rec("recognize", 9, 2, 60, 3, "2026-01-03T00:00:00Z")]), "mature");
+	assert.ok(!isKnown([rec("say", 5, 2, 9, 3, "2026-01-03T00:00:00Z")], now, intro), "production alone is not comprehension");
+	assert.ok(!isKnown([rec("hear", 1, 1, 1, 3, "2026-01-02T00:00:00Z")], now, intro), "Learning state is not known");
+	assert.ok(!isKnown([rec("recognize", 3, 2, 9, 1, "2026-01-03T00:00:00Z")], now, intro), "an Again is not known");
+	assert.ok(!isKnown([rec("recognize", 3, 2, 9, 3, "2026-01-01T10:00:00Z")], now, intro), "same-day review is not known");
+	assert.ok(!isKnown([rec("recognize", 3, 2, 9, 3, "2026-01-01T20:00:00Z")], now, intro), "review less than a day after intro is not known");
+	assert.ok(isKnown([rec("recognize", 3, 2, 9, 2, "2026-01-02T00:00:00Z")], now, intro), "Hard on a later day counts");
 });
 
 test("store: introduce, grade, and state survives a restart", () => {
@@ -76,6 +82,8 @@ test("store: introduce, grade, and state survives a restart", () => {
 	assert.equal(store.state.daily.introduced, 1);
 	const graded = store.grade("word:你", "recognize", 3, { note: "test" });
 	assert.equal(graded.fsrs.reps, 1);
+	assert.equal(store.state.cards["word:你|recognize"]!.lastRating, 3);
+	assert.deepEqual(store.state.study["word:你"], { date: "2026-03-01", channels: ["recognize"] });
 	const before = JSON.stringify(store.state.cards["word:你|recognize"]);
 
 	clock = new Date("2026-03-01T09:30:00Z");
@@ -85,7 +93,7 @@ test("store: introduce, grade, and state survives a restart", () => {
 	assert.equal(reopened.readLog().length, 1);
 	assert.equal(reopened.readLog()[0]!.detail?.note, "test");
 	assert.ok(fs.readdirSync(dir).every(f => !f.endsWith(".tmp")), "no temp files left behind");
-	assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "state.json"), "utf8")).schema, 1);
+	assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "state.json"), "utf8")).schema, 2);
 });
 
 test("store: daily allowance resets on a new local day and gates the queue", () => {
@@ -110,7 +118,7 @@ test("store refuses a newer schema, quarantines corrupt JSON, rejects bad grades
 	const dir2 = tmp();
 	fs.writeFileSync(path.join(dir2, "state.json"), "{not json");
 	const store = new Store(dir2);
-	assert.equal(store.state.schema, 1);
+	assert.equal(store.state.schema, 2);
 	assert.ok(fs.readdirSync(dir2).some(f => f.startsWith("state.json.corrupt-")));
 	assert.throws(() => store.grade("nope", "read", 3), StoreError);
 	store.introduce(item("word:x", "word", "x"), false);

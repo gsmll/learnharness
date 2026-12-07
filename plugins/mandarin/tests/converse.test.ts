@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
-import { MANDARIN_INSTRUCTIONS, TOOL_ADD, TOOL_KNOWN, TOOL_LOOKUP, createTools } from "../src/agent-integration.ts";
+import { MANDARIN_INSTRUCTIONS, TOOL_ADD, TOOL_EVIDENCE, TOOL_KNOWN, TOOL_LOOKUP, createTools } from "../src/agent-integration.ts";
 import { converseApi } from "../src/converse-api.ts";
 import { BEGIN_MARKER, DEBRIEF_SCHEMA, NPC_TOOL_NAME, chatTurns, classifyTokens, normalizeNpcTurn, npcInstructions, parseNpcText, splitNote, tokenize, validateDebrief, withNote } from "../src/converse-core.ts";
 import { Converse, ConverseError, type HostLike } from "../src/converse.ts";
@@ -229,7 +229,7 @@ test("agent tools: lookup, known words, add items (taught items enter the deck i
 	const controller = new AbortController();
 	const tools = createTools(service, controller.signal);
 	const by = (name: string) => tools.find(t => t.name === name)!;
-	assert.deepEqual(tools.map(t => t.name), [TOOL_LOOKUP, TOOL_KNOWN, TOOL_ADD]);
+	assert.deepEqual(tools.map(t => t.name), [TOOL_LOOKUP, TOOL_KNOWN, TOOL_EVIDENCE, TOOL_ADD]);
 
 	const text = (r: { content: { type: string; text?: string }[] }) => r.content.map(c => c.text).join("");
 	assert.match(text(await by(TOOL_LOOKUP).execute("1", { query: "老师" })), /老师 lǎoshī — teacher/);
@@ -241,7 +241,8 @@ test("agent tools: lookup, known words, add items (taught items enter the deck i
 	assert.equal(store.state.items["word:老板"]!.source, "teacher");
 	assert.equal(store.state.daily.introduced, 0, "teacher additions do not use the daily allowance");
 	service.grade("word:老板", "recognize", 3);
-	assert.match(text(await by(TOOL_KNOWN).execute("4", {})), /老板 lǎobǎn = boss \[learning\]/);
+	assert.match(text(await by(TOOL_KNOWN).execute("4", {})), /no words that meet the known definition/, "one same-day review is not enough for the strict known set");
+	assert.ok(!/老板 lǎobǎn/.test(text(await by(TOOL_KNOWN).execute("4", {}))), "unproven items are not presented as known");
 	controller.abort();
 	await assert.rejects(by(TOOL_KNOWN).execute("5", {}), /disabled/);
 });

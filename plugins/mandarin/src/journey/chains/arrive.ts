@@ -4,7 +4,7 @@ import type { Chain } from "../types.ts";
 const OFFICER = "Immigration officer";
 
 export const arrive: Chain = {
-	id: "arrive", title: "Landing in Beijing", level: 1,
+	id: "arrive", title: "Landing in Beijing", level: 1, after: "first",
 	blurb: "Passport control, a SIM card, a taxi and the hotel desk: your first hour in China.",
 	start: "arrive.passport", legs: ["Immigration", "SIM card", "Taxi", "Hotel"],
 	steps: [
@@ -56,7 +56,7 @@ export const arrive: Chain = {
 			scene: "The officer keeps typing and asks about the length of your stay.",
 			say: L("住几天？", "Zhù jǐ tiān?", "How many days will you stay?"),
 			options: [
-				say("five", L("我住五天。", "Wǒ zhù wǔ tiān.", "I'm staying five days."), "neutral", "Number + 天 and nothing in between. Swap in your own number.", { grammar: ["Number + 天", "天 (day) is itself a unit, so there is no 个: 五天, 十天. Weeks do take 个: 两个星期."] }),
+				say("five", L("我住五天。", "Wǒ zhù wǔ tiān.", "I'm staying five days."), "neutral", "Number + 天 and nothing in between. Swap in your own number.", { grammar: ["Number + 天", "天 (day) is itself a unit, so there is no 个: 五天, 十天. Weeks do take 个: 两个星期."], swap: ["number"] }),
 				say("week", L("我住一个星期。", "Wǒ zhù yí gè xīngqī.", "I'm staying one week."), "neutral", "Weeks are counted with 个. 一 turns into yí before the fourth tone of 个.", { grammar: ["一 sandhi", "一 is yī alone, yí before a 4th tone (一个), yì before 1st, 2nd and 3rd tones (一张, 一杯)."] }),
 				say("two", L("两个星期。", "Liǎng gè xīngqī.", "Two weeks."), "casual", "Dropping the subject is normal in answers. 两 (not 二) before a measure word."),
 				say("hotel", L("我住五天，住在酒店。", "Wǒ zhù wǔ tiān, zhù zài jiǔdiàn.", "Five days, at a hotel."), "neutral", "Answers the follow-up they usually ask next, so the officer can stop typing questions."),
@@ -119,7 +119,7 @@ export const arrive: Chain = {
 			scene: "Outside arrivals you join the official taxi line. A driver loads your bag into the boot and turns around.",
 			say: L("你好，去哪儿？", "Nǐ hǎo, qù nǎr?", "Hello, where to?"),
 			options: [
-				say("shifu", L("师傅，去王府井。", "Shīfu, qù Wángfǔjǐng.", "Driver, to Wangfujing, please."), "casual", "师傅 is how you address drivers and tradespeople. Then just 去 + place. Swap in your own destination.", { grammar: ["去 + place", "去 (go) takes the place directly, with no preposition: 去王府井, 去机场, 去饭馆."] }),
+				say("shifu", L("师傅，去王府井。", "Shīfu, qù Wángfǔjǐng.", "Driver, to Wangfujing, please."), "casual", "师傅 is how you address drivers and tradespeople. Then just 去 + place. Swap in your own destination.", { grammar: ["去 + place", "去 (go) takes the place directly, with no preposition: 去王府井, 去机场, 去饭馆."], swap: ["place"] }),
 				say("neutral", L("你好，我去王府井。", "Nǐ hǎo, wǒ qù Wángfǔjǐng.", "Hello, I'm going to Wangfujing."), "neutral", "Greeting first, full sentence second. Always works."),
 				say("polite", L("请去王府井，谢谢。", "Qǐng qù Wángfǔjǐng, xièxie.", "To Wangfujing, please. Thanks."), "polite", "请 + verb turns the sentence into a polite request."),
 				say("phone", L("我去这个地方，请看一下手机。", "Wǒ qù zhège dìfang, qǐng kàn yíxià shǒujī.", "I'm going to this place; please look at my phone."), "polite", "The safest move: show the address in Chinese on your screen. 一下 softens the request.", { grammar: ["Verb + 一下", "一下 after a verb means 'a quick …' and softens requests: 看一下 = take a quick look; 等一下 = wait a moment."] }),
@@ -142,7 +142,7 @@ export const arrive: Chain = {
 			scene: "The car pulls out onto the airport expressway. The driver glances in the mirror.",
 			say: L("你是哪国人？", "Nǐ shì nǎ guó rén?", "What country are you from?"),
 			options: [
-				say("us", L("我是美国人。", "Wǒ shì Měiguó rén.", "I'm American."), "neutral", "我是 + country + 人. Swap in your own country: 英国人, 加拿大人, 中国人.", { grammar: ["Country + 人", "人 (person) comes right after the country name: 美国人 'American'. No 的 and no extra word."] }),
+				say("us", L("我是美国人。", "Wǒ shì Měiguó rén.", "I'm American."), "neutral", "我是 + country + 人. Swap in your own country: 英国人, 加拿大人, 中国人.", { grammar: ["Country + 人", "人 (person) comes right after the country name: 美国人 'American'. No 的 and no extra word."], swap: ["country"] }),
 				say("uk", L("我是英国人。", "Wǒ shì Yīngguó rén.", "I'm British."), "neutral", "Same pattern with 英国 (England / UK)."),
 				say("ca", L("我是加拿大人。", "Wǒ shì Jiānádà rén.", "I'm Canadian."), "neutral", "Country names are sounded out; 加拿大 is Jiā-ná-dà."),
 				say("first", L("我是美国人，第一次来中国。", "Wǒ shì Měiguó rén, dì yī cì lái Zhōngguó.", "I'm American, and it's my first time in China."), "casual", "Volunteering something extra keeps the conversation going. 第一次 = 'the first time'."),
@@ -163,7 +163,9 @@ export const arrive: Chain = {
 			say: L("你的汉语不错啊。", "Nǐ de Hànyǔ búcuò a.", "Your Chinese isn't bad."),
 			options: [
 				say("thanks", L("谢谢！", "Xièxie!", "Thanks!"), "neutral", "Accepting graciously is common among younger people and with foreigners."),
-				say("modest", L("哪里哪里，我只会一点儿。", "Nǎlǐ nǎlǐ, wǒ zhǐ huì yìdiǎnr.", "Not at all, I only know a little."), "polite", "哪里哪里 is the classic modest deflection. The doubled form is what makes it work.", { grammar: ["只 + 会", "只 'only' goes before the verb: 我只会一点儿 'I can only (do) a little'."] }),
+				say("modest", L("哪里哪里，我只会一点儿。", "Nǎlǐ nǎlǐ, wǒ zhǐ huì yìdiǎnr.", "Not at all, I only know a little."), "polite", "Understand it when you hear it, but most younger speakers now find 哪里哪里 old-fashioned. 还好 or 过奖了 is the current modest reply.", { grammar: ["只 + 会", "只 'only' goes before the verb: 我只会一点儿 'I can only (do) a little'."] }),
+				say("fine", L("还好，谢谢。", "Hái hǎo, xièxie.", "Still okay, thanks."), "neutral", "还好 is the everyday modest answer: not amazing, not bad. It deflects without sounding old-fashioned."),
+				say("over", L("过奖了。", "Guòjiǎng le.", "You flatter me."), "polite", "A warm, slightly formal deflection that still sounds current. Use it when someone praises your Chinese."),
 				say("student", L("还不太好，我刚学。", "Hái bú tài hǎo, wǒ gāng xué.", "Not very good yet; I just started."), "casual", "Honest and humble at once. 刚 + verb = 'just … recently'."),
 			],
 			avoid: [
@@ -201,7 +203,7 @@ export const arrive: Chain = {
 			scene: "The lobby is quiet. A receptionist is already smiling at you.",
 			say: L("你好，欢迎！有预订吗？", "Nǐ hǎo, huānyíng! Yǒu yùdìng ma?", "Hello, welcome! Do you have a reservation?"),
 			options: [
-				say("name", L("有，我叫大卫。", "Yǒu, wǒ jiào Dàwèi.", "Yes, my name is David."), "neutral", "有 answers the 有……吗 question directly. Swap in your own name; spell it if she struggles.", { grammar: ["Answering 有……吗", "Answer with the verb itself: 有 (yes, have) or 没有 (no, don't have). There is no word for 'yes'."] }),
+				say("name", L("有，我叫大卫。", "Yǒu, wǒ jiào Dàwèi.", "Yes, my name is David."), "neutral", "有 answers the 有……吗 question directly. Swap in your own name; spell it if she struggles.", { grammar: ["Answering 有……吗", "Answer with the verb itself: 有 (yes, have) or 没有 (no, don't have). 是的, 对 and 嗯 exist, but a question built on a verb is answered with that verb."], swap: ["name"] }),
 				say("online", L("我在网上订了一个房间。", "Wǒ zài wǎngshàng dìng le yí gè fángjiān.", "I booked a room online."), "neutral", "了 after 订 marks that the booking is done.", { grammar: ["Verb + 了", "了 right after a verb marks a completed action: 订了 'booked (done)'. Used for single events in the past."] }),
 				say("no", L("没有预订。有房间吗？", "Méiyǒu yùdìng. Yǒu fángjiān ma?", "No reservation. Do you have a room?"), "casual", "Plain and honest. Expect questions about nights and price."),
 				say("checkin", L("请问，可以办入住吗？", "Qǐngwèn, kěyǐ bàn rùzhù ma?", "Excuse me, may I check in?"), "polite", "办入住 'handle check-in' is the formal hotel phrase. 请问 opens a polite question."),

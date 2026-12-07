@@ -3,7 +3,7 @@ import type { TSchema } from "typebox";
 import { createHash, randomUUID } from "node:crypto";
 import {
 	BEGIN_MARKER, DEBRIEF_INSTRUCTIONS, DEBRIEF_SCHEMA, DEBRIEF_WORKER_ID, NPC_TOOL_NAME, chatTurns, classifyTokens, debriefPrompt, npcInstructions, tokenize, validateDebrief, withNote,
-	type ChatTurn, type StatusToken,
+	type ChatTurn, type DebriefWithGist, type StatusToken,
 } from "./converse-core.ts";
 import { SCENARIOS, scenarioById } from "./scenarios.ts";
 import type { MandarinService, NewItemInput } from "./service.ts";
@@ -177,7 +177,7 @@ export class Converse {
 		if (!meta.debrief || meta.debrief.status === "failed") {
 			const requestId = this.uuid();
 			const task = this.host.workers.start(DEBRIEF_WORKER_ID, {
-				requestId, input: { conversation: id }, prompt: debriefPrompt(meta.scenario, turns, meta.gist), model, purpose: "user", maxTurns: 6, timeoutMs: 5 * 60_000,
+				requestId, input: { conversation: id }, prompt: debriefPrompt(meta.scenario, turns, meta.gist), model, purpose: "user", maxTurns: 3, timeoutMs: 2 * 60_000,
 			});
 			meta.debrief = { taskId: task.id, requestId, status: "running" };
 			void this.watch(meta, task.id);
@@ -196,9 +196,35 @@ export class Converse {
 
 	private apply(meta: ConversationMeta, outcome: TaskOutcome) {
 		if (!meta.debrief) return;
-		if ("result" in outcome) meta.debrief = { ...meta.debrief, status: "succeeded", result: outcome.result as Debrief, error: undefined };
-		else meta.debrief = { ...meta.debrief, status: "failed", error: outcome.error.message };
+		if ("result" in outcome) {
+			const result = outcome.result as DebriefWithGist;
+			meta.debrief = { ...meta.debrief, status: "succeeded", result: result as Debrief, error: undefined };
+			this.recordDebrief(meta, result);
+		} else meta.debrief = { ...meta.debrief, status: "failed", error: outcome.error.message };
 		this.store.save();
+	}
+
+	/** The debrief is evidence, not just text: errors are production lapses on the words involved, and a judged
+	 * gist guess is a comprehension result on the NPC line's words. Unknown words are created un-introduced and the
+	 * evidence recorder decides whether to introduce them. */
+	private recordDebrief(meta: ConversationMeta, result: DebriefWithGist) {
+		const serviceWithEvidence = this.service as unknown as { recordEvidence?: (event: { itemId: string; channel: "hear" | "say"; outcome: "pass" | "hard" | "fail"; confidence?: number; source: "converse" }) => unknown };
+		if (!serviceWithEvidence.recordEvidence) return;
+		const recordLine = (hanzi: string, channel: "hear" | "say", outcome: "pass" | "hard" | "fail", confidence: number) => {
+			const words = [...new Set(tokenize(hanzi, this.service.vocabulary()).filter(token => token.han).map(token => token.text))];
+			for (const word of words) {
+				const item = this.service.getItem(`word:${word}`) ?? this.service.getItem(`char:${word}`);
+				if (!item) continue;
+				serviceWithEvidence.recordEvidence!.call(this.service, { itemId: item.id, channel, outcome, confidence, source: "converse" });
+			}
+		};
+		for (const error of result.errors ?? []) recordLine(error.learner || error.correction, "say", "fail", 0.5);
+		const turns = chatTurns(this.host.agents.get(meta.agentId).messages);
+		for (const gist of result.gist ?? []) {
+			const turn = turns[gist.turn];
+			if (!turn || turn.who !== "npc") continue;
+			recordLine(turn.hanzi, "hear", gist.verdict === "correct" ? "pass" : gist.verdict === "partial" ? "hard" : "fail", gist.verdict === "correct" ? 0.9 : gist.verdict === "partial" ? 0.6 : 0.3);
+		}
 	}
 
 	/** Pull a finished task into the saved conversation, e.g. after a restart that dropped the waiter. */
@@ -223,6 +249,8 @@ export class Converse {
 			if (mined) items.push({ kind: "sentence", hanzi: mined.hanzi, pinyin: mined.pinyin, gloss: mined.english, note: mined.reason });
 		}
 		for (const w of selection.words ?? []) if (w?.h) items.push({ kind: "word", hanzi: w.h, pinyin: w.p, gloss: w.g || "(from conversation)" });
-		return this.service.addItems(items, "conversation");
+		const result = this.service.addItems(items, "conversation");
+		const counts = this.service.queue().counts;
+		return { ...result, forecast: { newToday: counts.newToday, newLimit: counts.newLimit, remaining: Math.max(0, counts.newLimit - counts.newToday) } };
 	}
 }

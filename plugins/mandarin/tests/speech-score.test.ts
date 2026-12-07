@@ -48,8 +48,7 @@ test("tone contours from pitch score per syllable: level and dipping pass, flat 
 		pitch: { levels: Array(24).fill(3), startSeconds: 0, endSeconds: 1, calibrated: true },
 	});
 	assert.equal(flatThird.syllables[0]!.tone?.pass, false);
-	assert.ok(flatThird.feedback.some(line => /tone 3 .*flat/.test(line)), flatThird.feedback.join(" | "));
-	assert.ok(flatThird.feedback.some(line => /dip lower/.test(line)));
+	assert.ok(flatThird.feedback.some(line => /stayed flat instead of dipping/.test(line)), flatThird.feedback.join(" | "));
 });
 
 test("sandhi is applied before tone scoring: 你好 is judged with a rising first syllable", () => {
@@ -184,8 +183,8 @@ test("lexicon syllabifies with word-level pinyin and falls back to characters", 
 	]);
 	const syllables = lexicon.syllabify("你好");
 	assert.deepEqual(syllables.map(item => item.pinyin), ["nǐ", "hǎo"]);
-	assert.deepEqual(lexicon.syllabify("你好啊"), [
-		{ chars: "你", pinyin: "nǐ", known: true }, { chars: "好", pinyin: "hǎo", known: true }, { chars: "啊", pinyin: "", known: false },
+	assert.deepEqual(lexicon.syllabify("你好龘"), [
+		{ chars: "你", pinyin: "nǐ", known: true }, { chars: "好", pinyin: "hǎo", known: true }, { chars: "龘", pinyin: "", known: false },
 	]);
 	assert.deepEqual(lexicon.readings("好"), ["hǎo"]);
 });
@@ -201,4 +200,77 @@ test("target tones drive the Chao label, including the half-third in context", (
 	assert.equal(result.syllables[1]!.tone?.chao, "21(1)");
 	assert.equal(result.syllables[2]!.tone?.chao, "4", "neutral after a 3rd tone sits high");
 	assert.ok(targetContour(3, {}, 4).length === 4);
+});
+
+test("tone is a gate: correct sounds with flat tones do not pass and never say Clear", () => {
+	const flat = score({
+		target: { hanzi: "你好", pinyin: "nǐ hǎo" },
+		recognition: { text: "你好" },
+		pitch: { levels: Array(48).fill(5), startSeconds: 0, endSeconds: 1, calibrated: true },
+	});
+	assert.equal(flat.soundsPass, true);
+	assert.equal(flat.tonesScored, true);
+	assert.equal(flat.tonesPass, false);
+	assert.equal(flat.pass, false, JSON.stringify(flat));
+	assert.doesNotMatch(flat.summary, /Clear!/);
+	assert.match(flat.summary, /tones were off/);
+
+	const noPitch = score({ target: { hanzi: "你好", pinyin: "nǐ hǎo" }, recognition: { text: "你好" } });
+	assert.equal(noPitch.tonesScored, false);
+	assert.equal(noPitch.tonesPass, false);
+	assert.equal(noPitch.pass, false);
+	assert.doesNotMatch(noPitch.summary, /Clear!/);
+});
+
+test("Journey vocabulary, character identity, safe t2s and erhua work without a download", () => {
+	const lexicon = new SpeechLexicon();
+	assert.deepEqual(lexicon.readings("给您"), ["gěi", "nín"]);
+	assert.deepEqual(lexicon.readings("便宜"), ["pián", "yi"]);
+	assert.deepEqual(lexicon.readings("行"), ["xíng"]);
+	assert.deepEqual(lexicon.syllabify("这儿"), [{ chars: "这儿", pinyin: "zhèr", known: true }]);
+	assert.deepEqual(lexicon.syllabify("一点儿"), [
+		{ chars: "一", pinyin: "yì", known: true }, { chars: "点儿", pinyin: "diǎnr", known: true },
+	]);
+	assert.deepEqual(lexicon.readings("什么"), ["shén", "me"]);
+
+	// CEDICT has 么 幺 (Yao1); the safe map must not rewrite 什么 as 什幺.
+	const cedict = SpeechLexicon.from([
+		{ traditional: "麼", simplified: "么", pinyin: "me5", numbered: "me5" },
+		{ traditional: "么", simplified: "幺", pinyin: "yao1", numbered: "yao1" },
+		{ traditional: "哪兒", simplified: "哪儿", pinyin: "na3 r5", numbered: "na3 r5" },
+	]);
+	assert.equal(cedict.normalize("什么"), "什么");
+	assert.equal(cedict.t2sChars.get("么"), undefined);
+	assert.deepEqual(cedict.syllabify("哪儿"), [{ chars: "哪儿", pinyin: "nǎr", known: true }]);
+});
+
+test("the target reading wins over a dictionary polyphone when the character is identical", () => {
+	const c = scoreAttempt({
+		target: { hanzi: "便宜", pinyin: "pián yi" },
+		recognition: { text: "便宜" },
+		syllabify: (hanzi: string) => hanzi === "便宜"
+			? [{ chars: "便", pinyin: "biàn", known: true }, { chars: "宜", pinyin: "yí", known: true }]
+			: [{ chars: "便", pinyin: "biàn", known: true }, { chars: "宜", pinyin: "yí", known: true }],
+	});
+	assert.equal(c.syllables[0]!.initial.ok, true);
+	assert.equal(c.syllables[1]!.initial.ok, true);
+	assert.equal(c.soundsPass, true);
+	assert.equal(c.syllables[0]!.soundsSource, "lexicon");
+});
+
+test("acoustic evidence can override a repaired transcript and reject a copied one", () => {
+	const target = { hanzi: "学生", pinyin: "xuéshēng" };
+	const good = score({ target, recognition: { text: "学生" }, pitch: { levels: Array(48).fill(3), startSeconds: 0, endSeconds: 1, calibrated: true }, acousticScores: [90, 90] });
+	assert.equal(good.soundsPass, true);
+	assert.equal(good.syllables[0]!.soundsSource, "acoustic");
+
+	const repaired = score({
+		target,
+		recognition: { text: "学生" },
+		pitch: { levels: Array(48).fill(3), startSeconds: 0, endSeconds: 1, calibrated: true },
+		acousticScores: [20, 90],
+	});
+	assert.equal(repaired.soundsPass, false);
+	assert.equal(repaired.syllables[0]!.soundsOk, false);
+	assert.match(repaired.summary, /sounds were not clear/);
 });

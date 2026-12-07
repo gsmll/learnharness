@@ -2,6 +2,7 @@
 import starterData from "../data/starter.json";
 import { buildVocab, type Vocab } from "./core.ts";
 import { arrive } from "./chains/arrive.ts";
+import { first } from "./chains/first.ts";
 import { booking } from "./chains/booking.ts";
 import { directions } from "./chains/directions.ts";
 import { food } from "./chains/food.ts";
@@ -12,7 +13,7 @@ import { market } from "./chains/market.ts";
 import { EXTRA_READINGS, LEXICON } from "./lexicon.ts";
 import type { Chain, Step } from "./types.ts";
 
-export const CHAINS: readonly Chain[] = [arrive, food, directions, market, friend, health, booking, gym];
+export const CHAINS: readonly Chain[] = [first, arrive, food, directions, market, friend, health, booking, gym];
 
 export const STARTER_WORDS = (starterData as unknown as { words: { h: string; p: string; g: string }[] }).words;
 export const VOCAB: Vocab = buildVocab(STARTER_WORDS, LEXICON, EXTRA_READINGS);

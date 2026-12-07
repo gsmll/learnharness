@@ -2,6 +2,8 @@
 import { VOICE_NAMES, type Tts } from "./tts.ts";
 import type { Datasets } from "./datasets.ts";
 import type { MandarinService, NewItemInput } from "./service.ts";
+import { parseConfusion, parseEvidenceInput } from "./evidence.ts";
+import { ensureSceneItem, planToday, resolveChunks } from "./plan.ts";
 import { ITEM_KINDS, CHANNELS, type Channel, type DatasetId, type ItemKind, type Mastery, type Rating } from "./types.ts";
 
 export type Handler = (input: unknown) => unknown | Promise<unknown>;
@@ -66,6 +68,50 @@ export function buildApi(deps: ApiDeps): Record<string, Handler> {
 			return service.addItems(v.items as NewItemInput[], "user", { introduce: v.introduce === true });
 		},
 		"known.words"() { return service.knownWords(); },
+
+		"plan.today"() { return planToday(service); },
+
+		"evidence.record"(input) {
+			const event = parseEvidenceInput(object(input));
+			return service.recordEvidence(event);
+		},
+		"confusions.record"(input) {
+			const v = object(input);
+			const confusion = parseConfusion(v);
+			if (!confusion) throw new InputError("confusion is required");
+			return service.recordConfusion(confusion);
+		},
+		"confusions.list"(input) {
+			const v = object(input ?? {});
+			const kind = v.kind === "tone" || v.kind === "initial" || v.kind === "final" ? v.kind : undefined;
+			return service.confusions(kind, optionalInt(v.limit, 1, 50));
+		},
+		"items.forChunks"(input) {
+			const v = object(input);
+			if (!Array.isArray(v.chunks) || v.chunks.some(chunk => typeof chunk !== "string")) throw new InputError("chunks must be an array of strings");
+			return resolveChunks(service, v.chunks as string[]);
+		},
+		"items.sceneCard"(input) {
+			const v = object(input);
+			const chain = text(v.chain, "chain", 80), step = text(v.step, "step", 120);
+			const item = ensureSceneItem(service, chain, step);
+			if (!item?.scene) throw new InputError("No such Journey step");
+			return { itemId: item.id, scene: item.scene };
+		},
+		"items.introduceScene"(input) {
+			const v = object(input);
+			const chain = text(v.chain, "chain", 80), step = text(v.step, "step", 120);
+			const item = ensureSceneItem(service, chain, step);
+			if (!item?.scene) throw new InputError("No such Journey step");
+			const cards = store.introduce(item, false);
+			return { itemId: item.id, cards: cards.map(card => ({ itemId: card.itemId, channel: card.channel, due: card.fsrs.due, isNew: card.fsrs.reps === 0 })) };
+		},
+		"missions.add"(input) {
+			const v = object(input);
+			return store.addMission({ id: text(v.id, "id", 120), title: text(v.title, "title", 200), detail: typeof v.detail === "string" ? v.detail.slice(0, 1000) : "", ...(typeof v.chain === "string" ? { chain: v.chain.slice(0, 80) } : {}) });
+		},
+		"missions.pending"() { return store.pendingMission() ?? null; },
+		"missions.complete"(input) { return store.completeMission(text(object(input).id, "id", 120)) ?? null; },
 
 		"char.info"(input) { return service.charInfo(text(object(input).char, "char", 8)); },
 		"char.strokes"(input) { return service.strokeData(text(object(input).char, "char", 8)); },

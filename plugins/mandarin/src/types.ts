@@ -2,15 +2,33 @@
 import type { JourneyState } from "./journey/types.ts";
 import type { PitchRange } from "./pitch.ts";
 
-export const SCHEMA_VERSION = 1 as const;
+export const SCHEMA_VERSION = 2 as const;
 
-export type Channel = "recognize" | "read" | "hear" | "say" | "write";
-export const CHANNELS: readonly Channel[] = ["recognize", "read", "hear", "say", "write"];
+/** `respond` is a scene card: an NPC line (or an English situational cue) prompts for a spoken reply.
+ * It is the production channel for sentences and mined lines. */
+export type Channel = "recognize" | "read" | "hear" | "say" | "write" | "respond";
+export const CHANNELS: readonly Channel[] = ["recognize", "read", "hear", "say", "write", "respond"];
 export type ItemKind = "syllable" | "component" | "character" | "word" | "grammar" | "sentence";
 export const ITEM_KINDS: readonly ItemKind[] = ["syllable", "component", "character", "word", "grammar", "sentence"];
 export type ItemSource = "seed" | "hsk" | "teacher" | "conversation" | "reader" | "user";
 
 export interface Example { h: string; p: string; g: string }
+
+/** A Journey situation attached to a sentence item: the prompt is the NPC's line plus the scene,
+ * and any listed option is an acceptable spoken reply. */
+export interface SceneLine { h: string; p: string; g: string }
+export interface SceneOption { id: string; h: string; p: string; g: string; register?: string; why?: string; grammar?: { title: string; note: string } }
+export interface SceneCard {
+	chain: string;
+	step: string;
+	title: string;
+	scene: string;
+	who: string;
+	/** What the other person says (the prompt). */
+	say: SceneLine;
+	/** Any of these is a good answer. */
+	options: SceneOption[];
+}
 
 export interface Item {
 	/** `${kind}:${key}`; stable across sessions and datasets. */
@@ -20,6 +38,8 @@ export interface Item {
 	hanzi?: string;
 	/** Tone-marked pinyin of the surface form. */
 	pinyin?: string;
+	/** All accepted readings for a polyphone (e.g. ["le", "liǎo"]). `pinyin` is the display form. */
+	readings?: string[];
 	gloss: string;
 	/** Teaching note (grammar explanation, etymology, usage). Seed notes are unverified. */
 	note?: string;
@@ -35,6 +55,8 @@ export interface Item {
 	/** Set when cards were created. Items without it are "new". */
 	introducedAt?: string;
 	createdAt: string;
+	/** Present on scene-card sentence items created for a Journey step. */
+	scene?: SceneCard;
 }
 
 /** ts-fsrs Card with dates as ISO strings. */
@@ -56,10 +78,16 @@ export interface CardRecord {
 	channel: Channel;
 	fsrs: StoredFsrs;
 	createdAt: string;
+	/** Most recent grade on this card (1-4). Used by the "known" definition and channel staging. */
+	lastRating?: Rating;
 }
 export const cardKey = (itemId: string, channel: Channel) => `${itemId}|${channel}`;
 
 export type PinyinDisplay = "show" | "hide" | "tap";
+
+/** Per-channel switches. Omitted keys mean enabled. */
+export type ChannelConfig = Partial<Record<Channel, boolean>>;
+export const DEFAULT_CHANNELS: Record<Channel, boolean> = { recognize: true, read: true, hear: true, say: true, write: true, respond: true };
 
 export interface Settings {
 	voice: string;
@@ -72,9 +100,11 @@ export interface Settings {
 	calibration?: PitchRange;
 	/** Autoplay NPC audio in Converse. */
 	autoPlay: boolean;
+	/** Turn individual review channels on or off. */
+	channels?: ChannelConfig;
 }
 
-export const DEFAULT_SETTINGS: Settings = { voice: "Tingting", rate: 150, dailyNewLimit: 5, pinyinDisplay: "show", maxReviews: 60, autoPlay: true };
+export const DEFAULT_SETTINGS: Settings = { voice: "Tingting", rate: 150, dailyNewLimit: 5, pinyinDisplay: "tap", maxReviews: 60, autoPlay: true, channels: { ...DEFAULT_CHANNELS } };
 
 export const VOICES = ["Tingting", "Eddy", "Flo", "Reed", "Shelley", "Sandy"] as const;
 
@@ -87,6 +117,63 @@ export interface ReviewLogEntry {
 	rating: Rating;
 	/** Optional score from an automatic check (pitch score, stroke mistakes). */
 	detail?: Record<string, number | string>;
+}
+
+// ---- unified learner evidence -------------------------------------------------------------
+
+export type EvidenceOutcome = "pass" | "hard" | "fail" | "exposure";
+export const EVIDENCE_OUTCOMES: readonly EvidenceOutcome[] = ["pass", "hard", "fail", "exposure"];
+export type EvidenceSource = "today" | "journey" | "challenge" | "sayit" | "converse" | "read" | "drill" | "tone-problem" | "mission";
+export const EVIDENCE_SOURCES: readonly EvidenceSource[] = ["today", "journey", "challenge", "sayit", "converse", "read", "drill", "tone-problem", "mission"];
+
+export type ConfusionKind = "tone" | "initial" | "final";
+export const CONFUSION_KINDS: readonly ConfusionKind[] = ["tone", "initial", "final"];
+export interface ConfusionInput { kind: ConfusionKind; expected: string; heard: string }
+export interface ConfusionPair { kind: ConfusionKind; expected: string; heard: string; n: number; last: string }
+export interface ConfusionState { pairs: Record<string, ConfusionPair> }
+
+export interface EvidenceInput {
+	itemId: string;
+	channel: Channel;
+	outcome: EvidenceOutcome;
+	confidence?: number;
+	source: EvidenceSource;
+	at?: string;
+	/** A listened-for sound that came back as another one (drills, hear cards, Say it). */
+	confusion?: ConfusionInput;
+}
+export interface EvidenceResult {
+	ok: boolean;
+	itemId: string;
+	channel: Channel;
+	outcome: EvidenceOutcome;
+	rating?: Rating;
+	due?: string;
+	exposure?: number;
+	reason?: string;
+}
+export interface EvidenceEntry {
+	at: string;
+	itemId: string;
+	channel: Channel;
+	outcome: EvidenceOutcome;
+	confidence?: number;
+	source: EvidenceSource;
+	rating?: Rating;
+	detail?: Record<string, number | string>;
+}
+
+// ---- real-world missions -------------------------------------------------------------------
+
+export interface Mission {
+	id: string;
+	title: string;
+	detail: string;
+	/** Journey chain that suggested it, when any. */
+	chain?: string;
+	createdAt: string;
+	status: "pending" | "done";
+	doneAt?: string;
 }
 
 export type Mastery = "new" | "learning" | "known" | "mature";
@@ -226,8 +313,16 @@ export interface PersistedState {
 	conversations: ConversationMeta[];
 	/** Graded-reader stories (newest last). */
 	stories: Story[];
-	/** Reading exposure per word (hanzi): counted once per finished reading of a story. Not an FSRS signal. */
+	/** Unified exposure counter per word (hanzi): reading and Journey listening/speaking both feed it. Not an FSRS signal. */
 	exposure: Record<string, { count: number; last: string }>;
+	/** Evidence events mapped into FSRS (bounded, newest last). */
+	evidence: EvidenceEntry[];
+	/** Per-learner sound confusions (tone 2↔3, zh↔z, …) from drills, hear cards and Say it. */
+	confusions: ConfusionState;
+	/** Items already studied on `date`, so at most one channel per item is queued per day. */
+	study: Record<string, { date: string; channels: Channel[] }>;
+	/** Real-world missions suggested by the end of a chain. */
+	missions: Mission[];
 	/** Known-agent definitions, re-registered at activation. */
 	definitions: { id: string; scenario: Scenario; model: ConversationMeta["model"]; instructions: string }[];
 	/** Situation-RPG progress: runs, exposure, endings and mined lines. */

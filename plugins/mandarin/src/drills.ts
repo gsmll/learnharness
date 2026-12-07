@@ -11,12 +11,14 @@ export function exemplar(syllable: string, tone: Tone): string | undefined {
 }
 
 export interface ChoiceQuestion {
-	kind: "tone" | "minimal-tone" | "contrast" | "sandhi";
+	kind: "tone" | "minimal-tone" | "contrast" | "sandhi" | "neutral" | "measure" | "aspect" | "numbers";
 	prompt: string;
 	/** Text sent to TTS. */
 	audio: string;
 	/** Optional hanzi/pinyin shown with the question. */
 	display?: string;
+	/** The item this answer is evidence about (recorded through evidence.record by the UI). */
+	item?: { hanzi: string; pinyin?: string };
 	options: { key: string; label: string }[];
 	answer: string;
 	explain: string;
@@ -33,19 +35,105 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
 export const TONE_SYLLABLES = ["ma", "mai", "mao", "ba", "bu", "fu", "ji", "jiao", "li", "mi", "shi", "xi", "yu", "wen", "yan", "tang", "tian", "dian", "shui", "zhong", "guo", "ren", "ming", "hua", "lao", "nian", "qi", "qing", "shu", "xue", "you", "zhi", "zhu", "hui", "guan"]
 	.filter(s => ([1, 2, 3, 4] as Tone[]).every(t => exemplar(s, t)));
 
-/** Which of the four tones (or the neutral tone) was spoken? */
-export function toneQuestion(rng: Rng, options: { neutral?: boolean } = {}): ChoiceQuestion {
+/** Which of the four tones was spoken? */
+export function toneQuestion(rng: Rng): ChoiceQuestion {
 	const syllable = pick(TONE_SYLLABLES, rng);
-	const tones: Tone[] = options.neutral ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
-	const tone = pick(tones, rng);
-	const hanzi = tone === 5 ? pick(["吗", "呢", "吧", "的", "了"], rng) : exemplar(syllable, tone)!;
-	const neutralBase = ({ 吗: "ma", 呢: "ne", 吧: "ba", 的: "de", 了: "le" } as Record<string, string>)[hanzi];
-	const shown = tone === 5 ? neutralBase! : syllable;
+	const tone = pick([1, 2, 3, 4] as Tone[], rng);
+	const hanzi = exemplar(syllable, tone)!;
 	return {
-		kind: "tone", prompt: "Which tone do you hear?", audio: hanzi,
-		options: tones.map(t => ({ key: String(t), label: t === 5 ? "neutral" : `${applyTone(syllable, t)}  (${CHAO[t]})` })),
+		kind: "tone", prompt: "Which tone do you hear?", audio: hanzi, item: { hanzi, pinyin: applyTone(syllable, tone) },
+		options: ([1, 2, 3, 4] as Tone[]).map(t => ({ key: String(t), label: `${applyTone(syllable, t)}  (${CHAO[t as 1 | 2 | 3 | 4]})` })),
 		answer: String(tone),
-		explain: tone === 5 ? `${shown} is neutral: short, light, with pitch set by the syllable before it.` : `${applyTone(syllable, tone)} is tone ${tone} (Chao ${CHAO[tone as 1 | 2 | 3 | 4]}).`,
+		explain: `${applyTone(syllable, tone)} is tone ${tone} (Chao ${CHAO[tone as 1 | 2 | 3 | 4]}).`,
+	};
+}
+
+/** A neutral tone in context: its pitch is set by the syllable before it, so it is never played alone. */
+const NEUTRAL_PHRASES: { h: string; words: [string, string]; neutral: string; base: string }[] = [
+	{ h: "好吗", words: ["hǎo", "ma"], neutral: "ma", base: "ma" },
+	{ h: "我的", words: ["wǒ", "de"], neutral: "de", base: "de" },
+	{ h: "走吧", words: ["zǒu", "ba"], neutral: "ba", base: "ba" },
+	{ h: "来了", words: ["lái", "le"], neutral: "le", base: "le" },
+	{ h: "对的", words: ["duì", "de"], neutral: "de", base: "de" },
+	{ h: "你呢", words: ["nǐ", "ne"], neutral: "ne", base: "ne" },
+	{ h: "谢谢", words: ["xiè", "xie"], neutral: "xie", base: "xie" },
+	{ h: "朋友", words: ["péng", "you"], neutral: "you", base: "you" },
+];
+
+/** Neutral or full tone? The phrase is played, so the learner hears the pitch carried by the syllable before it. */
+export function neutralQuestion(rng: Rng): ChoiceQuestion {
+	const phrase = pick(NEUTRAL_PHRASES, rng);
+	const [first] = phrase.words;
+	const wrong = shuffle([1, 2, 3, 4] as Tone[], rng).slice(0, 2);
+	const label = (tone: Tone | 0) => `${first} ${tone === 0 ? phrase.neutral : withTone(phrase.base, tone)}`;
+	return {
+		kind: "neutral", prompt: "Listen to the phrase. Is the last syllable neutral or full?", audio: phrase.h, item: { hanzi: phrase.h },
+		options: [
+			{ key: "neutral", label: `${label(0)}  (neutral)` },
+			...wrong.map(t => ({ key: String(t), label: `${label(t)}  (tone ${t})` })),
+		],
+		answer: "neutral",
+		explain: `${phrase.h}: ${phrase.words.join(" ")}. The neutral syllable is short and light; its pitch is set by the syllable before it, not by a tone contour of its own.`,
+	};
+}
+
+const MEASURE_PHRASES: { h: string; pinyin: string; mw: string; gloss: string; distractors: string[] }[] = [
+	{ h: "一本书", pinyin: "yì běn shū", mw: "本", gloss: "one book", distractors: ["个", "杯"] },
+	{ h: "一个人", pinyin: "yí gè rén", mw: "个", gloss: "one person", distractors: ["本", "张"] },
+	{ h: "一杯茶", pinyin: "yì bēi chá", mw: "杯", gloss: "a cup of tea", distractors: ["瓶", "个"] },
+	{ h: "一辆车", pinyin: "yí liàng chē", mw: "辆", gloss: "one car", distractors: ["个", "本"] },
+	{ h: "一张票", pinyin: "yì zhāng piào", mw: "张", gloss: "one ticket", distractors: ["个", "杯"] },
+	{ h: "一件衣服", pinyin: "yí jiàn yīfu", mw: "件", gloss: "one piece of clothing", distractors: ["条", "个"] },
+];
+
+/** Listening for the measure word in a real phrase, not a rule quiz. */
+export function measureQuestion(rng: Rng): ChoiceQuestion {
+	const phrase = pick(MEASURE_PHRASES, rng);
+	return {
+		kind: "measure", prompt: "Which measure word did you hear?", audio: phrase.h, item: { hanzi: phrase.h, pinyin: phrase.pinyin },
+		options: shuffle([phrase.mw, ...phrase.distractors.slice(0, 2)], rng).map(mw => ({ key: mw, label: mw })),
+		answer: phrase.mw,
+		explain: `${phrase.h} (${phrase.pinyin}) — ${phrase.gloss}. The measure word is ${phrase.mw}.`,
+	};
+}
+
+const ASPECT_PHRASES: { h: string; pinyin: string; particle: string; gloss: string }[] = [
+	{ h: "我去过北京", pinyin: "wǒ qù guo Běijīng", particle: "过", gloss: "I have been to Beijing" },
+	{ h: "我买了茶", pinyin: "wǒ mǎi le chá", particle: "了", gloss: "I bought tea" },
+	{ h: "他坐着", pinyin: "tā zuò zhe", particle: "着", gloss: "he is sitting" },
+	{ h: "我吃过", pinyin: "wǒ chī guo", particle: "过", gloss: "I have eaten (this before)" },
+	{ h: "门开着", pinyin: "mén kāi zhe", particle: "着", gloss: "the door is open" },
+	{ h: "她来了", pinyin: "tā lái le", particle: "了", gloss: "she has come" },
+];
+
+/** 了 / 过 / 着 by ear: completed, experienced, continuing. */
+export function aspectQuestion(rng: Rng): ChoiceQuestion {
+	const phrase = pick(ASPECT_PHRASES, rng);
+	return {
+		kind: "aspect", prompt: "Which particle did you hear: 了, 过 or 着?", audio: phrase.h, item: { hanzi: phrase.h, pinyin: phrase.pinyin },
+		options: shuffle(["了", "过", "着"], rng).map(p => ({ key: p, label: p })),
+		answer: phrase.particle,
+		explain: `${phrase.h} (${phrase.pinyin}) — ${phrase.gloss}. ${phrase.particle === "了" ? "了 marks a completed action or a change of state." : phrase.particle === "过" ? "过 marks experience: it has happened at least once." : "着 marks an ongoing state."}`,
+	};
+}
+
+const NUMBER_PHRASES: { h: string; pinyin: string; answer: string; options: string[]; gloss: string }[] = [
+	{ h: "四十八块", pinyin: "sìshí bā kuài", answer: "48", options: ["48", "84", "18"], gloss: "forty-eight yuan" },
+	{ h: "八十四块", pinyin: "bāshí sì kuài", answer: "84", options: ["84", "48", "94"], gloss: "eighty-four yuan" },
+	{ h: "一百块", pinyin: "yìbǎi kuài", answer: "100", options: ["100", "10", "1000"], gloss: "one hundred yuan" },
+	{ h: "七点半", pinyin: "qī diǎn bàn", answer: "7:30", options: ["7:30", "8:30", "7:00"], gloss: "half past seven" },
+	{ h: "十点一刻", pinyin: "shí diǎn yí kè", answer: "10:15", options: ["10:15", "10:45", "9:15"], gloss: "quarter past ten" },
+	{ h: "两百五十块", pinyin: "liǎngbǎi wǔshí kuài", answer: "250", options: ["250", "205", "520"], gloss: "two hundred and fifty yuan" },
+];
+
+/** Prices and times: the listening every chain needs. */
+export function numbersQuestion(rng: Rng): ChoiceQuestion {
+	const phrase = pick(NUMBER_PHRASES, rng);
+	return {
+		kind: "numbers", prompt: "What price or time did you hear?", audio: phrase.h, item: { hanzi: phrase.h, pinyin: phrase.pinyin },
+		options: shuffle([...phrase.options], rng).map(value => ({ key: value, label: value })),
+		answer: phrase.answer,
+		explain: `${phrase.h} (${phrase.pinyin}) — ${phrase.gloss}.`,
 	};
 }
 
@@ -55,7 +143,7 @@ export function minimalToneQuestion(rng: Rng): ChoiceQuestion {
 	const [a, b] = shuffle([1, 2, 3, 4] as Tone[], rng).slice(0, 2) as [Tone, Tone];
 	const target = rng() < 0.5 ? a : b;
 	return {
-		kind: "minimal-tone", prompt: "Which one did you hear?", audio: exemplar(syllable, target)!,
+		kind: "minimal-tone", prompt: "Which one did you hear?", audio: exemplar(syllable, target)!, item: { hanzi: exemplar(syllable, target)!, pinyin: applyTone(syllable, target) },
 		options: [a, b].map(t => ({ key: String(t), label: applyTone(syllable, t) })),
 		answer: String(target), explain: `${applyTone(syllable, target)}: tone ${target}. Compare ${applyTone(syllable, a)} with ${applyTone(syllable, b)}.`,
 	};
@@ -71,7 +159,7 @@ export function contrastQuestion(rng: Rng): ChoiceQuestion {
 		if (!a || !b) continue;
 		const target = rng() < 0.5 ? first : second;
 		return {
-			kind: "contrast", prompt: `Contrast ${set.label}: which did you hear?`, audio: target === first ? a : b,
+			kind: "contrast", prompt: `Contrast ${set.label}: which did you hear?`, audio: target === first ? a : b, item: { hanzi: target === first ? a : b, pinyin: applyTone(target, tone) },
 			options: shuffle([first, second], rng).map(s => ({ key: s, label: applyTone(s, tone) })),
 			answer: target, explain: `${applyTone(target, tone)} (not ${applyTone(target === first ? second : first, tone)}). ${set.label}.`,
 		};
@@ -121,15 +209,18 @@ export function sandhiQuestion(rng: Rng, kind?: SandhiKind): ChoiceQuestion {
 	};
 }
 
-export type DrillKind = "tone" | "tone-neutral" | "minimal-tone" | "contrast" | "sandhi-3-3" | "sandhi-yi" | "sandhi-bu";
+export type DrillKind = "tone" | "tone-neutral" | "minimal-tone" | "contrast" | "sandhi-3-3" | "sandhi-yi" | "sandhi-bu" | "measure" | "aspect" | "numbers";
 export function makeQuestion(kind: DrillKind, rng: Rng): ChoiceQuestion {
 	switch (kind) {
 		case "tone": return toneQuestion(rng);
-		case "tone-neutral": return toneQuestion(rng, { neutral: true });
+		case "tone-neutral": return neutralQuestion(rng);
 		case "minimal-tone": return minimalToneQuestion(rng);
 		case "contrast": return contrastQuestion(rng);
 		case "sandhi-3-3": return sandhiQuestion(rng, "3-3");
 		case "sandhi-yi": return sandhiQuestion(rng, "一");
 		case "sandhi-bu": return sandhiQuestion(rng, "不");
+		case "measure": return measureQuestion(rng);
+		case "aspect": return aspectQuestion(rng);
+		case "numbers": return numbersQuestion(rng);
 	}
 }

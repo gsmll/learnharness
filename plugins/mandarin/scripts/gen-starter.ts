@@ -11,8 +11,9 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { CORE_SYLLABLES, GRAMMAR, SENTENCES, WORDS } from "./starter-content.mjs";
-import { SYLLABLES, applyTone, numberedToMarked, stripTone, type Tone } from "../src/pinyin.ts";
+import { CORE_SYLLABLES, FOUNDATION, GRAMMAR, GRAMMAR_AFTER, READINGS, SENTENCES, SENTENCE_AFTER, SYLLABLE_EVERY, SYLLABLE_START, WORDS } from "./starter-content.mjs";
+import { COMPONENTS } from "../src/components.ts";
+import { SYLLABLES, applyTone, isValidSyllable, numberedToMarked, splitPinyin, stripTone, type Tone } from "../src/pinyin.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cache = path.join(root, ".cache");
@@ -65,14 +66,6 @@ if (wordSet.size !== WORDS.length) throw new Error("duplicate words in starter c
 // ---- characters and components --------------------------------------------------------
 const IDS = /[⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻]/;
 const leaves = (decomposition: string) => [...decomposition].filter(c => !IDS.test(c) && c !== "？");
-const RADICAL_GLOSS: Record<string, string> = {
-	"亻": "person (radical)", "氵": "water (radical)", "讠": "speech (radical)", "扌": "hand (radical)", "艹": "grass (radical)", "辶": "walk (radical)",
-	"饣": "food (radical)", "忄": "heart (radical)", "钅": "metal (radical)", "灬": "fire (radical)", "冫": "ice (radical)", "宀": "roof (radical)",
-	"刂": "knife (radical)", "彳": "step (radical)", "⺼": "meat (radical)", "罒": "net (radical)", "犭": "animal (radical)", "阝": "mound/city (radical)",
-	"厂": "cliff (radical)", "冖": "cover (radical)", "亠": "lid (radical)", "丷": "horns (radical)", "龰": "foot (radical)", "夂": "go slowly (radical)",
-	"⺮": "bamboo (radical)", "纟": "silk (radical)", "木": "tree; wood", "目": "eye", "口": "mouth", "日": "sun", "月": "moon", "女": "woman", "子": "child",
-	"心": "heart", "火": "fire", "水": "water", "人": "person", "手": "hand", "言": "speech", "马": "horse", "门": "door", "大": "big", "小": "small", "一": "one",
-};
 const wordChars = [...new Set((WORDS as string[][]).flatMap(w => [...w[0]!]))];
 const charInfo: Record<string, unknown> = {};
 const componentCount = new Map<string, number>();
@@ -83,11 +76,14 @@ for (const c of wordChars) {
 	for (const p of new Set(parts)) componentCount.set(p, (componentCount.get(p) ?? 0) + 1);
 	charInfo[c] = { p: e.pinyin, def: e.definition ?? "", radical: e.radical, decomp: e.decomposition, parts, etym: e.etymology ?? null };
 }
-const components: Record<string, { gloss: string; count: number }> = {};
-for (const [part, count] of componentCount) {
-	if (part === "？") continue;
-	const gloss = RADICAL_GLOSS[part] ?? dictionary.get(part)?.definition;
-	if (count >= 2 && gloss) components[part] = { gloss: gloss.split(";")[0]!.trim(), count };
+// The component table is hand-curated (src/components.ts): real meanings and mnemonics, no strokes,
+// no Make Me a Hanzi character definitions masquerading as component meanings.
+const components: Record<string, { gloss: string; count: number; name: string; mnemonic: string; teach: boolean; kind: string }> = {};
+for (const info of Object.values(COMPONENTS)) {
+	components[info.part] = {
+		gloss: info.meaning, count: componentCount.get(info.part) ?? 0, name: info.name,
+		mnemonic: info.mnemonic, teach: info.teach && info.kind !== "stroke", kind: info.kind,
+	};
 }
 
 // ---- strokes (hanzi-writer-data) ---------------------------------------------------------
@@ -119,14 +115,53 @@ for (const base of SYLLABLES) {
 Object.assign(exemplars, { ma5: "吗", ne5: "呢", ba5: "吧", de5: "的", le5: "了", zi5: "子" });
 void stripTone;
 
-// ---- assemble ---------------------------------------------------------------------------
-const words = (WORDS as string[][]).map(([h, p, g, pos], i) => ({ h, p, g, pos, rank: i }));
+// ---- schedule: foundation first, then the resequenced words with grammar/sentence/syllable anchors ----
+const words = (WORDS as string[][]).map(([h, p, g, pos], i) => ({
+	h, p, g, pos, rank: i, ...((READINGS as Record<string, string[]>)[h] ? { r: (READINGS as Record<string, string[]>)[h] } : {}),
+}));
+type ScheduleEntry = { k: "foundation" | "word" | "grammar" | "sentence" | "syllable"; key: string };
+const schedule: ScheduleEntry[] = [];
+const grammarIds = new Set((GRAMMAR as { id: string }[]).map(g => g.id));
+const sentenceHeads = new Set((SENTENCES as string[][]).map(s => s[0]!));
+const usedGrammar = new Set<string>(), usedSentences = new Set<string>();
+for (const f of FOUNDATION as { id: string; kind: string; hanzi?: string; pinyin: string }[]) {
+	const syl = splitPinyin(f.pinyin);
+	if (f.kind === "syllable" && (syl.length !== 1 || !isValidSyllable(syl[0]!))) throw new Error(`foundation ${f.id}: invalid syllable ${f.pinyin}`);
+	if (f.kind === "sentence" && (syl.length !== [...(f.hanzi ?? "")].length || !syl.every(isValidSyllable))) throw new Error(`foundation ${f.id}: pinyin/hanzi mismatch ${f.pinyin} / ${f.hanzi}`);
+	schedule.push({ k: "foundation", key: f.id });
+}
+let syllableIndex = 0;
+(WORDS as string[][]).forEach(([h], index) => {
+	schedule.push({ k: "word", key: h });
+	for (const id of ((GRAMMAR_AFTER as Record<string, string[]>)[h] ?? [])) {
+		if (!grammarIds.has(id)) throw new Error(`GRAMMAR_AFTER ${h}: unknown grammar ${id}`);
+		if (usedGrammar.has(id)) throw new Error(`grammar ${id} scheduled twice`);
+		usedGrammar.add(id);
+		schedule.push({ k: "grammar", key: id });
+	}
+	for (const sentence of ((SENTENCE_AFTER as Record<string, string[]>)[h] ?? [])) {
+		if (!sentenceHeads.has(sentence)) throw new Error(`SENTENCE_AFTER ${h}: unknown sentence ${sentence}`);
+		if (usedSentences.has(sentence)) throw new Error(`sentence ${sentence} scheduled twice`);
+		usedSentences.add(sentence);
+		schedule.push({ k: "sentence", key: sentence });
+	}
+	if (index >= SYLLABLE_START && (index - SYLLABLE_START) % SYLLABLE_EVERY === SYLLABLE_EVERY - 1 && syllableIndex < CORE_SYLLABLES.length) {
+		schedule.push({ k: "syllable", key: (CORE_SYLLABLES as string[])[syllableIndex++]! });
+	}
+});
+for (const g of GRAMMAR as { id: string }[]) if (!usedGrammar.has(g.id)) { usedGrammar.add(g.id); schedule.push({ k: "grammar", key: g.id }); }
+for (const s of SENTENCES as string[][]) if (!usedSentences.has(s[0]!)) { usedSentences.add(s[0]!); schedule.push({ k: "sentence", key: s[0]! }); }
+while (syllableIndex < CORE_SYLLABLES.length) schedule.push({ k: "syllable", key: (CORE_SYLLABLES as string[])[syllableIndex++]! });
+if (usedGrammar.size !== grammarIds.size) throw new Error("not every grammar pattern is scheduled");
+
 const out = {
 	generated: new Date().toISOString().slice(0, 10),
 	words,
 	grammar: GRAMMAR,
 	sentences: (SENTENCES as string[][]).map(([h, p, g]) => ({ h, p, g })),
 	syllables: (CORE_SYLLABLES as string[]),
+	foundation: FOUNDATION,
+	schedule,
 	chars: charInfo,
 	components,
 };

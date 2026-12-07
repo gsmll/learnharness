@@ -18,9 +18,13 @@ export interface Option {
 	why: string;
 	/** A key grammar point worth a short note. */
 	grammar?: { title: string; note: string };
+	/** Parts of the line the learner is meant to swap in (a number, place, country, name). Challenge matching lets
+	 * any value in that slot stand in, so "I'm staying ten days" matches an option written with five. */
+	swap?: SwapField[];
 	/** Replies for this option only; defaults to the step's `hear`. */
 	hear?: Reply[];
 }
+export type SwapField = "number" | "place" | "country" | "name";
 
 export interface Avoid {
 	id: string;
@@ -101,12 +105,13 @@ export const LEXICON_SOURCE = "seed" as const;
 // ---- runtime views -------------------------------------------------------------------------
 
 export interface Token { t: string; han: boolean; p?: string; g?: string; new?: boolean }
-export interface LineView extends Line { tokens: Token[] }
+export type PinyinMode = "show" | "tap" | "hide";
+export interface LineView extends Line { tokens: Token[]; pinyinMode?: PinyinMode }
 
 export type Grade = "easy" | "reach" | "stretch";
-export interface OptionView { id: string; say: LineView; register: Register; why: string; grammar?: Option["grammar"]; grade: Grade; unknown: string[]; chosen: number }
+export interface OptionView { id: string; say: LineView; register: Register; why: string; grammar?: Option["grammar"]; grade: Grade; unknown: string[]; chosen: number; pinyinMode?: PinyinMode; swap?: SwapField[] }
 export interface AvoidView { id: string; say: LineView; kind: AvoidKind; why: string; heard?: string; instead?: string }
-export interface ReplyView { id: string; kind: ReplyKind; pct: number; say: LineView; slow?: LineView; fast: boolean; note?: string; leadsTo: string; ends: boolean; ending?: Ending }
+export interface ReplyView { id: string; kind: ReplyKind; pct: number; say: LineView; slow?: LineView; fast: boolean; note?: string; leadsTo: string; ends: boolean; ending?: Ending; pinyinMode?: PinyinMode }
 
 export type Mode = "explore" | "challenge";
 export type How = "pick" | "say" | "type" | "challenge";
@@ -121,7 +126,13 @@ export interface PathEntry {
 	went?: string;
 }
 
-export interface Pending { option?: string; text?: string; how: How; sampled: string; avoid?: string; score?: number; verdict?: "matched" | "close" | "none" }
+export interface Pending {
+	option?: string; text?: string; how: How; sampled: string; avoid?: string; score?: number; verdict?: "matched" | "close" | "none";
+	/** 0..1 intelligibility from Say it; sets how likely the confused reply is. */
+	intelligibility?: number;
+	tonesPass?: boolean;
+	soundsPass?: boolean;
+}
 
 export interface RunState {
 	chain: string;
@@ -150,6 +161,8 @@ export interface JourneyState {
 	exposure: Record<string, { seen: number; used: number; last: string }>;
 	challenge: { attempts: number; matched: number; stumbled: number };
 	mined: Record<string, string>;
+	/** Chains whose 8–12 chunk pre-teach has been completed. */
+	preteach: Record<string, { at: string; chunks: string[] }>;
 }
 
 // ---- views (built on the backend, rendered by the UI) ------------------------------------------
@@ -171,6 +184,9 @@ export interface ChainInfo {
 	completed: number;
 	endings: number;
 	next: boolean;
+	/** Locked until the lead-in chain is finished or the pre-teach is done. */
+	locked?: boolean;
+	preteach?: { done: boolean; size: number; chunks: string[] };
 	/** ISO time of the last visit to this chain, when started. */
 	last?: string;
 }
@@ -180,6 +196,9 @@ export interface PendingView {
 	text?: string;
 	how: How;
 	score?: number;
+	intelligibility?: number;
+	tonesPass?: boolean;
+	soundsPass?: boolean;
 	/** close / none come from Challenge mode; matched is a normal choice. */
 	verdict?: "matched" | "close" | "none";
 	avoid?: AvoidView;
@@ -234,7 +253,7 @@ export interface JourneyView {
 }
 
 export interface ChallengeCheck {
-	option?: { id: string; score: number };
+	option?: { id: string; score: number; tonesMissing?: boolean; toneErrors?: number };
 	others: { id: string; score: number }[];
 	avoid?: { id: string; score: number };
 	/** Candidate lines shown after a near miss, with their option views. */
@@ -244,5 +263,5 @@ export interface ChallengeCheck {
 
 
 export function emptyJourney(): JourneyState {
-	return { steps: {}, glimpsed: {}, chosen: {}, heard: {}, endings: {}, chains: {}, run: null, exposure: {}, challenge: { attempts: 0, matched: 0, stumbled: 0 }, mined: {} };
+	return { steps: {}, glimpsed: {}, chosen: {}, heard: {}, endings: {}, chains: {}, run: null, exposure: {}, challenge: { attempts: 0, matched: 0, stumbled: 0 }, mined: {}, preteach: {} };
 }

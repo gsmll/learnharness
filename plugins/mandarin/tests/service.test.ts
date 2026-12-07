@@ -7,8 +7,8 @@ import { buildApi } from "../src/api.ts";
 import { hskItems, parseCedict, parseMmh, readTar, starterItems } from "../src/catalog.ts";
 import { Datasets } from "../src/datasets.ts";
 import { idsLeafChars, parseIds } from "../src/ids.ts";
-import { isValidSyllable, splitPinyin } from "../src/pinyin.ts";
-import { compareReading, suggestFromMistakes, suggestFromPitch, suggestFromReading } from "../src/review-logic.ts";
+import { isValidSyllable } from "../src/pinyin.ts";
+import { compareReading, splitReading, suggestFromMistakes, suggestFromPitch, suggestFromReading } from "../src/review-logic.ts";
 import { MandarinService } from "../src/service.ts";
 import { Store } from "../src/store.ts";
 import { Tts } from "../src/tts.ts";
@@ -28,8 +28,8 @@ test("starter catalog: ≥150 words with valid, unique, correctly spelled pinyin
 	assert.ok(words.length >= 150, String(words.length));
 	assert.equal(new Set(items.map(i => i.id)).size, items.length, "unique ids");
 	for (const w of words) {
-		const erhua = w.hanzi!.endsWith("儿") && w.hanzi!.length > 1 && !/ér$/.test(w.pinyin!);
-		const syllables = splitPinyin(erhua ? w.pinyin!.replace(/r$/, "") : w.pinyin!);
+		const erhua = w.hanzi!.endsWith("儿") && w.hanzi!.length > 1 && /r$/.test(w.pinyin!) && !/ér$/.test(w.pinyin!);
+		const syllables = splitReading(erhua ? w.pinyin!.replace(/r$/, "") : w.pinyin!);
 		assert.ok(syllables.length >= 1 && syllables.every(isValidSyllable), `${w.hanzi} ${w.pinyin}`);
 		assert.equal(syllables.length, [...w.hanzi!].length - (erhua ? 1 : 0), `${w.hanzi} syllable count`);
 		assert.equal(w.source, "seed");
@@ -53,10 +53,11 @@ test("starter data: every character has stroke graphics and a decomposition; bou
 	assert.ok(guest.words.some(w => w.hanzi === "不客气"));
 });
 
-test("new-item order: teacher-added first, then catalog rank; introducing changes the pool", () => {
+test("new-item order: tones first, teacher-added first, then Journey pre-teach and catalog rank", () => {
 	const { service } = make();
-	const first = service.newCandidates(3).map(i => i.id);
-	assert.equal(first[0], "word:我");
+	const first = service.newCandidates(6).map(i => i.id);
+	assert.equal(first[0], "syllable:tone-1");
+	assert.deepEqual(first.slice(0, 5), ["syllable:tone-1", "syllable:tone-2", "syllable:tone-3", "syllable:tone-4", "sentence:好吗"]);
 	service.addItems([{ kind: "word", hanzi: "老板", pinyin: "lǎobǎn", gloss: "boss" }], "teacher");
 	assert.equal(service.newCandidates(2)[0]!.id, "word:老板");
 	const intro = service.introduce("word:我");
@@ -65,6 +66,24 @@ test("new-item order: teacher-added first, then catalog rank; introducing change
 	const q = service.queue();
 	assert.equal(q.counts.newToday, 1);
 	assert.ok(q.entries.some(e => e.type === "card" && e.itemId === "word:我"));
+});
+
+test("curriculum: tones and sandhi occupy week 1, verbs arrive by week 2, no stroke items", () => {
+	const { service } = make();
+	const items = service.catalogItems();
+	const week1 = items.slice(0, 35);
+	assert.ok(week1.filter(i => i.pos === "foundation").length >= 15, "the tone/sandhi/contrast foundation is in week 1");
+	assert.ok(items.slice(0, 18).every(i => i.pos === "foundation"), "sound foundation comes before vocabulary");
+	const verbs = items.filter(i => i.pos === "v" && i.kind === "word");
+	const firstVerbRank = verbs[0]!.rank!;
+	assert.ok(firstVerbRank < 70, `first verb at rank ${firstVerbRank}, within week 2 at 5 new items a day`);
+	const components = items.filter(i => i.kind === "component");
+	assert.ok(components.length >= 8 && components.length < 40, `curated component items: ${components.length}`);
+	assert.ok(components.every(i => i.hanzi && !/^[丨丿丶乛乚亅乙]$/.test(i.hanzi)), "strokes are not items");
+	assert.ok(items.some(i => i.id === "component:亻" && /单人旁/.test(i.gloss)), "real component name and gloss");
+	assert.equal(new Set(items.map(i => i.id)).size, items.length, "no duplicate ids");
+	const charItems = items.filter(i => i.kind === "character" && i.hanzi);
+	assert.ok(charItems.every(i => !items.some(other => other.kind === "component" && other.hanzi === i.hanzi)), "no component/character duplicates");
 });
 
 test("grading through the service updates FSRS state", () => {
@@ -92,9 +111,14 @@ test("addItems validates, clips and reports skips", () => {
 	assert.match(service.addItems([{ kind: "word", hanzi: "你", gloss: "you" }], "teacher").skipped[0]!, /already/);
 });
 
-test("known words: comprehension reviews make a word known; beginners get a starter supplement", () => {
-	const { service } = make();
+test("known words: only a day-later Review comprehension with last rating >= 2 counts; beginners get a starter supplement", () => {
+	let clock = new Date("2026-05-01T10:00:00Z");
+	const dir = tmp();
+	const store = new Store(dir, () => clock);
+	const datasets = new Datasets(dir, { now: () => clock });
+	const service = new MandarinService(store, datasets, () => clock);
 	assert.equal(service.knownWords().length, 0);
+	assert.equal(service.knownForGrading().length, 0);
 	const beginner = service.knownForConversation();
 	assert.equal(beginner.supplemented, true);
 	assert.ok(beginner.words.length >= 15);
@@ -102,7 +126,16 @@ test("known words: comprehension reviews make a word known; beginners get a star
 	service.grade("word:你", "say", 3);
 	assert.equal(service.knownWords().length, 0, "production alone does not count");
 	service.grade("word:你", "recognize", 3); service.grade("word:好", "hear", 3);
+	assert.equal(service.knownWords().length, 0, "first same-day reviews are Learning, not known");
+	clock = new Date("2026-05-01T10:10:00Z");
+	service.grade("word:你", "recognize", 3); service.grade("word:好", "hear", 3);
+	assert.equal(service.knownWords().length, 0, "still less than a day after introduction");
+	clock = new Date("2026-05-03T10:10:00Z");
+	service.grade("word:你", "recognize", 3); service.grade("word:好", "hear", 3);
 	assert.deepEqual(service.knownWords().map(w => w.hanzi).sort(), ["你", "好"]);
+	assert.deepEqual(service.knownForGrading().sort(), ["你", "好"]);
+	service.grade("word:你", "recognize", 1);
+	assert.deepEqual(service.knownForGrading(), ["好"], "grading Again removes the word from known");
 });
 
 test("lookup falls back to the starter list and handles pinyin/English/hanzi", () => {
@@ -177,6 +210,18 @@ test("review logic: reading comparison and grade suggestions", () => {
 	assert.equal(compareReading("ni2 hao3", "nǐ hǎo"), "tones");
 	assert.equal(compareReading("ni hau", "nǐ hǎo"), "wrong");
 	assert.equal(compareReading("", "nǐ hǎo"), "wrong");
+	// B6: run-together expected pinyin is split by orthography, not greedily.
+	assert.equal(compareReading("ke3 neng2", "kěnéng"), "exact");
+	assert.equal(compareReading("keneng", "kěnéng"), "tones");
+	assert.equal(compareReading("xi1 an1", "xi1an1"), "exact");
+	assert.equal(compareReading("jianada", "Jiānádà"), "tones");
+	assert.equal(compareReading("lin4", "lǐnà"), "wrong", "one syllable for two is still wrong");
+	// B7: any listed reading of a polyphone is accepted.
+	assert.equal(compareReading("le", "le / liǎo"), "exact");
+	assert.equal(compareReading("liao3", "le / liǎo"), "exact");
+	assert.equal(compareReading("le", ["le", "liǎo"]), "exact");
+	assert.equal(compareReading("xing2", ["xíng", "háng"]), "exact");
+	assert.equal(compareReading("le", "le"), "exact", "a neutral-tone reading with no mark is exact");
 	assert.equal(suggestFromReading("exact"), 3);
 	assert.equal(suggestFromPitch(90), 3, "Easy is never auto-suggested");
 	assert.equal(suggestFromPitch(60), 2);

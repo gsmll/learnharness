@@ -172,9 +172,18 @@ function fakeHost() {
 }
 
 async function learner(dir: string) {
-	const store = new Store(dir);
-	const service = new MandarinService(store, new Datasets(dir));
-	for (const w of KNOWN) { service.addItems([{ kind: "word", hanzi: w, pinyin: "x", gloss: `gloss of ${w}` }], "user", { introduce: true }); service.grade(`word:${w}`, "recognize", 3); }
+	let clock = new Date("2026-05-01T09:00:00Z");
+	const store = new Store(dir, () => clock);
+	const service = new MandarinService(store, new Datasets(dir, { now: () => clock }), () => clock);
+	for (const w of KNOWN) {
+		service.addItems([{ kind: "word", hanzi: w, pinyin: "x", gloss: `gloss of ${w}` }], "user", { introduce: true });
+		service.grade(`word:${w}`, "recognize", 3);
+	}
+	// Graduate the cards to Review and review once more on a later day: the strict known definition.
+	clock = new Date("2026-05-01T09:10:00Z");
+	for (const w of KNOWN) service.grade(`word:${w}`, "recognize", 3);
+	clock = new Date("2026-05-03T09:10:00Z");
+	for (const w of KNOWN) service.grade(`word:${w}`, "recognize", 3);
 	return { store, service };
 }
 let idCounter = 0;
@@ -239,17 +248,18 @@ test("generate: explicit user model, validated input, correction turn, honest me
 	const list = reader.list();
 	assert.deepEqual(list.map(s => [s.id, s.met]), [[second.id, true], [summary.id, false]]);
 
-	// Mining a word adds FSRS cards due now; a declared word uses the story's gloss; sentences carry pinyin/translation.
+	// One mining rule across Journey, Read and Converse: the item joins the new-item queue un-introduced.
 	const mined = reader.mine(second.id, { word: "朋友" });
 	assert.equal(mined.added[0]!.source, "reader");
 	assert.equal(mined.added[0]!.gloss, "friend");
-	assert.equal(store.cardsOf("word:朋友").length, 4);
-	assert.ok(store.cardsOf("word:朋友").every(c => new Date(c.fsrs.due) <= new Date()));
+	assert.equal(store.cardsOf("word:朋友").length, 0);
+	assert.equal(store.state.items["word:朋友"]?.introducedAt, undefined);
+	assert.ok(mined.forecast && mined.forecast.newLimit > 0);
 	assert.throws(() => reader.mine(second.id, { word: "猫" }), /not in this story/);
 	assert.throws(() => reader.mine(second.id, { sentence: "不在故事里。" }), /not in this story/);
 	const sentence = reader.mine(second.id, { sentence: "我是学生。" });
 	assert.equal(sentence.added[0]!.id, "sentence:我是学生。");
-	assert.equal(store.cardsOf("sentence:我是学生。").length, 2);
+	assert.equal(store.cardsOf("sentence:我是学生。").length, 0);
 	assert.equal(reader.mine(second.id, { word: "朋友" }).skipped.length, 1, "mining twice is a no-op");
 
 	// Reading evidence: exposure counter only; no card is touched.
@@ -274,11 +284,11 @@ test("generate: explicit user model, validated input, correction turn, honest me
 	assert.equal(again.status, "ready");
 	assert.equal(again.readCount, 2);
 	assert.equal(again.gist, "A student talks about a friend");
-	assert.equal(restarted.store2.cardsOf("word:朋友").length, 4);
+	assert.equal(restarted.store2.cardsOf("word:朋友").length, 0, "mining queues the item; it does not create cards");
 	assert.equal(restarted.store2.state.stories.length, 2);
 	// Lookup API: word info and exposure.
 	const api = readerApi(restarted.reader2, new MandarinService(restarted.store2, new Datasets(dir)));
-	assert.deepEqual(await api["reader.word"]!({ word: "学生" }), { hanzi: "学生", pinyin: "x", gloss: "gloss of 学生", mastery: "learning", inDeck: true, exposures: 2 });
+	assert.deepEqual(await api["reader.word"]!({ word: "学生" }), { hanzi: "学生", pinyin: "x", gloss: "gloss of 学生", mastery: "known", inDeck: true, exposures: 2 });
 	await assert.rejects(Promise.resolve().then(() => api["reader.generate"]!({ topic: "x", model: MODEL })), /requestId is required/);
 	restarted.reader2.remove(summary.id);
 	assert.equal(restarted.reader2.list().length, 1);

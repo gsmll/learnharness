@@ -1,4 +1,4 @@
-import { CHANNELS, ITEM_KINDS, type DatasetStatus, type ItemKind, type ItemSummary, type Mastery } from "../types.ts";
+import { CHANNELS, DEFAULT_CHANNELS, ITEM_KINDS, type Channel, type DatasetStatus, type ItemKind, type ItemSummary, type Mastery } from "../types.ts";
 import type { Deps } from "./context.ts";
 import { clear, errorText, guarded, h, put } from "./dom.ts";
 
@@ -129,6 +129,18 @@ export function mountLibrary(container: HTMLElement, deps: Deps): () => void {
 	};
 	renderData(deps.state.datasets);
 
+	// ---- channels: which recall cues Today uses ------------------------------------------------
+	const channelBox = h("div", { class: "mdr-channels" });
+	for (const channel of CHANNELS) {
+		const enabled = deps.state.settings.channels?.[channel] ?? DEFAULT_CHANNELS[channel];
+		const input = h("input", { type: "checkbox", checked: enabled, "aria-label": `Enable ${channel} cards` });
+		input.addEventListener("change", () => void guarded(message, async () => {
+			const channels = { ...(deps.state.settings.channels ?? {}), [channel]: input.checked };
+			const settings = await deps.call<{ channels?: Record<Channel, boolean> }>("settings.set", { channels });
+			deps.state.settings.channels = { ...channels, ...(settings.channels ?? {}) };
+		}));
+		channelBox.append(h("label", { class: "mdr-channel" }, input, h("span", { text: channel }), h("span", { class: "mdr-muted", text: channel === "write" ? "day 3+" : channel === "respond" ? "scene cards" : channel === "read" ? "after first comprehension" : "" })));
+	}
 	const controls = h("div", { class: "mdr-toolbar" }, search, kind, mastery, total);
 	container.append(
 		h("section", { class: "mdr-section" },
@@ -137,6 +149,9 @@ export function mountLibrary(container: HTMLElement, deps: Deps): () => void {
 			controls, message,
 			h("div", { class: "mdr-split" }, h("div", {}, list, more), detail),
 		),
+		h("section", { class: "mdr-section" }, h("h3", { class: "mdr-h3", text: "Review channels" }),
+			h("p", { class: "mdr-muted", text: "Each channel is a different memory. Turn one off if it is not helping; write opens from day 3, read after a first comprehension review, respond from day 2." }),
+			channelBox),
 		h("section", { class: "mdr-section" }, h("h3", { class: "mdr-h3", text: "Add your own item" }), addForm, addMessage),
 		h("section", { class: "mdr-section" },
 			h("h3", { class: "mdr-h3", text: "Full data (downloads on request)" }),
@@ -146,7 +161,7 @@ export function mountLibrary(container: HTMLElement, deps: Deps): () => void {
 		),
 	);
 	more.addEventListener("click", () => void load(false));
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timer: NodeJS.Timeout | number | undefined;
 	search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => void load(true), 200); });
 	kind.addEventListener("change", () => void load(true));
 	mastery.addEventListener("change", () => void load(true));

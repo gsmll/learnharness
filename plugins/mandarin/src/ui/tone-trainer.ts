@@ -4,6 +4,7 @@ import { exemplar, TONE_SYLLABLES } from "../drills.ts";
 import { plotSvg } from "../tone-plot.ts";
 import type { Deps } from "./context.ts";
 import { clear, errorText, h, svg } from "./dom.ts";
+import { recordChunks, rotateVoice } from "./shared.ts";
 import { startPitchRecording, type Recording } from "./recorder.ts";
 
 export interface TrainerTarget {
@@ -97,7 +98,7 @@ export function mountRecordPanel(container: HTMLElement, deps: Deps, target: Tra
 	const label = h("p", { class: "mdr-prompt" });
 	const status = h("p", { class: "mdr-muted", role: "status" });
 	const result = h("div", { "aria-live": "polite" });
-	const hear = h("button", { type: "button", class: "mdr-btn", text: "🔊 Hear it", onClick: () => void deps.speak(current.speak) });
+	const hear = h("button", { type: "button", class: "mdr-btn", text: "🔊 Hear it", onClick: () => { const voice = rotateVoice(deps, "tone-trainer"); void deps.speak(current.speak, voice ? { voice } : {}); } });
 	const record = h("button", { type: "button", class: "mdr-btn mdr-primary", text: "● Record" });
 	const meter = h("div", { class: "mdr-meter", "aria-hidden": "true" }, h("span", {}));
 
@@ -133,6 +134,11 @@ export function mountRecordPanel(container: HTMLElement, deps: Deps, target: Tra
 			status.textContent = "";
 			showResult(scored.result);
 			onResult?.(scored.result);
+			void recordChunks(deps, [current.speak], {
+				channel: "say", source: "drill",
+				outcome: scored.result.pass ? "pass" : scored.result.score >= 50 ? "hard" : "fail",
+				confidence: Math.max(0, Math.min(1, scored.result.score / 100)),
+			});
 		} catch (error) {
 			recording = null; record.textContent = "● Record";
 			status.textContent = errorText(error);

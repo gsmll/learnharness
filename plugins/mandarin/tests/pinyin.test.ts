@@ -31,6 +31,23 @@ test("splitPinyin handles spaces, run-together text and apostrophes", () => {
 	assert.deepEqual(splitPinyin("Zhōngguó"), ["Zhōng", "guó"]);
 });
 
+test("splitPinyin follows orthography: vowel starts, digit boundaries and erhua", () => {
+	assert.deepEqual(splitPinyin("kěnéng"), ["kě", "néng"]);
+	assert.deepEqual(splitPinyin("Jiānádà"), ["Jiā", "ná", "dà"]);
+	assert.deepEqual(splitPinyin("lǐnà"), ["lǐ", "nà"]);
+	assert.deepEqual(splitPinyin("xi1an1"), ["xi1", "an1"], "digits are hard boundaries");
+	assert.deepEqual(splitPinyin("yìdiǎnr"), ["yì", "diǎnr"]);
+	assert.deepEqual(splitPinyin("nǎr"), ["nǎr"]);
+	assert.deepEqual(splitPinyin("huār"), ["huār"]);
+	assert.deepEqual(splitPinyin("nǚér"), ["nǚ", "ér"]);
+	assert.deepEqual(splitPinyin("nǚ'ér"), ["nǚ", "ér"]);
+	assert.deepEqual(splitPinyin("érzi"), ["ér", "zi"]);
+	assert.deepEqual(splitPinyin("èr"), ["èr"]);
+	assert.equal(markedToNumbered("nǚér"), "nv3 er2");
+	assert.equal(parseSyllable("diǎnr")?.final, "ianr");
+	assert.equal(parseSyllable("nǎr")?.final, "ar");
+});
+
 test("inventory has the standard ~400 syllables and rejects non-syllables", () => {
 	assert.ok(SYLLABLES.length > 390 && SYLLABLES.length < 430, String(SYLLABLES.length));
 	for (const s of ["ma", "zhuang", "nü", "lüe", "yuan", "wu", "er", "ju"]) assert.ok(isValidSyllable(s), s);
@@ -72,4 +89,18 @@ test("sandhi: 3-3, 一 and 不", () => {
 	assert.deepEqual(applySandhi(["yī", "diǎn"], ["一", "点"]).tones, [4, 3]);
 	assert.deepEqual(applySandhi(["dì", "yī"], ["第", "一"]).tones, [4, 1], "一 in final position is unchanged");
 	assert.equal(withTone("nǐ", 2), "ní");
+});
+
+test("sandhi respects ordinals, dates, numbers and reduplication", () => {
+	assert.deepEqual(applySandhi(["dì", "yī", "cì"], ["第", "一", "次"]).tones, [4, 1, 4], "第一次 keeps yī");
+	assert.deepEqual(applySandhi(["yī", "lóu"], ["一", "楼"]).tones, [1, 2], "一楼 (first floor) keeps yī");
+	assert.deepEqual(applySandhi(["yī", "yuè"], ["一", "月"]).tones, [1, 4], "dates keep yī");
+	assert.deepEqual(applySandhi(["shí", "yī"], ["十", "一"]).tones, [2, 1], "numbers keep yī");
+	assert.deepEqual(applySandhi(["yī", "jiǔ", "jiǔ", "bā"], ["一", "九", "九", "八"]).tones, [1, 2, 3, 1]);
+	assert.deepEqual(applySandhi(["xiǎng", "yī", "xiǎng"], ["想", "一", "想"]).tones, [3, 5, 3], "V一V is neutral");
+	assert.deepEqual(applySandhi(["duì", "bù", "duì"], ["对", "不", "对"]).tones, [4, 5, 4], "V不V is neutral");
+	assert.deepEqual(applySandhi(["yī", "gè"], ["一", "个"]).tones, [2, 4]);
+	assert.deepEqual(applySandhi(["yí", "gè"], ["一", "个"]).tones, [2, 4], "already-marked yí is left alone");
+	assert.deepEqual(applySandhi(["bú", "shì"], ["不", "是"]).tones, [2, 4], "already-marked bú is left alone");
+	assert.deepEqual(applySandhi(["bù", "shì"], ["不", "是"]).tones, [2, 4]);
 });

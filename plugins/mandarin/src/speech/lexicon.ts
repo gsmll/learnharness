@@ -1,7 +1,8 @@
 /** Dictionary access for pronunciation scoring: hanzi → tone-marked pinyin, and traditional → simplified.
  * CC-CEDICT is used when the user has downloaded it; the bundled starter set is always a fallback. */
 import starterData from "../data/starter.json" with { type: "json" };
-import { numberedToMarked, splitPinyin } from "../pinyin.ts";
+import { EXTRA_READINGS, LEXICON } from "../journey/lexicon.ts";
+import { isValidSyllable, numberedToMarked, splitPinyin, stripTone } from "../pinyin.ts";
 import { BUILTIN_CHAR_MAP, BUILTIN_WORD_MAP, normalizeHanzi, type NormalizeSources } from "./hanzi.ts";
 
 export interface CedictEntryLike {
@@ -27,17 +28,33 @@ export type Syllabifier = (hanzi: string) => RecognizedSyllable[];
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
 
 function toMarkedSyllables(numbered: string): string[] {
-	return numbered
-		.trim()
-		.split(/\s+/)
-		.filter(Boolean)
-		.map(token => numberedToMarked(token))
-		.flatMap(token => splitPinyin(token));
+	const tokens = numbered.trim().split(/\s+/).filter(Boolean);
+	const marked: string[] = [];
+	for (const token of tokens) {
+		// CEDICT writes erhua as two tokens: na3 r5, dian3 r5. The r is a suffix, not a syllable.
+		if (/^r[1-5]?$/i.test(token) && marked.length) { marked[marked.length - 1] += "r"; continue; }
+		marked.push(numberedToMarked(token));
+	}
+	return marked.flatMap(token => splitPinyin(token)).filter(isValidSyllable);
+}
+
+/** Attach each character to the syllable it is pronounced in. Erhua is the only normal case with
+ * fewer syllables than characters: 点儿 (2 chars) is one syllable diǎnr, 一点儿 is yī + diǎnr. */
+function groupChars(chars: string[], syllables: string[]): string[] | null {
+	if (syllables.length === chars.length) return chars;
+	if (syllables.length === 1) return [chars.join("")];
+	if (chars.length === syllables.length + 1 && chars[chars.length - 1] === "儿" && stripTone(syllables[syllables.length - 1]!).base.endsWith("r")) {
+		return [...chars.slice(0, syllables.length - 1), chars.slice(syllables.length - 1).join("")];
+	}
+	return null;
 }
 
 export class SpeechLexicon {
 	readonly words = new Map<string, string[]>();
 	readonly chars = new Map<string, string[]>();
+	/** Additional readings for a word or character (polyphones, sandhi variants). */
+	readonly wordAlternates = new Map<string, string[][]>();
+	readonly charAlternates = new Map<string, string[]>();
 	readonly t2sWords = new Map<string, string>();
 	readonly t2sChars = new Map<string, string>();
 	private maxWordLength = 1;
@@ -46,37 +63,95 @@ export class SpeechLexicon {
 		// The starter set is always available and needs no download.
 		for (const word of starter.words) {
 			if (!word.h || !word.p) continue;
-			this.addWord(word.h, splitPinyin(word.p));
+			this.addReading(word.h, splitPinyin(word.p));
 		}
-		// Derive character readings from the starter words when the splits line up.
-		for (const word of starter.words) {
-			const chars = [...word.h];
-			const syllables = splitPinyin(word.p);
-			if (chars.length === syllables.length && chars.length > 1) {
-				chars.forEach((ch, i) => { if (!this.chars.has(ch)) this.chars.set(ch, [syllables[i]!]); });
+		// Journey's vocabulary is seed content shipped with the plugin: load it whether or not the
+		// user has downloaded CC-CEDICT, so 给您, 便宜, 行 and 这儿 never depend on a download.
+		for (const [word, entry] of Object.entries(LEXICON)) {
+			for (const reading of entry.p.split("|")) this.addReading(word, splitPinyin(reading.trim()));
+		}
+		for (const [word, extra] of Object.entries(EXTRA_READINGS)) {
+			for (const reading of extra.split("|")) this.addReading(word, splitPinyin(reading.trim()));
+		}
+		for (const [word, readings] of this.allWordReadings()) {
+			const chars = [...word];
+			for (const syllables of readings) {
+				if (chars.length !== syllables.length) continue;
+				chars.forEach((ch, index) => this.addCharReading(ch, syllables[index]!));
 			}
 		}
 	}
 
-	private addWord(word: string, syllables: string[]): void {
-		if (!word || !syllables.length) return;
-		const length = [...word].length;
-		if (length > 8) return;
-		if (!this.words.has(word)) this.words.set(word, syllables);
-		this.maxWordLength = Math.max(this.maxWordLength, length);
+	private addReading(word: string, syllables: string[]): void {
+		if (!word || !syllables.length || !syllables.every(isValidSyllable)) return;
+		if ([...word].length > 8) return;
+		const primary = this.words.get(word);
+		if (!primary) {
+			this.words.set(word, syllables);
+			this.maxWordLength = Math.max(this.maxWordLength, [...word].length);
+			return;
+		}
+		if (primary.join(" ") === syllables.join(" ")) return;
+		const alternates = this.wordAlternates.get(word) ?? [];
+		if (!alternates.some(reading => reading.join(" ") === syllables.join(" "))) alternates.push(syllables);
+		this.wordAlternates.set(word, alternates);
+	}
+
+	private addCharReading(ch: string, syllable: string): void {
+		const primary = this.chars.get(ch);
+		if (!primary) { this.chars.set(ch, [syllable]); return; }
+		if (primary[0] === syllable) return;
+		const alternates = this.charAlternates.get(ch) ?? [];
+		if (!alternates.includes(syllable)) alternates.push(syllable);
+		this.charAlternates.set(ch, alternates);
+	}
+
+	/** Every reading of a word or character, primary first. */
+	allReadings(hanzi: string): string[][] {
+		const whole = this.words.get(hanzi);
+		if (whole) return [whole, ...(this.wordAlternates.get(hanzi) ?? [])];
+		const chars = [...hanzi];
+		if (chars.length === 1) {
+			const primary = this.chars.get(hanzi);
+			if (!primary) return [];
+			return [primary, ...(this.charAlternates.get(hanzi) ?? []).map(reading => [reading])];
+		}
+		return [];
+	}
+
+	private *allWordReadings(): Generator<[string, string[][]]> {
+		const seen = new Set<string>();
+		for (const word of this.words.keys()) {
+			if (seen.has(word)) continue;
+			seen.add(word);
+			yield [word, this.allReadings(word)];
+		}
 	}
 
 	static from(cedict: readonly CedictEntryLike[] | null | undefined): SpeechLexicon {
 		const lexicon = new SpeechLexicon();
-		for (const entry of cedict ?? []) {
+		if (!cedict?.length) return lexicon;
+		// A traditional character that is itself a simplified form elsewhere must never be rewritten:
+		// CEDICT has an entry 么 幺 (Yao1), and a blind t2s map turns every 什么 into 什幺.
+		const simplifiedSingles = new Set<string>();
+		const simplifiedWords = new Set<string>();
+		for (const entry of cedict) {
+			if (!entry.simplified) continue;
+			simplifiedWords.add(entry.simplified);
+			if ([...entry.simplified].length === 1) simplifiedSingles.add(entry.simplified);
+		}
+		for (const entry of cedict) {
 			if (!entry.simplified || !entry.numbered) continue;
 			const syllables = toMarkedSyllables(entry.numbered);
 			if (!syllables.length) continue;
-			if (syllables.length === [...entry.simplified].length) lexicon.addWord(entry.simplified, syllables);
-			if ([...entry.simplified].length === 1 && !lexicon.chars.has(entry.simplified)) lexicon.chars.set(entry.simplified, [syllables[0]!]);
-			if (entry.traditional !== entry.simplified) {
-				if ([...entry.simplified].length === 1 && [...entry.traditional].length === 1) lexicon.t2sChars.set(entry.traditional, entry.simplified);
-				else lexicon.t2sWords.set(entry.traditional, entry.simplified);
+			const chars = [...entry.simplified];
+			if (syllables.length <= chars.length) lexicon.addReading(entry.simplified, syllables);
+			if (chars.length === 1) lexicon.addCharReading(entry.simplified, syllables[0]!);
+			if (entry.traditional === entry.simplified) continue;
+			if ([...entry.traditional].length === 1 && chars.length === 1) {
+				if (!simplifiedSingles.has(entry.traditional)) lexicon.t2sChars.set(entry.traditional, entry.simplified);
+			} else if (!simplifiedWords.has(entry.traditional)) {
+				lexicon.t2sWords.set(entry.traditional, entry.simplified);
 			}
 		}
 		return lexicon;
@@ -91,7 +166,7 @@ export class SpeechLexicon {
 
 	normalize(text: string): string { return normalizeHanzi(text, this.sources); }
 
-	/** Look up a whole word first, then its characters. */
+	/** The primary reading (whole word first, then its characters). */
 	readings(hanzi: string): string[] | null {
 		const whole = this.words.get(hanzi);
 		if (whole) return whole;
@@ -127,10 +202,12 @@ export class SpeechLexicon {
 				continue;
 			}
 			const word = chars.slice(i, i + taken).join("");
-			if (syllables.length === taken) {
-				for (let k = 0; k < taken; k++) out.push({ chars: chars[i + k]!, pinyin: syllables[k]!, known: true });
+			const groups = groupChars(chars.slice(i, i + taken), syllables);
+			if (groups) {
+				groups.forEach((group, index) => out.push({ chars: group, pinyin: syllables![index]!, known: true }));
 			} else {
-				// Pinyin and characters do not line up (erhua, abbreviations): show the word on every syllable.
+				// Pinyin and characters do not line up in a way we understand (abbreviations): show the
+				// word on every syllable rather than inventing a character boundary.
 				for (const syllable of syllables) out.push({ chars: word, pinyin: syllable, known: true });
 			}
 			i += taken;

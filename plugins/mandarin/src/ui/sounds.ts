@@ -2,6 +2,7 @@ import { exemplar, makeQuestion, type ChoiceQuestion, type DrillKind } from "../
 import { FINALS, INITIALS, SYLLABLES, applyTone, chartCell, parseSyllable, type Tone } from "../pinyin.ts";
 import type { Deps } from "./context.ts";
 import { clear, h, put } from "./dom.ts";
+import { rotateVoice, recordChunks } from "./shared.ts";
 import { mountToneTrainer } from "./tone-trainer.ts";
 import { mountSayIt, type SayItHandle } from "./speak.ts";
 
@@ -66,27 +67,59 @@ function mountChart(container: HTMLElement, deps: Deps): () => void {
 
 const DRILLS: { id: DrillKind; label: string; hint: string }[] = [
 	{ id: "tone", label: "Four tones", hint: "Hear one syllable; name its tone." },
-	{ id: "tone-neutral", label: "Four tones + neutral", hint: "Adds the neutral tone (吗, 呢, 吧, 的, 了)." },
+	{ id: "tone-neutral", label: "Neutral tone in context", hint: "好吗, 我的, 走吧: the neutral syllable is carried by the one before it." },
 	{ id: "minimal-tone", label: "Tone pairs (mā / má)", hint: "Two tones of one syllable; pick the one you heard." },
 	{ id: "contrast", label: "Sound pairs (zh/z, x/sh, an/ang…)", hint: "Initial and final contrasts that English ears merge." },
 	{ id: "sandhi-3-3", label: "Sandhi: 3rd + 3rd", hint: "你好 is said ní hǎo." },
 	{ id: "sandhi-yi", label: "Sandhi: 一", hint: "yī changes to yí / yì before another tone." },
 	{ id: "sandhi-bu", label: "Sandhi: 不", hint: "bù becomes bú before a 4th tone." },
+	{ id: "measure", label: "Measure words", hint: "Hear 一本书 / 一辆车 and pick the measure word." },
+	{ id: "aspect", label: "了 / 过 / 着", hint: "Completed, experienced, continuing: which particle did you hear?" },
+	{ id: "numbers", label: "Prices and times", hint: "48块, 7:30, 100块: the listening every chain needs." },
 ];
 
+interface DrillStats { byKind: Record<string, { right: number; total: number }>; byTone: Record<string, { right: number; total: number }> }
+const STATS_KEY = "mandarin.sounds.stats";
+function loadStats(): DrillStats {
+	try {
+		const raw = JSON.parse(localStorage.getItem(STATS_KEY) ?? "null");
+		if (raw && typeof raw === "object") return { byKind: raw.byKind ?? {}, byTone: raw.byTone ?? {} };
+	} catch { /* ignore */ }
+	return { byKind: {}, byTone: {} };
+}
+function saveStats(stats: DrillStats) { try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch { /* ignore */ } }
+
 function mountListen(container: HTMLElement, deps: Deps): () => void {
-	let kind: DrillKind = "tone";
+	const rememberedDrill = (() => { try { const stored = JSON.parse(localStorage.getItem("mandarin.sounds.drill") ?? "null"); return DRILLS.some(d => d.id === stored) ? stored as DrillKind : "tone"; } catch { return "tone" as DrillKind; } })();
+	let kind: DrillKind = rememberedDrill;
 	let question: ChoiceQuestion | null = null;
 	let answered = false;
 	let correct = 0, total = 0, streak = 0;
-	const picker = h("select", { class: "mdr-input", "aria-label": "Drill" }, DRILLS.map(d => h("option", { value: d.id, text: d.label })));
-	const hint = h("p", { class: "mdr-muted" }, DRILLS[0]!.hint);
+	const stats = loadStats();
+	const picker = h("select", { class: "mdr-input", "aria-label": "Drill" }, DRILLS.map(d => h("option", { value: d.id, text: d.label, selected: d.id === kind })));
+	const hint = h("p", { class: "mdr-muted" }, DRILLS.find(d => d.id === kind)!.hint);
+	const summaryLine = h("p", { class: "mdr-muted", role: "status" });
+	const paintStats = () => {
+		const tones = Object.entries(stats.byTone).filter(([, v]) => v.total > 0).sort((a, b) => a[0].localeCompare(b[0]));
+		const kinds = Object.entries(stats.byKind).filter(([, v]) => v.total > 0);
+		const weak = tones.filter(([, v]) => v.right / v.total < 0.6).map(([tone]) => tone);
+		summaryLine.textContent = [
+			tones.length ? `Tones: ${tones.map(([tone, v]) => `${tone} ${Math.round((100 * v.right) / v.total)}%`).join(" · ")}` : "No tone history yet.",
+			weak.length ? `Weakest: ${weak.join(", ")} — the tone warm-up on Today uses these.` : "",
+			kinds.length ? `${kinds.reduce((n, [, v]) => n + v.total, 0)} answers across ${kinds.length} drills.` : "",
+		].filter(Boolean).join(" ");
+	};
+	paintStats();
 	const stage = h("div", { class: "mdr-drill", "aria-live": "polite" });
+	const speakQuestion = (q: ChoiceQuestion) => {
+		const voice = rotateVoice(deps, "drill");
+		void deps.speak(q.audio, voice ? { voice } : {});
+	};
 	const next = () => {
 		question = makeQuestion(kind, Math.random);
 		answered = false;
 		render();
-		void deps.speak(question.audio);
+		speakQuestion(question);
 	};
 	const answer = (key: string, button: HTMLElement) => {
 		if (!question || answered) return;
@@ -95,6 +128,20 @@ function mountListen(container: HTMLElement, deps: Deps): () => void {
 		if (right) { correct++; streak++; } else streak = 0;
 		button.dataset.state = right ? "right" : "wrong";
 		for (const b of stage.querySelectorAll<HTMLElement>(".mdr-choice")) if (b.dataset.key === question.answer) b.dataset.state = "right";
+		const kindStats = stats.byKind[kind] ?? { right: 0, total: 0 };
+		stats.byKind[kind] = { right: kindStats.right + (right ? 1 : 0), total: kindStats.total + 1 };
+		if (question.kind === "tone" || question.kind === "minimal-tone" || question.kind === "contrast" || question.kind === "neutral") {
+			const tone = question.kind === "neutral" ? "neutral" : question.answer;
+			const toneStats = stats.byTone[tone] ?? { right: 0, total: 0 };
+			stats.byTone[tone] = { right: toneStats.right + (right ? 1 : 0), total: toneStats.total + 1 };
+		}
+		saveStats(stats); paintStats();
+		if (question.item) {
+			void recordChunks(deps, [question.item.hanzi], {
+				channel: "hear", outcome: right ? "pass" : "fail", source: "drill", confidence: 1,
+				...(question.kind === "tone" || question.kind === "minimal-tone" || question.kind === "neutral" ? { confusion: { kind: "tone" as const, expected: question.answer, heard: key } } : {}),
+			});
+		}
 		render(true, right);
 	};
 	const render = (revealed = false, right = false) => {
@@ -118,11 +165,12 @@ function mountListen(container: HTMLElement, deps: Deps): () => void {
 	};
 	picker.addEventListener("change", () => {
 		kind = picker.value as DrillKind;
+		try { localStorage.setItem("mandarin.sounds.drill", JSON.stringify(kind)); } catch { /* ignore */ }
 		hint.textContent = DRILLS.find(d => d.id === kind)!.hint;
 		question = null; render();
 	});
 	render();
-	container.append(h("div", { class: "mdr-toolbar" }, picker), hint, stage);
+	container.append(h("div", { class: "mdr-toolbar" }, picker), hint, summaryLine, stage);
 	return () => deps.stopAudio();
 }
 

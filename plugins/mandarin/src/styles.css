@@ -329,3 +329,81 @@
 .mdr-j-lookup-head strong { margin-right: auto; }
 .mdr-j-lookup-row { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; flex-wrap: wrap; }
 .mdr-j-lookup-gloss { flex: 1 1 12rem; font-size: 12.5px; }
+
+/* ---- first run, plan, missions, reveal ladder (2026-12) ------------------------------------ */
+.mdr-h1 { font-size: 1.75rem; font-weight: 750; letter-spacing: -0.02em; margin: 0 0 0.2rem; }
+.mdr-today-head { margin-bottom: 1rem; }
+.mdr-plan-hero { background: var(--mdr-surface); border-radius: 18px; padding: 1.3rem 1.45rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.mdr-plan-h { font-size: 1.5rem; margin: 0 0 0.2rem; letter-spacing: -0.02em; }
+.mdr-plan-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.mdr-plan-task { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.75rem; align-items: start; background: var(--mdr-surface); border-radius: 14px; padding: 0.85rem 1rem; }
+.mdr-plan-num { width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--mdr-accent); display: grid; place-items: center; font-size: 12px; color: var(--mdr-muted); }
+.mdr-plan-title { margin: 0 0 0.15rem; font-size: 1rem; }
+.mdr-plan-detail { margin: 0; color: var(--mdr-muted); font-size: 12.5px; }
+.mdr-plan-cta { align-self: center; }
+.mdr-plan-scene { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.45rem; }
+.mdr-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.mdr-chip { background: var(--mdr-accent); border: 0; border-radius: 999px; padding: 0.15rem 0.6rem; font: inherit; font-size: 12px; color: inherit; cursor: pointer; }
+@media (max-width: 720px) { .mdr-plan-task { grid-template-columns: 2rem 1fr; } .mdr-plan-cta { grid-column: 2; justify-self: start; } }
+
+.mdr-wizard { max-width: 44rem; margin: 1.5rem auto; }
+.mdr-wiz-brand { display: flex; align-items: center; gap: 0.6rem; color: var(--mdr-muted); font-size: 12px; }
+.mdr-wiz-mark { width: 2rem; height: 2rem; border-radius: 10px; background: var(--mdr-accent); display: grid; place-items: center; font-size: 1.1rem; font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif; color: var(--foreground, #e6e6e6); }
+.mdr-wiz-dots { display: flex; gap: 0.25rem; margin: 0.9rem 0 1.2rem; }
+.mdr-wiz-dot { height: 3px; flex: 1; background: var(--mdr-accent); border-radius: 2px; }
+.mdr-wiz-dot[data-active="true"] { background: var(--foreground, #e6e6e6); }
+.mdr-wiz-step { min-height: 24rem; }
+.mdr-wiz-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mdr-muted); margin: 0 0 0.3rem; }
+.mdr-wiz-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+.mdr-wiz-goal { text-align: left; background: var(--mdr-surface); border: 1px solid transparent; border-radius: 12px; padding: 0.75rem 0.85rem; color: inherit; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 0.2rem; }
+.mdr-wiz-goal[data-chosen="true"] { border-color: var(--foreground, #e6e6e6); }
+.mdr-wiz-goal span { font-size: 12px; }
+.mdr-wiz-downloads { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.6rem; }
+.mdr-wiz-download { display: flex; justify-content: space-between; gap: 1rem; align-items: center; background: var(--mdr-surface); border-radius: 12px; padding: 0.7rem 0.85rem; flex-wrap: wrap; }
+.mdr-wiz-download p { margin: 0.15rem 0 0; }
+.mdr-wiz-primer { display: flex; flex-direction: column; gap: 0.8rem; }
+.mdr-wiz-question { background: var(--mdr-surface); border-radius: 12px; padding: 0.75rem 0.9rem; }
+.mdr-wiz-nav { display: flex; gap: 0.5rem; align-items: center; margin-top: 1rem; }
+.mdr-wiz-nav .mdr-primary { margin-left: auto; }
+.mdr-wiz-recap { background: var(--mdr-surface); border-radius: 12px; padding: 0.7rem 0.9rem; margin-top: 0.8rem; }
+.mdr-wiz-recap p { margin: 0.2rem 0; }
+
+.mdr-ladder { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.35rem; }
+.mdr-ladder-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+.mdr-ladder-status { font-size: 11.5px; }
+.mdr-ladder-status:empty { display: none; }
+.mdr-ladder-hanzi { margin-top: 0.3rem; }
+.mdr-ladder-pinyin { margin-top: 0.1rem; }
+.mdr-ladder-gloss { color: var(--mdr-muted); font-size: 12.5px; }
+.mdr-ladder-note { font-size: 11.5px; }
+
+.mdr-j-option { cursor: default; }
+.mdr-j-option-pick { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.mdr-j-option-actions { display: flex; gap: 0.35rem; align-items: center; margin-top: 0.45rem; }
+.mdr-j-meaning { margin-top: 0.4rem; }
+.mdr-j-say-panel { margin: 0.4rem 0 0.7rem; }
+.mdr-say-verdicts { margin: 0.35rem 0; }
+.mdr-j-challenge-dictation { margin: 0.3rem 0 0.5rem; }
+.mdr-intro-strokes { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin: 0.5rem 0; }
+.mdr-scene-options { margin: 0.4rem 0; }
+.mdr-channels { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 0.4rem; }
+.mdr-channel { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 13px; }
+.mdr-channel .mdr-muted { margin: 0; font-size: 11px; }
+.mdr-j-ending-mission { background: var(--mdr-card); border-radius: 12px; padding: 0.75rem 0.9rem; margin: 0.6rem 0; }
+.mdr-j-ending-mission .mdr-j-kicker { margin-bottom: 0.15rem; }
+
+.mdr-missions { display: flex; flex-direction: column; gap: 0.55rem; }
+.mdr-mission { background: var(--mdr-surface); border-radius: 14px; padding: 0.85rem 1rem; }
+.mdr-mission-head { display: flex; gap: 0.35rem; align-items: center; }
+.mdr-mission .mdr-h4 { margin: 0.35rem 0 0.2rem; }
+.mdr-mission p { margin: 0.15rem 0; }
+.mdr-dump-form { margin-top: 1rem; background: var(--mdr-surface); border-radius: 14px; padding: 0.9rem 1rem; }
+.mdr-dump-form textarea { width: 100%; }
+.mdr-dump { background: var(--mdr-surface); border-radius: 14px; padding: 0.8rem 1rem; margin-top: 0.55rem; }
+.mdr-dump-head { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+.mdr-dump-text { font-size: 12.5px; color: var(--mdr-muted); white-space: pre-wrap; }
+.mdr-dump-result { margin-top: 0.4rem; }
+.mdr-dump-group { margin-top: 0.35rem; }
+.mdr-h5 { font-size: 12px; margin: 0.4rem 0 0.15rem; color: var(--mdr-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.mdr-j-chain[data-locked="true"] { opacity: 0.8; }
+.mdr-j-chain[data-locked="true"] .mdr-j-fog { opacity: 0.55; }

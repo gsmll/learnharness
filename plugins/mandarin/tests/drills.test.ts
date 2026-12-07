@@ -57,6 +57,33 @@ test("plot geometry: Chao levels map to y (5 at top, 1 at bottom), gaps break pa
 	assert.equal(contourPath([NaN, NaN], 480, 260), "");
 });
 
+test("the neutral-tone drill is always a phrase in context, never a bare particle", () => {
+	const rng = seeded(7);
+	for (let i = 0; i < 30; i++) {
+		const q = makeQuestion("tone-neutral", rng);
+		assert.equal(q.kind, "neutral");
+		assert.ok([...q.audio].length >= 2, `heard a phrase, not one character: ${q.audio}`);
+		assert.ok(["好吗", "我的", "走吧", "来了", "对的", "你呢", "谢谢", "朋友"].includes(q.audio));
+		assert.equal(q.answer, "neutral");
+		assert.ok(q.options.some(option => option.key === "neutral"));
+		assert.match(q.explain, /pitch is set by the syllable before it/);
+	}
+});
+
+test("measure words, aspect particles and prices/times are listening questions with real phrases", () => {
+	const rng = seeded(11);
+	for (const kind of ["measure", "aspect", "numbers"] as DrillKind[]) {
+		for (let i = 0; i < 20; i++) {
+			const q = makeQuestion(kind, rng);
+			assert.equal(q.kind, kind);
+			assert.ok([...q.audio].length >= 2);
+			assert.ok(q.item?.hanzi);
+			assert.ok(q.options.some(option => option.key === q.answer));
+			assert.ok(q.options.length >= 3);
+		}
+	}
+});
+
 test("plotSvg draws target and learner contours and escapes labels", () => {
 	const markup = plotSvg({ target: targetContour(2, {}, 24), learner: targetContour(4, {}, 24), failed: true, label: 'mǎ <"x">', syllables: 2 });
 	assert.match(markup, /<path class="target" d="M/);

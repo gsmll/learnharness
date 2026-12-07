@@ -1,13 +1,14 @@
 /** Terse builders so chain files read like the dialogues they describe. */
-import type { Avoid, AvoidKind, Ending, Line, Option, Register, Reply, ReplyKind, Step } from "./types.ts";
+import type { Avoid, AvoidKind, Ending, Line, Option, Register, Reply, ReplyKind, Step, SwapField } from "./types.ts";
 
 export const L = (h: string, p: string, g: string): Line => ({ h, p, g });
 
 /** An option you can say. */
-export const say = (id: string, line: Line, register: Register, why: string, extra: { grammar?: [string, string]; hear?: Reply[] } = {}): Option => ({
+export const say = (id: string, line: Line, register: Register, why: string, extra: { grammar?: [string, string]; hear?: Reply[]; swap?: SwapField[] } = {}): Option => ({
 	id, say: line, register, why,
 	...(extra.grammar ? { grammar: { title: extra.grammar[0], note: extra.grammar[1] } } : {}),
 	...(extra.hear ? { hear: extra.hear } : {}),
+	...(extra.swap ? { swap: extra.swap } : {}),
 });
 
 /** A line to avoid. */

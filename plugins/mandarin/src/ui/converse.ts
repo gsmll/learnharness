@@ -3,6 +3,8 @@ import type { ConversationView } from "../converse.ts";
 import type { Debrief, Scenario } from "../types.ts";
 import type { Deps } from "./context.ts";
 import { clear, guarded, h, put } from "./dom.ts";
+import { defaultModel } from "./models.ts";
+import { revealLadder } from "./reveal.ts";
 import { mountSayIt, type SayItHandle } from "./speak.ts";
 
 interface LookupReply { entries: { hanzi: string; pinyin: string; definitions: string[]; inLibrary?: { mastery: string } }[] }
@@ -24,6 +26,7 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 	const actions = h("div", { class: "mdr-actions" });
 
 	let model: PluginModelValue | undefined = remembered.model;
+	let modelExplicit = !!remembered.model;
 	let thinking: PluginStandardComposerProps["thinking"]["value"];
 	let draft = "";
 	let sending = false;
@@ -35,6 +38,8 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 	let scenarios: Scenario[] = [];
 	const gistDrafts = new Map<string, string>();
 	const revealed = new Set<string>();
+	const ladderStages = new Map<number, number>();
+	let debriefTimer: NodeJS.Timeout | number | undefined;
 	let composer: PluginWidgetHandle<PluginStandardComposerProps> | undefined;
 	let pollTimer: ReturnType<typeof setTimeout> | undefined;
 	let sayIt: SayItHandle | null = null;
@@ -57,7 +62,7 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 			canSend: canSend(),
 			placeholder: conversation && !conversation.endedAt ? "Reply in Chinese (type or dictate), or ask in simple English" : "Pick a scenario and a model, then press Start",
 		},
-		model: { value: model, onChange: v => { model = v; thinking = undefined; remembered.model = v; try { localStorage.setItem("mandarin.model", JSON.stringify(v)); } catch { /* ignore */ } syncComposer(); } },
+		model: { value: model, onChange: v => { model = v; modelExplicit = true; thinking = undefined; remembered.model = v; try { localStorage.setItem("mandarin.model", JSON.stringify(v)); } catch { /* ignore */ } syncComposer(); } },
 		thinking: { model, value: thinking, onChange: v => { thinking = v; syncComposer(); } },
 		dictation: { language: "zh-CN", onTranscript: t => { draft += (draft ? " " : "") + t; syncComposer(); } },
 	});
@@ -106,8 +111,13 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 
 	const end = () => guarded(message, async () => {
 		if (!conversation) return;
-		const m = modelValue();
-		const view = await deps.call<ConversationView>("converse.end", { id: conversation.id, model: m });
+		// Chat uses the cheap slot; an automatic debrief uses the strong one. An explicit choice wins for both.
+		let m = modelValue();
+		if (!modelExplicit) {
+			const strong = await defaultModel(deps, "debrief");
+			if (strong) m = strong;
+		}
+		const view = await deps.call<ConversationView>("converse.end", { id: conversation.id, ...(m ? { model: m } : {}) });
 		signature = "";
 		conversation = view;
 		await load(view.id, false);
@@ -128,8 +138,9 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 	});
 	const addWords = (words: { h: string; p: string; g?: string }[]) => guarded(message, async () => {
 		if (!conversation) return;
-		const result = await deps.call<{ added: unknown[]; skipped: string[] }>("converse.accept", { id: conversation.id, words });
-		deps.notify(result.added.length ? "Added to your deck as a new item." : `Not added: ${result.skipped.join("; ")}`);
+		const result = await deps.call<{ added: unknown[]; skipped: string[]; forecast?: { newToday: number; newLimit: number; remaining: number } }>("converse.accept", { id: conversation.id, words });
+		const forecast = result.forecast ? ` It joins the new-item queue (${result.forecast.newToday}/${result.forecast.newLimit} introduced today).` : "";
+		deps.notify(result.added.length ? `Added to your deck as a new item.${forecast}` : `Not added: ${result.skipped.join("; ")}`);
 	});
 
 	const lastLearnerTurn = () => conversation ? [...conversation.turns].reverse().find(turn => turn.who === "you") : undefined;
@@ -146,33 +157,54 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 		const words = h("div", { class: "mdr-hanzi-md", lang: "zh-CN" }, (turn.tokens ?? [{ text: turn.hanzi, han: false, status: "other" as const }]).map(t => t.han
 			? h("button", { type: "button", class: "mdr-word", "data-new": String(t.status === "new"), title: t.status === "unknown" ? "Not in your known words" : "Tap for meaning", onClick: () => void lookup(t.text), text: t.text })
 			: t.text));
+		const ladder = revealLadder({
+			hanzi: turn.hanzi, pinyin: turn.pinyin, gloss: undefined, pinyinMode: pinyinOn ? "show" : "hide",
+			initialStage: ladderStages.get(turn.index) ?? (latestNpc ? 0 : 1),
+			onStage: stage => ladderStages.set(turn.index, stage),
+			speak: rate => deps.speak(turn.hanzi, rate ? { rate } : undefined),
+			renderHanzi: () => words,
+		});
 		const gloss = h("div", { hidden: !gistDone },
 			h("div", { text: turn.english }),
 			turn.newWords.length ? h("div", { class: "mdr-chips" }, h("span", { class: "mdr-muted", text: "New:" }), turn.newWords.map(w => h("button", { type: "button", class: "mdr-chip", title: "Add to deck", onClick: () => void addWords([w]), text: `${w.h} ${w.p}${w.g ? ` · ${w.g}` : ""}  ＋` }))) : null,
 			turn.unexpected?.length ? h("div", { class: "mdr-muted", text: `Beyond your list: ${[...new Set(turn.unexpected)].join(" ")}` }) : null,
 		);
-		const pinyin = h("div", { class: "mdr-pinyin", text: turn.pinyin, hidden: !pinyinOn });
 		const gist = latestNpc && !gistDone ? h("div", { class: "mdr-gist" },
 			h("input", { class: "mdr-input", placeholder: "Guess the gist first (optional)…", "aria-label": "Your guess at the meaning", value: gistDrafts.get(key) ?? "", onInput: (e: Event) => gistDrafts.set(key, (e.target as HTMLInputElement).value) }),
 			h("button", { type: "button", class: "mdr-btn", text: "Reveal translation", onClick: () => {
 				const guess = gistDrafts.get(key)?.trim();
 				revealed.add(key);
+				// The English is the last layer, so revealing the translation first opens hanzi and pinyin under it.
+				ladderStages.set(turn.index, Math.max(2, ladderStages.get(turn.index) ?? 0));
 				if (guess && conversation) void deps.call("converse.gist", { id: conversation.id, turn: turn.index, text: guess });
 				signature = ""; render();
 			} })) : null;
 		return h("div", { class: "mdr-turn", "data-who": "npc" },
 			h("div", { class: "mdr-actions" }, h("button", { type: "button", class: "mdr-btn mdr-icon", "aria-label": "Hear it", text: "🔊", onClick: () => void deps.speak(turn.hanzi) }), h("button", { type: "button", class: "mdr-btn mdr-icon", "aria-label": "Hear it slowly", title: "Slower", text: "🐢", onClick: () => void deps.speak(turn.hanzi, { rate: 90 }) })),
-			words, pinyin, gist, gloss);
+			ladder.element, gist, gloss);
 	};
 
 	const renderDebrief = (debrief: NonNullable<ConversationView["debrief"]>) => {
 		clear(debriefBox);
+		clearTimeout(debriefTimer);
 		const heading = h("h3", { class: "mdr-h3", text: "Debrief" });
-		if (debrief.status === "running") { put(debriefBox, heading, h("p", { class: "mdr-muted", text: "Reviewing your conversation… (this runs on the model you chose and can take a minute)" })); return; }
+		if (debrief.status === "running") {
+			const started = Date.now();
+			const progress = h("p", { class: "mdr-muted", role: "status" });
+			const paint = () => { progress.textContent = `Reviewing your conversation… ${Math.max(0, Math.round((Date.now() - started) / 1000))} s. One worker call on the model listed above; it times out after two minutes.`; };
+			paint();
+			debriefTimer = setInterval(paint, 1000);
+			put(debriefBox, heading, progress);
+			return;
+		}
 		if (debrief.status === "failed" || !debrief.result) { put(debriefBox, heading, h("p", { class: "mdr-error", role: "alert", text: debrief.error ?? "The debrief failed." }), h("button", { type: "button", class: "mdr-btn", text: "Retry debrief", onClick: () => void end() })); return; }
 		const r: Debrief = debrief.result;
 		put(debriefBox, heading, h("p", { text: r.summary }),
 			h("h4", { text: `Errors (${r.errors.length})` }), r.errors.length ? h("ul", {}, r.errors.map(e => h("li", {}, h("span", { lang: "zh-CN", text: e.learner }), " → ", h("strong", { lang: "zh-CN", text: e.correction }), h("div", { class: "mdr-muted", text: e.explanation })))) : h("p", { class: "mdr-muted", text: "None found." }),
+			(() => {
+				const gist = (r as typeof r & { gist?: { turn: number; verdict: "correct" | "partial" | "wrong"; note: string }[] }).gist ?? [];
+				return gist.length ? h("div", {}, h("h4", { text: `Gist guesses (${gist.length})` }), h("ul", {}, gist.map(entry => h("li", {}, h("span", { class: "mdr-badge", "data-ok": String(entry.verdict === "correct"), text: entry.verdict }), ` NPC turn ${entry.turn}`, entry.note ? h("div", { class: "mdr-muted", text: entry.note }) : null)))) : null;
+			})(),
 			h("h4", { text: "Register and naturalness" }), r.register.length ? h("ul", {}, r.register.map(n => h("li", {}, h("span", { lang: "zh-CN", text: n.phrase }), " ", h("span", { class: "mdr-badge", text: n.register }), h("div", { class: "mdr-muted", text: n.note })))) : h("p", { class: "mdr-muted", text: "Nothing to flag." }),
 			h("h4", { text: "Sentences worth keeping" }),
 			r.mined.map((m, i) => {
@@ -188,6 +220,7 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 	function render() {
 		clear(chat); clear(debriefBox);
 		const view = conversation;
+		setup.hidden = !!view;
 		if (!view) return;
 		const lastNpc = [...view.turns].reverse().find(t => t.who === "npc")?.index;
 		for (const turn of view.turns) chat.append(renderTurn(turn, turn.index === lastNpc && !view.endedAt));
@@ -253,9 +286,13 @@ export function mountConverse(container: HTMLElement, deps: Deps): () => void {
 
 	void guarded(message, async () => {
 		scenarios = await deps.call<Scenario[]>("converse.scenarios");
+		if (!model) {
+			const fallback = await defaultModel(deps, "chat");
+			if (fallback && !model) { model = fallback; syncComposer(); }
+		}
 		if (remembered.conversation) { try { await load(remembered.conversation, false); } catch { remembered.conversation = undefined; } }
 		showSetup();
 		render();
 	});
-	return () => { clearTimeout(pollTimer); sayIt?.dispose(); offNotification(); offResync(); composer?.dispose(); };
+	return () => { clearTimeout(pollTimer); clearInterval(debriefTimer); sayIt?.dispose(); offNotification(); offResync(); composer?.dispose(); };
 }

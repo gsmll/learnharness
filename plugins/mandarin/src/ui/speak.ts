@@ -27,6 +27,8 @@ export interface SayItStatus {
 	selected: string | null;
 	platform: string;
 	download: { model: string; received: number; total: number; percent: number } | null;
+	/** Optional local phoneme model that sharpens the sounds verdict (speaker-independent). */
+	phone?: { id: string; label: string; installed: boolean; approxMb: number; license: string; download: { received: number; total: number; percent: number } | null };
 }
 
 export interface SayItCheckReply {
@@ -149,7 +151,39 @@ export function mountSayIt(container: HTMLElement, deps: SayItDeps): SayItHandle
 			gate.append(h("div", { class: "mdr-say-note is-error" }, h("strong", { text: "Speech recognition needs whisper-cli." }), h("p", { text: "Install whisper.cpp (for example: brew install whisper-cpp), then reload the plugin." })));
 			return;
 		}
-		if (installed()) return;
+		if (installed()) {
+			const phone = status.phone;
+			if (!phone || phone.installed) return;
+			// Recognition works; the phoneme model is the optional upgrade that judges initials/finals per syllable.
+			const offer = h("div", { class: "mdr-say-note" });
+			const get = h("button", { type: "button", class: "mdr-say-btn", text: `Sharper sound check (~${phone.approxMb} MB)` });
+			const note = h("p", { class: "mdr-say-status", text: phone.download ? `Downloading… ${phone.download.percent}%` : "Optional. Scores each initial and final with a local phoneme model, so a speech recogniser's guess can't hide a wrong sound. Runs on this machine." });
+			get.addEventListener("click", async () => {
+				if (busy) return;
+				busy = true; get.disabled = true;
+				poll = setInterval(async () => {
+					try {
+						const next = await deps.call<SayItStatus>("speech.status");
+						if (next.phone?.download) note.textContent = `Downloading… ${next.phone.download.percent}% (${Math.round(next.phone.download.received / 1_000_000)} of ${Math.round(next.phone.download.total / 1_000_000)} MB)`;
+					} catch { /* progress is best effort */ }
+				}, 1200);
+				try {
+					await deps.call<SayItStatus>("speech.download", { model: phone.id });
+					note.textContent = "Downloaded and verified.";
+					await refreshStatus();
+				} catch (error) {
+					note.textContent = errorText(error);
+					note.classList.add("is-error");
+					get.disabled = false;
+				} finally {
+					if (poll) { clearInterval(poll); poll = null; }
+					busy = false; setButtons();
+				}
+			});
+			offer.append(get, note);
+			gate.append(offer);
+			return;
+		}
 		const section = h("div", { class: "mdr-say-download" });
 		section.append(h("strong", { text: "Download speech model" }));
 		const select = h("select", { class: "mdr-say-select", "aria-label": "Speech model" });
@@ -198,10 +232,24 @@ export function mountSayIt(container: HTMLElement, deps: SayItDeps): SayItHandle
 
 	const showResult = (reply: SayItCheckReply) => {
 		const { result } = reply;
+		const verdicts = result as typeof result & { tonesPass?: boolean; soundsPass?: boolean; tonesScored?: boolean };
 		clear(resultArea);
 		const header = h("div", { class: "mdr-say-score-row" });
 		const badge = h("div", { class: `mdr-say-score ${result.pass ? "is-good" : result.score >= 50 ? "is-warn" : "is-bad"}`, text: String(result.score) });
-		header.append(badge, h("div", { class: "mdr-say-summary" }, h("p", { text: result.summary }), h("p", { class: "mdr-say-meta", text: `Heard: ${result.recognizedText || "(nothing)"}${result.recognizedPinyin ? ` · ${result.recognizedPinyin}` : ""} · confidence ${result.confidence} · ${reply.meta.latencyMs} ms` })));
+		const sounds = h("span", {
+			class: "mdr-badge", "data-ok": String(verdicts.soundsPass !== false),
+			title: "Every target syllable's initial and final was verified (lexicon, GOP or ASR).",
+			text: verdicts.soundsPass === false ? "Sounds need work" : "Sounds clear",
+		});
+		const tones = h("span", {
+			class: "mdr-badge", "data-ok": String(verdicts.tonesPass !== false),
+			title: "Every syllable has a pitch contour and all of them pass. Tones alone can fail a line.",
+			text: verdicts.tonesScored === false ? "Tones not scored" : verdicts.tonesPass === false ? "Tones need work" : "Tones clear",
+		});
+		header.append(badge, h("div", { class: "mdr-say-summary" },
+			h("div", { class: "mdr-say-verdicts" }, sounds, tones),
+			h("p", { text: result.summary }),
+			h("p", { class: "mdr-say-meta", text: `Heard: ${result.recognizedText || "(nothing)"}${result.recognizedPinyin ? ` · ${result.recognizedPinyin}` : ""} · confidence ${result.confidence} · ${reply.meta.latencyMs} ms` })));
 		resultArea.append(header);
 		const syllables = h("div", { class: "mdr-say-syllables" });
 		result.syllables.forEach((syllable, index) => syllables.append(renderSyllable(syllable, index, result.syllables)));

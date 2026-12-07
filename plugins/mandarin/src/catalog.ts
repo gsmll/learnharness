@@ -1,5 +1,6 @@
 /** Item catalog: bundled starter set plus optional downloaded datasets. Pure data transforms. */
 import starterData from "./data/starter.json";
+import { componentGloss, componentInfo, componentNote, isStrokePart } from "./components.ts";
 import { numberedToMarked } from "./pinyin.ts";
 import type { Example, Item } from "./types.ts";
 
@@ -17,12 +18,15 @@ export interface CharInfo {
 }
 
 interface StarterShape {
-	words: { h: string; p: string; g: string; pos: string; rank: number }[];
+	words: { h: string; p: string; g: string; pos: string; rank: number; r?: string[] }[];
 	grammar: { id: string; name: string; pattern: string; note: string; examples: [string, string, string][] }[];
 	sentences: { h: string; p: string; g: string }[];
 	syllables: string[];
 	chars: Record<string, { p: string[]; def: string; radical: string; decomp: string; parts: string[]; etym: CharEtymology | null }>;
 	components: Record<string, { gloss: string; count: number }>;
+	/** Explicit teaching order produced by scripts/gen-starter.ts. */
+	schedule?: { k: "foundation" | "word" | "grammar" | "sentence" | "syllable"; key: string }[];
+	foundation?: { id: string; kind: "syllable" | "sentence"; hanzi?: string; pinyin: string; gloss: string; note?: string; examples?: [string, string, string][] }[];
 }
 const starter = starterData as unknown as StarterShape;
 
@@ -42,14 +46,28 @@ export const starterCharInfo = (char: string): CharInfo | null => {
 	const c = starter.chars[char];
 	return c ? { char, pinyin: c.p, definition: c.def, radical: c.radical, decomposition: c.decomp, parts: c.parts, etymology: c.etym, source: "starter" } : null;
 };
-export const starterComponentGloss = (part: string): string | undefined => starter.components[part]?.gloss;
+/** Real component gloss from the curated table first; the bundled Make Me a Hanzi fallback only covers
+ * components the table does not know. Strokes never return a gloss. */
+export const starterComponentGloss = (part: string): string | undefined => {
+	const curated = componentGloss(part);
+	if (curated) return curated;
+	if (isStrokePart(part)) return undefined;
+	return starter.components[part]?.gloss;
+};
 
-/** Teaching-ordered starter catalog. Single-character words carry the character's channels; bound characters
- * become their own items right after the first word that uses them; components precede the first character using them. */
+/** Teaching-ordered starter catalog. The order comes from the explicit schedule generated in
+ * scripts/starter-content.mjs: tones and sandhi first, then everyday chunks, with verbs early. A bound
+ * character becomes its own item right after the first word that uses it; a curated component precedes
+ * the first character that uses it. Strokes are never items. */
 export function starterItems(now: string): Item[] {
 	const items: Item[] = [];
 	const seen = new Set<string>();
 	const wordSet = new Set(starter.words.map(w => w.h));
+	const words = new Map(starter.words.map(w => [w.h, w]));
+	const grammar = new Map(starter.grammar.map(g => [g.id, g]));
+	const sentences = new Map(starter.sentences.map(s => [s.h, s]));
+	const foundation = new Map((starter.foundation ?? []).map(f => [f.id, f]));
+	const syllables = new Set(starter.syllables);
 	let rank = 0;
 	const push = (item: Omit<Item, "createdAt" | "rank" | "source"> & { source?: Item["source"] }) => {
 		if (seen.has(item.id)) return;
@@ -58,33 +76,64 @@ export function starterItems(now: string): Item[] {
 	};
 	const pushComponentsOf = (char: string) => {
 		for (const part of starter.chars[char]?.parts ?? []) {
-			const gloss = starter.components[part]?.gloss;
-			if (gloss && !wordSet.has(part)) push({ id: `component:${part}`, kind: "component", hanzi: part, gloss, note: "Recurring part of characters. Seed gloss; unverified." });
+			const info = componentInfo(part);
+			if (!info || !info.teach || info.kind === "stroke") continue;
+			// Standalone characters are taught as character/word items; only bound forms are components.
+			if (wordSet.has(part) || starter.chars[part]) continue;
+			push({ id: `component:${part}`, kind: "component", hanzi: part, gloss: componentGloss(part) ?? info.meaning, note: componentNote(part) });
 		}
 	};
-	let syllable = 0, grammar = 0, sentence = 0;
-	starter.words.forEach((w, index) => {
+	const pushWord = (w: StarterShape["words"][number]) => {
 		if ([...w.h].length === 1) pushComponentsOf(w.h);
-		push({ id: `word:${w.h}`, kind: "word", hanzi: w.h, pinyin: w.p, gloss: w.g, pos: w.pos, level: 1 });
+		push({ id: `word:${w.h}`, kind: "word", hanzi: w.h, pinyin: w.p, gloss: w.g, pos: w.pos, level: 1, ...(w.r?.length ? { readings: w.r } : {}) });
 		for (const char of [...w.h]) {
 			if (wordSet.has(char)) continue;
 			const info = starter.chars[char];
 			if (!info) continue;
 			pushComponentsOf(char);
-			push({ id: `char:${char}`, kind: "character", hanzi: char, pinyin: info.p.join(" / "), gloss: info.def || "(bound character)", note: etymologyNote(info.etym), level: 1 });
+			push({
+				id: `char:${char}`, kind: "character", hanzi: char, pinyin: info.p.join(" / "),
+				...(info.p.length > 1 ? { readings: info.p } : {}),
+				gloss: info.def || "(bound character)", note: etymologyNote(info.etym), level: 1,
+			});
 		}
+	};
+	const pushFoundation = (id: string) => {
+		const f = foundation.get(id);
+		if (!f) return;
+		const examples: Example[] | undefined = f.examples?.map(([h, p, g]) => ({ h, p, g }));
+		const base = { gloss: f.gloss, pos: "foundation", ...(f.note ? { note: f.note } : {}), ...(examples?.length ? { examples } : {}), ...(f.hanzi ? { hanzi: f.hanzi } : {}) };
+		if (f.kind === "sentence" && f.hanzi) push({ ...base, id: `sentence:${f.hanzi}`, kind: "sentence", hanzi: f.hanzi, pinyin: f.pinyin });
+		else push({ ...base, id: `syllable:${f.id}`, kind: "syllable", pinyin: f.pinyin });
+	};
+
+	if (starter.schedule?.length) {
+		for (const entry of starter.schedule) {
+			if (entry.k === "foundation") pushFoundation(entry.key);
+			else if (entry.k === "word") { const w = words.get(entry.key); if (w) pushWord(w); }
+			else if (entry.k === "grammar") { const g = grammar.get(entry.key); if (g) pushGrammar(push, g); }
+			else if (entry.k === "sentence") { const s = sentences.get(entry.key); if (s) push({ id: `sentence:${s.h}`, kind: "sentence", hanzi: s.h, pinyin: s.p, gloss: s.g }); }
+			else if (entry.k === "syllable" && syllables.has(entry.key)) push({ id: `syllable:${entry.key}`, kind: "syllable", pinyin: entry.key, gloss: `Sound: ${entry.key} (tones 1–4)` });
+		}
+		return items;
+	}
+
+	// Legacy data without a schedule: the previous mechanical interleave, still with curated components.
+	let syllable = 0, grammarIndex = 0, sentence = 0;
+	starter.words.forEach((w, index) => {
+		pushWord(w);
 		if (index % 5 === 4 && syllable < starter.syllables.length) {
 			const base = starter.syllables[syllable++]!;
 			push({ id: `syllable:${base}`, kind: "syllable", pinyin: base, gloss: `Sound: ${base} (tones 1–4)` });
 		}
-		if (index % 9 === 8 && grammar < starter.grammar.length) pushGrammar(push, starter.grammar[grammar++]!);
+		if (index % 9 === 8 && grammarIndex < starter.grammar.length) pushGrammar(push, starter.grammar[grammarIndex++]!);
 		if (index >= 20 && index % 6 === 0 && sentence < starter.sentences.length) {
 			const s = starter.sentences[sentence++]!;
 			push({ id: `sentence:${s.h}`, kind: "sentence", hanzi: s.h, pinyin: s.p, gloss: s.g });
 		}
 	});
 	while (syllable < starter.syllables.length) { const base = starter.syllables[syllable++]!; push({ id: `syllable:${base}`, kind: "syllable", pinyin: base, gloss: `Sound: ${base} (tones 1–4)` }); }
-	while (grammar < starter.grammar.length) pushGrammar(push, starter.grammar[grammar++]!);
+	while (grammarIndex < starter.grammar.length) pushGrammar(push, starter.grammar[grammarIndex++]!);
 	while (sentence < starter.sentences.length) { const s = starter.sentences[sentence++]!; push({ id: `sentence:${s.h}`, kind: "sentence", hanzi: s.h, pinyin: s.p, gloss: s.g }); }
 	return items;
 }

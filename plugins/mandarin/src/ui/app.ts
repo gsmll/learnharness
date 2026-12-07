@@ -9,6 +9,9 @@ import { mountLibrary } from "./library.ts";
 import { mountReader } from "./reader.ts";
 import { mountSounds } from "./sounds.ts";
 import { mountToday } from "./today.ts";
+import { mountWizard } from "./wizard.ts";
+
+interface PlanBadges { counts: { due: number; newAvailable: number; newLimit: number; newToday: number }; newChunks?: { id: string }[] }
 
 type Cleanup = void | (() => void) | Promise<void | (() => void)>;
 interface Tab { id: string; label: string; mount(container: HTMLElement, deps: Deps): Cleanup }
@@ -37,16 +40,20 @@ function mountLibraryTab(container: HTMLElement, deps: Deps): () => void {
 }
 
 export const TABS: Tab[] = [
-	{ id: "journey", label: "Journey", mount: mountJourney },
 	{ id: "today", label: "Today", mount: mountToday },
+	{ id: "journey", label: "Journey", mount: mountJourney },
 	{ id: "sounds", label: "Sounds", mount: mountSounds },
 	{ id: "converse", label: "Converse", mount: mountConverse },
 	{ id: "read", label: "Read", mount: mountReader },
 	{ id: "library", label: "Library", mount: mountLibraryTab },
 ];
 
-/** Tab survives leaving and re-entering the view within a window. Journey is the default door. */
-let lastTab = "journey";
+/** Tab survives leaving and re-entering the view within a window. The Today plan is the default door. */
+let lastTab = "today";
+
+const onboarded = (): boolean => {
+	try { return localStorage.getItem("mandarin.onboarded") === "1"; } catch { return false; }
+};
 
 export function mountApp(ctx: PluginFrontendContext, container: HTMLElement, signal: AbortSignal): () => void {
 	container.classList.add("mdr");
@@ -76,7 +83,33 @@ export function mountApp(ctx: PluginFrontendContext, container: HTMLElement, sig
 
 	let tabController: AbortController | null = null;
 	let tabCleanup: (() => void) | undefined;
+	let wizardActive = !onboarded();
+	let wizardCleanup: (() => void) | undefined;
+
+	/** Due/new counts on the Today tab. One cheap call; the plan service is the source, the review queue is the fallback. */
+	const updateBadges = async () => {
+		let due = 0, fresh = 0, limit = 0;
+		try {
+			const plan = await call<PlanBadges>("plan.today");
+			due = plan.counts.due;
+			limit = plan.counts.newLimit;
+			fresh = Math.max(0, Math.min(plan.counts.newLimit - plan.counts.newToday, plan.newChunks?.length ?? plan.counts.newLimit - plan.counts.newToday));
+		} catch {
+			try {
+				const queue = await call<PlanBadges>("review.queue");
+				due = queue.counts.due;
+				limit = queue.counts.newLimit;
+				fresh = Math.max(0, limit - queue.counts.newToday);
+			} catch { return; }
+		}
+		const button = tabBar.querySelector<HTMLButtonElement>('[data-tab="today"]');
+		if (!button) return;
+		button.textContent = due || fresh ? `Today · ${due}/${fresh}` : "Today";
+		button.title = `${due} cards due · ${fresh} new items today (limit ${limit})`;
+		button.setAttribute("aria-label", `Today: ${due} due, ${fresh} new`);
+	};
 	const show = async (id: string) => {
+		if (wizardActive) return;
 		tabController?.abort();
 		await Promise.resolve(tabCleanup?.()).catch(() => {});
 		tabCleanup = undefined;
@@ -95,7 +128,9 @@ export function mountApp(ctx: PluginFrontendContext, container: HTMLElement, sig
 		const panel = h("div", { class: "mdr-panel", role: "tabpanel", "aria-label": tab.label });
 		body.append(panel);
 		const deps: Deps = {
-			ctx, signal: controller.signal, state, call, notify, refresh, openTab: next => void show(next),
+			ctx, signal: controller.signal, state, call, notify,
+			refresh: async () => { await refresh(); void updateBadges(); return state; },
+			openTab: next => void show(next),
 			speak: async (text, options) => {
 				try { await audio.play(text, options?.voice, options?.rate); }
 				catch (error) { notify(errorText(error), "error"); }
@@ -109,6 +144,7 @@ export function mountApp(ctx: PluginFrontendContext, container: HTMLElement, sig
 		} catch (error) {
 			panel.replaceChildren(h("p", { class: "mdr-error", role: "alert", text: `Could not open ${tab.label}: ${errorText(error)}` }));
 		}
+		void updateBadges();
 	};
 
 	for (const tab of TABS) {
@@ -122,9 +158,43 @@ export function mountApp(ctx: PluginFrontendContext, container: HTMLElement, sig
 			},
 		}));
 	}
-	void refresh().then(() => show(lastTab)).catch(error => {
-		body.replaceChildren(h("p", { class: "mdr-error", role: "alert", text: `Mandarin backend unavailable: ${errorText(error)}` }));
-	});
+	const finishWizard = (startFirstScene: boolean) => {
+		wizardActive = false;
+		wizardCleanup?.(); wizardCleanup = undefined;
+		tabBar.hidden = false;
+		clear(body);
+		void refresh().then(async () => {
+			if (startFirstScene) {
+				await call("journey.start", { chain: "first", mode: "explore" }).catch(() => {});
+				await show("journey");
+			} else await show("today");
+		}).catch(error => {
+			body.replaceChildren(h("p", { class: "mdr-error", role: "alert", text: `Mandarin backend unavailable: ${errorText(error)}` }));
+		});
+	};
+	const start = async () => {
+		try { await refresh(); } catch (error) {
+			body.replaceChildren(h("p", { class: "mdr-error", role: "alert", text: `Mandarin backend unavailable: ${errorText(error)}` }));
+			return;
+		}
+		if (wizardActive) {
+			tabBar.hidden = true;
+			body.replaceChildren(h("div", { class: "mdr-panel" }));
+			const panel = body.firstElementChild as HTMLElement;
+			wizardCleanup = mountWizard(panel, {
+				ctx, signal, state, call, notify, refresh: async () => { await refresh(); return state; }, openTab: next => void show(next),
+				speak: async (text, options) => {
+					try { await audio.play(text, options?.voice, options?.rate); }
+					catch (error) { notify(errorText(error), "error"); }
+				},
+				stopAudio: () => audio.stop(),
+			}, finishWizard);
+			return;
+		}
+		void show(lastTab);
+		void updateBadges();
+	};
+	void start();
 	const offNotification = ctx.onNotification(event => {
 		if (event.topic === "dataset-status") {
 			const status = event.data as DatasetStatus;
@@ -132,6 +202,7 @@ export function mountApp(ctx: PluginFrontendContext, container: HTMLElement, sig
 		}
 	});
 	return () => {
+		wizardCleanup?.();
 		offNotification();
 		tabController?.abort();
 		void Promise.resolve(tabCleanup?.()).catch(() => {});

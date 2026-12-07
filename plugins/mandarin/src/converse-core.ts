@@ -180,6 +180,7 @@ const debriefSchema = {
 		errors: { type: "array", maxItems: 12, items: { type: "object", additionalProperties: false, required: ["learner", "correction", "explanation"], properties: { learner: strProp, correction: strProp, explanation: strProp } } },
 		register: { type: "array", maxItems: 8, items: { type: "object", additionalProperties: false, required: ["phrase", "note", "register"], properties: { phrase: strProp, note: strProp, register: { type: "string", enum: ["textbook", "natural", "both"] } } } },
 		mined: { type: "array", maxItems: 8, items: { type: "object", additionalProperties: false, required: ["hanzi", "pinyin", "english", "reason"], properties: { hanzi: strProp, pinyin: strProp, english: strProp, reason: strProp } } },
+		gist: { type: "array", maxItems: 40, items: { type: "object", additionalProperties: false, required: ["turn", "verdict", "note"], properties: { turn: { type: "integer", minimum: 0 }, verdict: { type: "string", enum: ["correct", "partial", "wrong"] }, note: { type: "string", maxLength: 240 } } } },
 	},
 } as const;
 /** Plain JSON Schema: the host validates it, so no typebox runtime is bundled. */
@@ -189,19 +190,24 @@ export const DEBRIEF_INSTRUCTIONS = [
 	"You are an experienced Mandarin teacher debriefing a complete beginner (simplified script) after a role-play conversation. The transcript is in the task input and prompt.",
 	"Return one result through submit_result with: summary, errors, register, mined.",
 	"errors: only the learner's actual mistakes (grammar, word choice, measure words, aspect particles 了/过/着, word order, tones if visible in pinyin). Quote the learner's text, give the corrected sentence, and explain the rule in one or two plain English sentences. If the learner wrote no Chinese or made no mistakes, return an empty array; never invent errors.",
+	"gist: judge every learner guess at an NPC line's meaning (the transcript marks them 'learner's guess at the gist'). verdict correct = the main point, partial = got some of it, wrong = missed the meaning. note is one short sentence on what was missed, or empty when correct. If there were no guesses, return an empty array.",
 	"register: note where the learner's phrasing is textbook-correct but stiff versus what a native would naturally say in this scene (and the reverse: slang that is too casual). Give the natural alternative in the note. Mark each textbook / natural / both.",
 	"mined: three to six sentences worth adding to a spaced-repetition deck: short, useful, within a beginner's reach, taken from the NPC's lines or corrected versions of the learner's lines. Give simplified hanzi, tone-marked pinyin with spaces between syllables, a natural English translation, and a reason in a few words.",
 	"Be accurate and concise. Pinyin must match the hanzi and use tone marks. Do not praise generically.",
 ].join("\n");
 
+export interface DebriefGist { turn: number; verdict: "correct" | "partial" | "wrong"; note: string }
+export interface DebriefWithGist extends Debrief { gist?: DebriefGist[] }
+
 export function validateDebrief(result: unknown): void {
-	const r = result as Debrief;
+	const r = result as DebriefWithGist;
 	const problems: string[] = [];
 	for (const m of r.mined ?? []) {
 		if (!hasHan(m.hanzi)) problems.push(`mined sentence "${m.hanzi}" has no Chinese characters`);
 		if (/[\u4e00-\u9fff]/.test(m.pinyin)) problems.push(`pinyin for "${m.hanzi}" contains hanzi`);
 	}
 	for (const e of r.errors ?? []) if (e.learner.trim() === e.correction.trim()) problems.push(`error "${e.learner}" has an identical correction`);
+	for (const g of r.gist ?? []) if (!Number.isInteger(g.turn) || g.turn < 0) problems.push(`gist verdict has an invalid turn ${String(g.turn)}`);
 	if (problems.length) throw new Error(problems.join("; "));
 }
 

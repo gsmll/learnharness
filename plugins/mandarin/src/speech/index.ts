@@ -4,16 +4,24 @@
  * `speech.check`, plus `speech.attempts` for the history list) and one agent tool for the practice and
  * teacher agents. The audio never leaves the machine: whisper.cpp runs locally on a 16 kHz mono WAV.
  */
+import * as path from "node:path";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type { PluginAgentKind, PluginBackendContext } from "learnharness-plugin-api";
 import type { TSchema } from "typebox";
 import { trackPitch, type PitchRange } from "../pitch.ts";
+import { splitPinyin } from "../pinyin.ts";
 import { AttemptStore, type SpeechAttempt } from "./attempts.ts";
+import { compareAcoustic } from "./acoustic.ts";
+import { whisperGop } from "./gop.ts";
 import { SpeechLexicon, type CedictEntryLike } from "./lexicon.ts";
-import { estimateRange, phrasePitch } from "./pitch-fit.ts";
+import { estimateRange, phrasePitch, FALLBACK_RANGE } from "./pitch-fit.ts";
+import { referenceContours, type ReferenceContours } from "./reference.ts";
 import { scoreAttempt, type ScoreResult, type SpeechTarget } from "./score.ts";
+import { segmentSyllables } from "./segment.ts";
+import { Tts } from "../tts.ts";
 import { encodeWav, normalizePeak, resampleLinear, decodeWav } from "./wav.ts";
-import { DEFAULT_MODEL, WhisperCli, type FetchLike, type TranscribeOptions, type WhisperExec, type WhisperModelSpec } from "./whisper.ts";
+import { DEFAULT_MODEL, WhisperCli, WhisperServer, type FetchLike, type TranscribeOptions, type WhisperExec, type WhisperModelSpec } from "./whisper.ts";
+import { PhoneModel, PHONE_MODEL } from "./phone.ts";
 
 export interface RegisterSpeechOptions {
 	dataDirectory: string;
@@ -26,13 +34,25 @@ export interface RegisterSpeechOptions {
 	platform?: NodeJS.Platform;
 	/** Override pinned models (tests). */
 	models?: Record<string, WhisperModelSpec>;
+	/** Synthesise the target for the shadowing contour. Default: macOS `say` with each installed voice. */
+	synthesize?: (text: string, voice?: string) => Promise<Uint8Array | null>;
+	referenceVoice?: string;
+	referenceVoices?: string[];
+	/** Set false to skip reference TTS (tests, non-macOS). */
+	reference?: boolean;
+	/** Set false to skip the constrained whisper pass used for segmental evidence. */
+	gop?: boolean;
+	/** Use a long-lived whisper-server instead of one CLI process per check. Default false: measured slower on M5. */
+	server?: boolean;
+	/** Set false to skip the local phoneme CTC model even when it is installed (tests, diagnosis). */
+	phone?: boolean;
 }
 
 export interface SpeechCheckReply {
 	attemptId: string;
 	target: SpeechTarget;
 	result: ScoreResult;
-	meta: { model: string; latencyMs: number; audioSeconds: number; calibrated: boolean; voiced: boolean };
+	meta: { model: string; latencyMs: number; audioSeconds: number; calibrated: boolean; voiced: boolean; acoustic?: boolean; reference?: boolean; gop?: boolean; phone?: boolean };
 }
 
 const MAX_BASE64 = 2_400_000; // ≈ 1.8 MB, far above 15 s of 16 kHz mono PCM
@@ -65,9 +85,16 @@ export function describeAttempt(attempt: SpeechAttempt): string {
 	const lines = [
 		`Pronunciation check — target ${target.hanzi}${target.pinyin ? ` (${target.pinyin})` : ""}, heard “${result.recognizedText || "(nothing)"}”${result.recognizedPinyin ? ` (${result.recognizedPinyin})` : ""}.`,
 		`Overall ${result.score}/100, intelligibility ${result.intelligibility}/100${result.tone === null ? "" : `, tone ${result.tone}/100`}; confidence ${result.confidence}.`,
+		`Sounds: ${result.soundsPass ? "all clear" : "needs work"}. Tones: ${result.tonesScored ? (result.tonesPass ? "all clear" : "needs work") : "not scored"}${result.pass ? " — pass." : ""}`,
 		...result.syllables.map(syllable => {
-			const parts = [`${syllable.character || syllable.target} ${syllable.surface}`, `initial ${syllable.initial.ok ? "✓" : `✗ (${syllable.initial.heard ?? "not heard"})`}`, `final ${syllable.final.ok ? "✓" : `✗ (${syllable.final.heard ?? "not heard"})`}`];
-			if (syllable.tone) parts.push(`tone ${syllable.tone.pass ? "✓" : `✗ ${syllable.tone.score}/100`}`);
+			const sounds = syllable.soundsUncertain ? "? (couldn't judge)" : syllable.soundsOk ? "✓" : "✗";
+			const parts = [
+				`${syllable.character || syllable.target} ${syllable.surface}`,
+				`initial ${syllable.initial.ok ? "✓" : `✗ (${syllable.initial.heard ?? "not heard"})`}`,
+				`final ${syllable.final.ok ? "✓" : `✗ (${syllable.final.heard ?? "not heard"})`}`,
+				`sounds ${sounds}`,
+			];
+			if (syllable.tone) parts.push(syllable.tone.uncertain ? "tone ? (couldn't judge)" : `tone ${syllable.tone.pass ? "✓" : `✗ ${syllable.tone.score}/100`}`);
 			return `- ${parts.join(" · ")}`;
 		}),
 		...result.confidenceNotes.map(note => `Note: ${note}`),
@@ -86,7 +113,23 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		platform: options.platform,
 		models: options.models,
 	});
+	const phone = new PhoneModel({
+		dataDirectory: options.dataDirectory,
+		assetsDirectory: path.join(ctx.directory ?? options.dataDirectory, "assets", "ort"),
+		fetchImpl: options.fetchImpl,
+	});
 	const attempts = new AttemptStore(options.dataDirectory);
+	let server: WhisperServer | null = null;
+	let serverModel: string | null = null;
+	const serverFor = (model: string): WhisperServer | null => {
+		if (!options.server) return null;
+		if (!server || serverModel !== model) {
+			if (server) void server.stop();
+			server = new WhisperServer({ dataDirectory: options.dataDirectory, model, platform: options.platform });
+			serverModel = model;
+		}
+		return server;
+	};
 	let lexicon: SpeechLexicon | null = null;
 	let lexiconEntries: readonly CedictEntryLike[] | null | undefined;
 	const getLexicon = (): SpeechLexicon => {
@@ -94,14 +137,46 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		if (!lexicon || entries !== lexiconEntries) { lexicon = SpeechLexicon.from(entries); lexiconEntries = entries; }
 		return lexicon;
 	};
+	const referenceEnabled = options.reference !== false && (options.synthesize !== undefined || (options.platform ?? process.platform) === "darwin");
+	const referenceCache = new Map<string, ReferenceContours[] | null>();
+	const tts = new Tts(options.dataDirectory, { platform: options.platform });
+	const synthesize = options.synthesize ?? (async (text: string, voice?: string) => {
+		const spoken = await tts.speak({ text }, { voice: voice ?? options.referenceVoice ?? "Tingting", rate: 150 });
+		return Buffer.from(spoken.base64, "base64");
+	});
+	let voiceList: Promise<string[]> | null = null;
+	const referenceVoices = (): Promise<string[]> => {
+		if (options.referenceVoices?.length) return Promise.resolve(options.referenceVoices);
+		if (options.referenceVoice) return Promise.resolve([options.referenceVoice]);
+		voiceList ??= tts.installedVoices().then(voices => voices.length ? voices : ["Tingting"]).catch(() => ["Tingting"]);
+		return voiceList;
+	};
+	const referenceFor = async (text: string, count: number): Promise<ReferenceContours[] | null> => {
+		const key = `${text}\u0000${count}`;
+		if (referenceCache.has(key)) return referenceCache.get(key)!;
+		const voices = await referenceVoices();
+		const measured = await Promise.all(voices.map(async voice => {
+			try {
+				const wav = await synthesize(text, voice);
+				return wav ? referenceContours(wav, count) : null;
+			} catch { return null; }
+		}));
+		const references = measured.filter((item): item is ReferenceContours => item !== null);
+		referenceCache.set(key, references.length ? references : null);
+		return references.length ? references : null;
+	};
 
 	const check = async (input: unknown): Promise<SpeechCheckReply> => {
 		const value = objectInput(input);
 		const targetValue = objectInput(value.target, "target");
+		const lexicon = getLexicon();
 		const target: SpeechTarget = {
 			hanzi: textInput(targetValue.hanzi, "target.hanzi", 80),
 			pinyin: typeof targetValue.pinyin === "string" && targetValue.pinyin.trim() ? targetValue.pinyin.trim().slice(0, 240) : undefined,
 		};
+		const targetPinyin = target.pinyin ?? lexicon.readings(target.hanzi)?.join(" ") ?? "";
+		const syllableCount = splitPinyin(targetPinyin).length;
+		if (!target.pinyin && targetPinyin) target.pinyin = targetPinyin;
 		if (typeof value.wav !== "string" || !value.wav) throw new Error("wav (base64) is required");
 		if (value.wav.length > MAX_BASE64) throw new Error("The recording is too large. Keep it under 15 seconds.");
 		const bytes = Buffer.from(value.wav, "base64");
@@ -114,17 +189,58 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		const wav = encodeWav(samples, 16_000);
 		const model = whisper.selected();
 		if (!model) throw new Error("No speech model is installed. Open Say it and download one (about 550 MB).");
-		const recognition = await whisper.transcribeWav(wav, { model, ...(typeof value.prompt === "string" && value.prompt.trim() ? { prompt: value.prompt.trim().slice(0, 200) } : {}) } as TranscribeOptions);
+		const transcribe = async (prompt?: string) => {
+			const instance = serverFor(model);
+			if (instance?.binary()) {
+				try { return await instance.transcribeWav(wav, prompt ? { prompt } : {}); }
+				catch { /* fall back to a fresh CLI process */ }
+			}
+			return whisper.transcribeWav(wav, { model, ...(prompt ? { prompt } : {}) } as TranscribeOptions);
+		};
+		const referencePromise = referenceEnabled && syllableCount > 0 ? referenceFor(target.hanzi, syllableCount) : Promise.resolve(null);
+		const recognition = await transcribe(typeof value.prompt === "string" && value.prompt.trim() ? value.prompt.trim().slice(0, 200) : undefined);
 		const frames = trackPitch(samples, 16_000, { silenceRms: 0.008, hopSeconds: 0.01, windowSeconds: 0.04 });
 		const calibrated = rangeInput(value.range);
-		const range = calibrated ?? estimateRange(frames);
+		const range = calibrated ?? estimateRange(frames) ?? FALLBACK_RANGE;
 		const contour = range ? phrasePitch(frames, range, 240) : null;
-		const lexicon = getLexicon();
+		const acoustic = syllableCount > 0 ? segmentSyllables(frames, syllableCount) : null;
+		const normalizedRecognition = lexicon.normalize(recognition.text);
+		const phoneEvidence = options.phone !== false && phone.isInstalled() && syllableCount > 0 && target.pinyin
+			? await phone.evidence({ pinyin: splitPinyin(target.pinyin), samples }).catch(() => null)
+			: null;
+		const extraHeard = Math.max(0, lexicon.syllabify(normalizedRecognition).length - syllableCount);
+		const references = await referencePromise;
+		const measured = !phoneEvidence && references && acoustic
+			? references.map(item => compareAcoustic(samples, acoustic.windows, item.samples, item.windows)?.scores ?? [])
+			: [];
+		const acousticScores = measured.length
+			? Array.from({ length: syllableCount }, (_, index) => Math.max(...measured.map(scores => scores[index] ?? 0)))
+			: null;
+		let gop: { method: "whisper-constrained"; syllables: number[] } | null = null;
+		if (!phoneEvidence && !acousticScores && options.gop !== false && syllableCount > 0) {
+			const groups = lexicon.syllabify(target.hanzi).filter(item => item.pinyin).map(item => SpeechLexicon.hanziChars(item.chars));
+			const gopGroups = groups.length === syllableCount
+				? groups
+				: SpeechLexicon.hanziChars(target.hanzi).length === syllableCount
+					? SpeechLexicon.hanziChars(target.hanzi).map(char => [char])
+					: null;
+			if (gopGroups) {
+				const constrained = await transcribe(target.hanzi);
+				const measuredGop = whisperGop(recognition, constrained, gopGroups);
+				gop = { method: measuredGop.method, syllables: measuredGop.syllables };
+			}
+		}
 		const result = scoreAttempt({
 			target,
 			recognition: { text: lexicon.normalize(recognition.text), tokens: recognition.tokens },
 			pitch: contour && range ? { levels: contour.levels, startSeconds: contour.startSeconds, endSeconds: contour.endSeconds, calibrated: !!calibrated } : null,
 			syllabify: hanzi => lexicon.syllabify(hanzi),
+			acoustic,
+			references: references?.map(item => item.contours) ?? null,
+			acousticScores,
+			gop,
+			phone: phoneEvidence,
+			extraHeard,
 		});
 		const saved = attempts.save({
 			target, result, model,
@@ -133,11 +249,11 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		});
 		return {
 			attemptId: saved.id, target, result,
-			meta: { model, latencyMs: recognition.latencyMs, audioSeconds: Math.round(decoded.durationSeconds * 10) / 10, calibrated: !!calibrated, voiced: !!contour },
+			meta: { model, latencyMs: recognition.latencyMs + (phoneEvidence?.latencyMs ?? 0), audioSeconds: Math.round(decoded.durationSeconds * 10) / 10, calibrated: !!calibrated, voiced: !!contour, acoustic: !!acoustic, reference: !!references, gop: !!gop, phone: !!phoneEvidence },
 		};
 	};
 
-	const status = () => ({ ...whisper.status(), attempts: attempts.count });
+	const status = () => ({ ...whisper.status(), attempts: attempts.count, phone: phone.status(), server: { requested: options.server === true, running: server?.running ?? false } });
 
 	const createTools = (): AgentTool<any>[] => [{
 		name: TOOL_PRONUNCIATION,
@@ -168,12 +284,16 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		ctx.handle("speech.download", async (input) => {
 			const value = objectInput(input ?? {});
 			const model = typeof value.model === "string" ? value.model : DEFAULT_MODEL;
-			await whisper.download(model, { onProgress: progress => ctx.events.emit("speech-progress", progress) });
+			if (model === PHONE_MODEL.id) {
+				await phone.download({ signal: ctx.signal, onProgress: progress => ctx.events.emit("speech-progress", progress) });
+			} else {
+				await whisper.download(model, { onProgress: progress => ctx.events.emit("speech-progress", progress) });
+			}
 			const reply = status();
 			ctx.events.emit("speech-status", reply);
 			return reply;
 		}),
-		ctx.handle("speech.cancel", () => { whisper.cancel(); return status(); }),
+		ctx.handle("speech.cancel", () => { whisper.cancel(); phone.cancel(); return status(); }),
 		ctx.handle("speech.check", input => check(input)),
 		ctx.handle("speech.attempts", input => {
 			const value = objectInput(input ?? {});
@@ -184,6 +304,8 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 	];
 	return () => {
 		whisper.cancel();
+		phone.cancel();
+		if (server) void server.stop();
 		for (const cleanup of cleanups) cleanup();
 	};
 }

@@ -3,6 +3,7 @@ import type { StoryView, StorySummary } from "../reader.ts";
 import type { ItemSummary, StoryLength } from "../types.ts";
 import type { Deps } from "./context.ts";
 import { clear, guarded, h, put } from "./dom.ts";
+import { defaultModel } from "./models.ts";
 import { mountSayIt, type SayItHandle } from "./speak.ts";
 
 interface WordReply { hanzi: string; pinyin: string; gloss: string; mastery: string; inDeck: boolean; exposures: number }
@@ -144,10 +145,10 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 
 	const mine = (target: { word?: string; sentence?: string }, button: HTMLButtonElement) => guarded(message, async () => {
 		if (!story) return;
-		const result = await deps.call<{ added: ItemSummary[]; skipped: string[] }>("reader.mine", { id: story.id, ...target });
+		const result = await deps.call<{ added: ItemSummary[]; skipped: string[]; forecast?: { newToday: number; newLimit: number } }>("reader.mine", { id: story.id, ...target });
 		button.textContent = result.added.length ? "Added ✓" : result.skipped.join("; ");
 		button.disabled = true;
-		if (result.added.length) deps.notify(`Added ${result.added[0]!.hanzi ?? "item"} to your deck (cards due now).`);
+		if (result.added.length) deps.notify(`Added ${result.added[0]!.hanzi ?? "item"} to the new-item queue${result.forecast ? ` (${result.forecast.newToday}/${result.forecast.newLimit} introduced today)` : ""}.`);
 	});
 
 	const lookup = (word: string) => guarded(message, async () => {
@@ -294,6 +295,10 @@ export function mountReader(container: HTMLElement, deps: Deps): () => void {
 	const offResync = deps.ctx.onResync(() => { if (story) void guarded(message, () => load(story!.id)); });
 
 	void guarded(message, async () => {
+		if (!model) {
+			const fallback = await defaultModel(deps, "write");
+			if (fallback && !model) { model = fallback; syncComposer(); }
+		}
 		if (remembered.story) { try { await load(remembered.story); } catch { remembered.story = undefined; } }
 		showSetup();
 		render();

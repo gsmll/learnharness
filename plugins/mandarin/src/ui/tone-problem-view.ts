@@ -6,6 +6,22 @@ import { h, put } from "./dom.ts";
 import { startPitchRecording } from "./recorder.ts";
 
 const TONE_LABEL = ["", "1 ˉ", "2 ˊ", "3 ˇ", "4 ˋ", "· neutral"];
+const recorded = new Set<string>();
+
+/** A submitted tone problem is a real retrieval: write it into the learner model as a hear (or say) result. */
+async function recordToneProblem(ctx: PluginFrontendContext, payload: TonePayload, submission: ToneSubmission, result: ToneObservations, problemId: string) {
+	if (recorded.has(problemId)) return;
+	recorded.add(problemId);
+	try {
+		const chunks = await ctx.call<{ items: { id: string }[] }>("items.forChunks", { chunks: [payload.hanzi] });
+		const correct = result.perSyllable.length > 0 && result.perSyllable.every(s => s.correct);
+		const some = result.perSyllable.some(s => s.correct);
+		const confidence = Math.max(0, Math.min(1, (submission.pitch?.score ?? (100 * result.perSyllable.filter(s => s.correct).length) / Math.max(1, result.perSyllable.length)) / 100));
+		for (const item of chunks.items) {
+			await ctx.call("evidence.record", { itemId: item.id, channel: submission.pitch ? "say" : "hear", outcome: correct ? "pass" : some ? "hard" : "fail", confidence, source: "tone-problem" }).catch(() => {});
+		}
+	} catch { /* evidence is best effort; the problem result is still shown */ }
+}
 
 /** Problem renderer for `mandarin_tone`: choose a tone per syllable, or speak the phrase and let the plugin hear them. */
 export function toneProblemRenderer(ctx: PluginFrontendContext): PluginProblemRenderer<TonePayload, ToneSubmission> {
@@ -76,6 +92,7 @@ export function toneProblemRenderer(ctx: PluginFrontendContext): PluginProblemRe
 		mountSubmitted(container, context) {
 			const result = context.processing && "result" in context.processing ? (context.processing.result as unknown as ToneObservations) : undefined;
 			if (!result) { container.textContent = `Tones chosen: ${context.submission.tones.join(" ")}`; return; }
+			void recordToneProblem(ctx, context.input.payload as TonePayload, context.submission, result, context.problemId);
 			put(container, h("div", { class: "mdr" },
 				h("p", { text: `${result.correctCount}/${result.perSyllable.length} syllables right${result.pitch ? ` · pitch score ${result.pitch.score}` : ""}` }),
 				h("table", { class: "mdr-table" },

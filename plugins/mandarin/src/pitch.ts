@@ -99,8 +99,8 @@ export function fixOctaveJumps(semitones: number[]): number[] {
 		let value = st;
 		const prev = [...out].reverse().find(Number.isFinite);
 		if (prev !== undefined) {
-			while (value - prev > 7) value -= 12;
-			while (prev - value > 7) value += 12;
+			while (value - prev > 10.5) value -= 12;
+			while (prev - value > 10.5) value += 12;
 		}
 		out.push(value);
 	}
@@ -256,8 +256,11 @@ export function scoreContour(learner: number[], target: number[], expected: Tone
 	const candidates = ([1, 2, 3, 4] as const).map(tone => {
 		const ref = targetContour(tone, tone === 3 && context.next === undefined ? {} : context, n);
 		const refMean = mean(ref);
-		const err = mean(L.map((v, i) => Math.abs(v - mL - (ref[i]! - refMean))));
-		return { tone, err };
+		const shape = mean(L.map((v, i) => Math.abs(v - mL - (ref[i]! - refMean))));
+		const absolute = mean(L.map((v, i) => Math.abs(v - ref[i]!)));
+		// Tone 3's half-third shape is a plain fall, like tone 4. Shape alone cannot separate them;
+		// the starting height can (4 starts high, 3 stays low), so include absolute fit here.
+		return { tone, err: 0.4 * absolute + 0.6 * shape };
 	}).sort((a, b) => a.err - b.err);
 	const heardAs = candidates[0]!.tone;
 	const feedback: string[] = [];
@@ -285,4 +288,22 @@ export function scorePhrase(learner: number[], tones: Tone[]): ToneScore[] {
 		const context: ToneContext = { next: tones[i + 1], previous: tones[i - 1] };
 		return scoreContour(resample(slice, 24), targetContour(tone, context, 24), tone, context);
 	});
+}
+
+/** Compare two contours after removing each one's own mean and scale. This is the shadowing
+ * comparison: it asks whether the learner moved the way the model voice moved, independent of voice
+ * range. Returns 0–100 and the Pearson correlation of the normalised contours. */
+export function scoreShadow(learner: number[], reference: number[]): { score: number; correlation: number } {
+	const n = Math.min(learner.length, reference.length);
+	if (n < 3) return { score: 0, correlation: 0 };
+	const L = learner.slice(0, n), R = reference.slice(0, n);
+	const mL = mean(L), mR = mean(R);
+	const centeredL = L.map(value => value - mL), centeredR = R.map(value => value - mR);
+	const sL = Math.sqrt(mean(centeredL.map(value => value * value))) || 1;
+	const sR = Math.sqrt(mean(centeredR.map(value => value * value))) || 1;
+	const zL = centeredL.map(value => value / sL), zR = centeredR.map(value => value / sR);
+	const error = mean(zL.map((value, i) => Math.abs(value - zR[i]!)));
+	const correlation = Math.max(-1, Math.min(1, mean(zL.map((value, i) => value * zR[i]!))));
+	const score = Math.round(100 * Math.max(0, Math.min(1, 1 - error / 1.35)));
+	return { score, correlation };
 }

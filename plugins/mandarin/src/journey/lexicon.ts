@@ -20,7 +20,7 @@ export const LEXICON: Record<string, LexEntry> = {
 	师傅: w("shīfu|shīfù", "master; driver", 2), 王府井: w("Wángfǔjǐng", "Wangfujing (Beijing shopping district)", 2), 快: w("kuài", "fast", 2),
 	一点: w("yìdiǎn|yīdiǎn", "a little"), 国: w("guó", "country"), 加拿大: w("Jiānádà", "Canada", 2), 英国: w("Yīngguó", "the UK; England"), 第一次: w("dì yī cì|dì yí cì", "the first time", 2),
 	对: w("duì", "right; correct"), 哦: w("ò|ó|ō", "oh"), 哪里: w("nǎlǐ", "not at all (modest reply)", 2), 只: w("zhǐ", "only", 2), 刚: w("gāng", "just (a moment ago)", 2),
-	不错: w("búcuò", "not bad; pretty good", 2), 到: w("dào", "to arrive"), 一共: w("yígòng|yīgòng", "altogether", 2), 付: w("fù", "to pay", 2), 百: w("bǎi", "hundred"),
+	不错: w("búcuò", "not bad; pretty good", 2), 过奖: w("guòjiǎng", "to overpraise; you flatter me", 3), 到: w("dào", "to arrive"), 一共: w("yígòng|yīgòng", "altogether", 2), 付: w("fù", "to pay", 2), 百: w("bǎi", "hundred"),
 	找: w("zhǎo", "to look for; to give change", 2), 发票: w("fāpiào", "receipt; invoice", 3), 扫: w("sǎo", "to scan; to sweep", 2), 码: w("mǎ", "code; number", 2),
 	贵: w("guì", "expensive"), 便宜: w("piányi", "cheap"), 预订: w("yùdìng", "to reserve", 3), 订: w("dìng", "to book", 2), 网上: w("wǎngshàng", "online", 2),
 	房间: w("fángjiān", "room"), 网: w("wǎng", "net; internet", 2), 办: w("bàn", "to handle; to do", 2), 入住: w("rùzhù", "to check in", 3), 请问: w("qǐngwèn", "excuse me; may I ask"),

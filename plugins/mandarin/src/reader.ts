@@ -261,7 +261,7 @@ export class Reader {
 	}
 
 	/** Add a word or sentence from a story to the deck with FSRS cards (one-click mining). */
-	mine(id: string, target: { word?: string; sentence?: string }): { added: ItemSummary[]; skipped: string[] } {
+	mine(id: string, target: { word?: string; sentence?: string }): { added: ItemSummary[]; skipped: string[]; forecast?: { newToday: number; newLimit: number; remaining: number } } {
 		const story = this.find(id);
 		const content = story.content;
 		if (!content) throw new ReaderError("The story is not ready.");
@@ -272,7 +272,9 @@ export class Reader {
 			const info = this.service.wordInfo(word);
 			const gloss = declared?.g || info?.gloss;
 			if (!gloss) throw new ReaderError(`No meaning found for ${word}; download CC-CEDICT in the Library tab, or look it up first.`);
-			return this.service.addItems([{ kind: "word", hanzi: word, pinyin: declared?.p || info?.pinyin, gloss, note: `From the story "${content.title}".` }], "reader", { introduce: true });
+			const result = this.service.addItems([{ kind: "word", hanzi: word, pinyin: declared?.p || info?.pinyin, gloss, note: `From the story "${content.title}".` }], "reader", { introduce: false });
+			const counts = this.service.queue().counts;
+			return { ...result, forecast: { newToday: counts.newToday, newLimit: counts.newLimit, remaining: Math.max(0, counts.newLimit - counts.newToday) } };
 		}
 		if (target.sentence) {
 			const sentence = target.sentence.trim();
@@ -283,7 +285,9 @@ export class Reader {
 			const pinyin = pinyinLines.length === sentences.length ? pinyinLines[index]! : this.pinyinOf(sentence);
 			const englishLines = content.english.split("\n").map(l => l.trim()).filter(Boolean);
 			const gloss = englishLines.length === sentences.length ? englishLines[index]! : content.english.replace(/\s+/g, " ").slice(0, 200);
-			return this.service.addItems([{ kind: "sentence", hanzi: sentence, pinyin, gloss, note: `Mined from the graded story "${content.title}".` }], "reader", { introduce: true });
+			const result = this.service.addItems([{ kind: "sentence", hanzi: sentence, pinyin, gloss, note: `Mined from the graded story "${content.title}".` }], "reader", { introduce: false });
+			const counts = this.service.queue().counts;
+			return { ...result, forecast: { newToday: counts.newToday, newLimit: counts.newLimit, remaining: Math.max(0, counts.newLimit - counts.newToday) } };
 		}
 		throw new ReaderError("Choose a word or a sentence.");
 	}

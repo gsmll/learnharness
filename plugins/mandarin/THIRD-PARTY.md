@@ -27,6 +27,7 @@ data license texts are in `assets/licenses/`.
 | Make Me a Hanzi dictionary | `raw.githubusercontent.com/skishore/makemeahanzi/bddc96d4…/dictionary.txt` | LGPL-3.0-or-later | SHA-256 pinned |
 | Hanzi Writer stroke data (all ~9,500 characters) | `registry.npmjs.org/hanzi-writer-data/-/hanzi-writer-data-2.0.1.tgz` | Arphic Public License | npm SHA-512 integrity pinned |
 | CC-CEDICT | `www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz` (rolling release) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), © MDBG and CC-CEDICT contributors | size bounds, header and entry-count checks |
+| Mandarin phoneme CTC model (`vrc-we-voice-zh`) | `huggingface.co/oblivius/vrc-we-voice-zh/resolve/main/model.onnx` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), © the model authors; fine-tuned from `facebook/wav2vec2-xlsr-53-espeak-cv-ft` (Apache-2.0) on AISHELL, Common Voice, FLEURS and THCHS | 253,673,768 bytes, SHA-256 `27d7e0ebb2a4aa3ab2bb91add059c69ca091cc79dea568c1cedc351f83ddec19`; downloaded only on an explicit press |
 | HSK 3.0 word lists, levels 1–7 | `raw.githubusercontent.com/drkameleon/complete-hsk-vocabulary/7ac65bf1…/wordlists/exclusive/new/N.min.json` | MIT, © Yanis Zafirópulos (the lists follow the official HSK 3.0 syllabus; English glosses there derive from CC-CEDICT) | SHA-256 pinned per file |
 
 CC-CEDICT and the HSK lists are downloaded to the user's plugin data folder and used for lookup and

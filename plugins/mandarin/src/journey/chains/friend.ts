@@ -15,7 +15,7 @@ export const friend: Chain = {
 			options: [
 				say("name", L("我叫大卫。", "Wǒ jiào Dàwèi.", "I'm David."), "neutral", "叫 is the verb for names. 我是大卫 also works, but 叫 is what people use when introducing themselves.", { grammar: ["叫 for names", "叫 + name introduces or asks a name: 我叫大卫, 你叫什么名字? Do not insert 是: 我叫是大卫 is wrong."] }),
 				say("polite", L("你好，李娜。我叫大卫，很高兴认识你。", "Nǐ hǎo, Lǐ Nà. Wǒ jiào Dàwèi, hěn gāoxìng rènshi nǐ.", "Hi, Li Na. I'm David; nice to meet you."), "polite", "The full, warm introduction. 很高兴认识你 is the standard 'nice to meet you'."),
-				say("return", L("我叫大卫，你呢？", "Wǒ jiào Dàwèi, nǐ ne?", "I'm David. And you?"), "casual", "Answering and bouncing the question back with 你呢 keeps the exchange going.", { grammar: ["你呢", "呢 after a noun asks the same question again for that person: 我很好，你呢? ('and you?'). It replaces the whole verb phrase."] }),
+				say("return", L("我叫大卫，你呢？", "Wǒ jiào Dàwèi, nǐ ne?", "I'm David. And you?"), "casual", "Answering and bouncing the question back with 你呢 keeps the exchange going.", { grammar: ["你呢 + 3-3 grouping", "你呢 asks the same question again for that person. In 我很好，你呢 the rhythm groups 我 + 很好, so 很好 is said hén hǎo (3-3 sandhi), and in careful speech 我很 hǎo is also heard. Fixed greetings sandhi the whole pair: 你好 → ní hǎo."] }),
 				say("ask", L("我叫大卫。你也是学生吗？", "Wǒ jiào Dàwèi. Nǐ yě shì xuésheng ma?", "I'm David. Are you a student too?"), "neutral", "A natural follow-up. 也 'also' links your answer to the new question."),
 			],
 			avoid: [
@@ -35,7 +35,7 @@ export const friend: Chain = {
 			say: L("你是哪国人？从哪儿来？", "Nǐ shì nǎ guó rén? Cóng nǎr lái?", "What country are you from? Where have you come from?"),
 			options: [
 				say("us", L("我是美国人，从加州来。", "Wǒ shì Měiguó rén, cóng Jiāzhōu lái.", "I'm American, from California."), "neutral", "Country with 人, then the city or state with 从…来. Both halves answer her two questions.", { grammar: ["从 + place + 来", "从 marks the starting point: 从加州来 'come from California'. 我是美国人 answers the country question separately."] }),
-				say("ca", L("我是加拿大人，从多伦多来。", "Wǒ shì Jiānádà rén, cóng Duōlúnduō lái.", "I'm Canadian, from Toronto."), "neutral", "Same frame, different place. Swap in your own city."),
+				say("ca", L("我是加拿大人，从多伦多来。", "Wǒ shì Jiānádà rén, cóng Duōlúnduō lái.", "I'm Canadian, from Toronto."), "neutral", "Same frame, different place. Swap in your own city.", { swap: ["country", "place"] }),
 				say("uk", L("我是英国人，从伦敦来。", "Wǒ shì Yīngguó rén, cóng Lúndūn lái.", "I'm British, from London."), "neutral", "Britain is 英国 in everyday Chinese; 联合王国 exists but nobody says it."),
 				say("live", L("我现在住在北京。", "Wǒ xiànzài zhù zài Běijīng.", "I live in Beijing now."), "neutral", "Does not name a country, but redirects to where you are now, which is often the more interesting answer.", { grammar: ["住在 + place", "住 'live' takes 在 + place: 住在北京. 在 is not optional here."] }),
 			],

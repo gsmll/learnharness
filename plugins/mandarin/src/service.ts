@@ -3,10 +3,11 @@ import strokesStarter from "./data/strokes-starter.json";
 import { etymologyNote, hskItems, starterCharInfo, starterComponentGloss, starterItems, type CedictEntry, type CharInfo } from "./catalog.ts";
 import type { Datasets } from "./datasets.ts";
 import { markedToNumbered, stripTone } from "./pinyin.ts";
+import { curriculumCandidates } from "./plan.ts";
 import { channelsFor, masteryOf } from "./srs.ts";
 import type { Store } from "./store.ts";
 import {
-	ITEM_KINDS, type Channel, type Item, type ItemKind, type ItemSource, type ItemSummary, type Mastery, type QueueEntry, type Rating, type TodayCounts,
+	ITEM_KINDS, type Channel, type ConfusionInput, type ConfusionPair, type EvidenceInput, type EvidenceResult, type Item, type ItemKind, type ItemSource, type ItemSummary, type Mastery, type QueueEntry, type Rating, type TodayCounts,
 } from "./types.ts";
 
 export class ServiceError extends Error {}
@@ -45,6 +46,11 @@ export class MandarinService {
 	}
 	invalidateCatalog() { this.catalogCache = null; }
 
+	/** Clock used by the service (injected in tests). */
+	now(): Date { return this.clock(); }
+	/** The bundled-plus-datasets catalog, in teaching order. */
+	catalogItems(): Item[] { return this.catalog().items; }
+
 	getItem(id: string): Item | undefined { return this.store.state.items[id] ?? this.catalog().map.get(id); }
 	requireItem(id: string): Item {
 		const item = this.getItem(id);
@@ -52,15 +58,10 @@ export class MandarinService {
 		return item;
 	}
 
-	/** Unintroduced items in teaching order: learner/teacher-added first (oldest first), then catalog rank. */
+	/** Unintroduced items in teaching order: teacher/user additions first, then the tone/sandhi/contrast
+	 * foundation, then the resequenced everyday curriculum interleaved with the next Journey step's chunks. */
 	newCandidates(limit = 50): Item[] {
-		const added = Object.values(this.store.state.items).filter(i => !i.introducedAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-		const out = [...added];
-		for (const item of this.catalog().items) {
-			if (out.length >= limit) break;
-			if (!this.store.state.items[item.id]) out.push(item);
-		}
-		return out.slice(0, limit);
+		return curriculumCandidates(this, limit);
 	}
 
 	// ---- review ---------------------------------------------------------------------------------
@@ -135,6 +136,23 @@ export class MandarinService {
 		return { itemId, channel, due: card.fsrs.due, state: card.fsrs.state, stability: card.fsrs.stability, reps: card.fsrs.reps, lapses: card.fsrs.lapses };
 	}
 
+	/** One evidence event from any tab. Catalog items are upserted first so evidence works before an item
+	 * has ever been introduced; unknown ids come back as `ok: false` rather than throwing. */
+	recordEvidence(event: EvidenceInput): EvidenceResult {
+		const item = this.getItem(event.itemId);
+		if (!item) return { ok: false, itemId: event.itemId, channel: event.channel, outcome: event.outcome, reason: "unknown-item" };
+		if (!this.store.state.items[item.id]) this.store.upsertItems([item]);
+		return this.store.recordEvidence(event);
+	}
+
+	recordConfusion(input: ConfusionInput): ConfusionPair {
+		return this.store.recordConfusion(input);
+	}
+
+	confusions(kind?: ConfusionInput["kind"], limit = 5): ConfusionPair[] {
+		return this.store.topConfusions(kind, limit);
+	}
+
 	// ---- library --------------------------------------------------------------------------------
 	summary(item: Item): ItemSummary { return this.store.summary(item); }
 	list(query: LibraryListQuery = {}): { items: ItemSummary[]; total: number } {
@@ -179,8 +197,12 @@ export class MandarinService {
 			const examples = Array.isArray(raw.examples) ? raw.examples.slice(0, 4).map(e => ({ h: clip(e?.h, 120), p: clip(e?.p, 200), g: clip(e?.g, 200) })).filter(e => e.h) : undefined;
 			const existing = this.getItem(id);
 			if (existing?.introducedAt) { skipped.push(`${id} (already in your deck)`); continue; }
+			// An item already queued (mined from a story or conversation) is not queued twice; a catalog-only
+			// item has no state record yet and may take the new provenance and gloss.
+			if (this.store.state.items[id] && opts.introduce !== true) { skipped.push(`${id} (already queued)`); continue; }
+			const readings = pinyin ? pinyin.split(/\s*[\/|]\s*/).map(part => part.trim()).filter(Boolean) : [];
 			added.push({
-				id, kind, ...(hanzi ? { hanzi } : {}), ...(pinyin ? { pinyin } : {}), gloss, ...(raw.note ? { note: clip(raw.note, 600) } : {}),
+				id, kind, ...(hanzi ? { hanzi } : {}), ...(pinyin ? { pinyin } : {}), ...(readings.length > 1 ? { readings } : {}), gloss, ...(raw.note ? { note: clip(raw.note, 600) } : {}),
 				...(raw.pattern ? { pattern: clip(raw.pattern, 160) } : {}), ...(raw.pos ? { pos: clip(raw.pos, 20) } : {}), ...(examples?.length ? { examples } : {}),
 				source, createdAt: now, rank: existing?.rank,
 			});
@@ -193,6 +215,10 @@ export class MandarinService {
 	// ---- known words ----------------------------------------------------------------------------
 	knownWords(): { hanzi: string; pinyin?: string; gloss: string; mastery: Mastery; kind: ItemKind }[] {
 		return this.store.knownItems(["word", "character"]).map(i => ({ hanzi: i.hanzi!, pinyin: i.pinyin, gloss: i.gloss, mastery: masteryOf(i, this.store.cardsOf(i.id)), kind: i.kind }));
+	}
+	/** Strict known set for grading text (Journey options, readers): no assumptions, no starter supplement. */
+	knownForGrading(): string[] {
+		return this.store.knownItems(["word", "character"]).map(i => i.hanzi!);
 	}
 	/** Words the learner can be addressed with; a beginner with almost nothing reviewed gets the first starter words. */
 	knownForConversation(minimum = 15): { words: string[]; supplemented: boolean } {

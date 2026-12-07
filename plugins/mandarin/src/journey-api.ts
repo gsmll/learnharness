@@ -23,6 +23,18 @@ export function journeyApi(journey: Journey): Record<string, Handler> {
 			return journey.answer(text(v.text, "text", 300), how);
 		},
 		"journey.whatif"(input) { return journey.whatif(text(object(input).reply, "reply", 40)); },
+		"journey.preteach"(input) { return journey.preteach(text(object(input).chain, "chain", 60)); },
+		"journey.jump"(input) {
+			const v = object(input);
+			const mode = v.mode === "explore" ? "explore" : "challenge";
+			return journey.jump(text(v.chain, "chain", 60), text(v.step, "step", 80), mode);
+		},
+		"journey.challengeFrom": () => journey.challengeFrom(),
+		"journey.sayit"(input) {
+			const v = object(input);
+			if (typeof v.score !== "number" || !Number.isFinite(v.score)) throw new InputError("score is required");
+			return journey.sayit({ score: Math.max(0, Math.min(1, v.score)), ...(typeof v.tonesPass === "boolean" ? { tonesPass: v.tonesPass } : {}), ...(typeof v.soundsPass === "boolean" ? { soundsPass: v.soundsPass } : {}) });
+		},
 		"journey.next": () => journey.next(),
 		"journey.rewind"(input) {
 			const v = object(input);
