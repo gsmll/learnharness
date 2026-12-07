@@ -178,7 +178,9 @@ test("service: a clarifying pass asks 2–3 questions, applies nothing, then com
 });
 
 test("debrief evidence is timed to the training date, not to when it was typed", () => {
-  const { service, workers } = makeService();
+  // Typed on Thursday 2026-06-04; trained on Tuesday 2026-06-01. A distinct day keeps this independent of the
+  // runner's timezone (training time is local noon, which equals a same-day UTC-noon clock on a UTC runner).
+  const { service, workers } = makeService(undefined, { now: () => Date.UTC(2026, 5, 4, 12) });
   const entry = service.matlogAdd({ text: "Tuesday session, typed Thursday.", date: "2026-06-01" });
   workers.next = { status: "succeeded", result: GOOD };
   return service.matlogDebrief({ id: entry.id, model: MODEL }).then(() => service.idle()).then(() => {
