@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { targetContour } from "../src/pitch.ts";
+import { scoreTone } from "../src/speech/tone.ts";
 import { normalizeHanzi, BUILTIN_CHAR_MAP } from "../src/speech/hanzi.ts";
 import { SpeechLexicon } from "../src/speech/lexicon.ts";
 import { alignSyllables, lcsLength, scoreAttempt, syllableWindows, type PitchInfo, type ScoreInput } from "../src/speech/score.ts";
@@ -9,7 +10,7 @@ import type { Tone } from "../src/pinyin.ts";
 /** Character→pinyin stub for tests: recognition syllabification without loading CC-CEDICT. */
 const READINGS: Record<string, string> = {
 	你: "nǐ", 好: "hǎo", 尼: "ní", 知: "zhī", 道: "dào", 资: "zī", 妈: "mā", 马: "mǎ", 女: "nǚ", 努: "nǔ",
-	三: "sān", 桑: "sāng", 谢: "xiè", 社: "shè", 人: "rén", 林: "lín", 吃: "chī", 七: "qī", 次: "cì", 鱼: "yú", 游: "yóu",
+	三: "sān", 桑: "sāng", 谢: "xiè", 社: "shè", 人: "rén", 林: "lín", 吃: "chī", 七: "qī", 次: "cì", 鱼: "yú", 游: "yóu", 她: "tā", 他: "tā", 塌: "tā",
 };
 const syllabify = (hanzi: string) => [...hanzi].filter(ch => READINGS[ch]).map(ch => ({ chars: ch, pinyin: READINGS[ch]!, known: true }));
 
@@ -273,4 +274,62 @@ test("acoustic evidence can override a repaired transcript and reject a copied o
 	assert.equal(repaired.soundsPass, false);
 	assert.equal(repaired.syllables[0]!.soundsOk, false);
 	assert.match(repaired.summary, /sounds were not clear/);
+});
+
+test("a half-third is a low tone before another syllable, not a flat failure", () => {
+	const lowFlat = Array(24).fill(-1);
+	const verdict = scoreTone(lowFlat, 3, { next: 5 }, 3, 0.2);
+	assert.equal(verdict.pass, true, verdict.reasons.join("; "));
+	const highFlat = Array(24).fill(1.5);
+	assert.equal(scoreTone(highFlat, 3, { next: 5 }, 3, 0.2).pass, false);
+});
+
+test("phrase declination is removed before tones are compared", () => {
+	// Three level first tones on a descending baseline: correct tones, a declining phrase.
+	const dipAt = (i: number) => { const t = i / 23; return t < 0.4 ? 2.5 - 2.5 * t : 1.5 + 6.25 * (t - 0.4); };
+	const levels = [
+		...Array.from({ length: 24 }, () => 5),
+		...Array.from({ length: 24 }, () => 4),
+		...Array.from({ length: 24 }, (_, i) => dipAt(i)),
+	];
+	const result = score({
+		target: { hanzi: "妈妈马", pinyin: "mā mā mǎ" },
+		recognition: { text: "妈妈马" },
+		pitch: { levels, startSeconds: 0, endSeconds: 3, calibrated: true },
+	});
+	assert.equal(result.syllables[0]!.tone?.pass, true, JSON.stringify(result.syllables[0]!.tone));
+	assert.equal(result.syllables[1]!.tone?.pass, true, JSON.stringify(result.syllables[1]!.tone));
+	assert.equal(result.syllables[2]!.tone?.pass, true, JSON.stringify(result.syllables[2]!.tone));
+});
+
+test("weak voicing is uncertain, not a confident tone failure", () => {
+	const contour = Array.from({ length: 24 }, (_, i) => 1 - 2.5 * (i / 23));
+	const verdict = scoreTone(contour, 1, {}, 1, 0.2, { voicing: { ratio: 0.02, seconds: 0.004 } });
+	assert.equal(verdict.pass, false);
+	assert.equal(verdict.uncertain, true);
+});
+
+test("a short drill target judges a mild falling first tone but a long sentence accepts it", () => {
+	const contour = Array.from({ length: 24 }, (_, index) => 0.8 - 1.6 * (index / 23));
+	const short = scoreTone(contour, 1, {}, 1, 0.2, { utteranceSyllables: 3 });
+	assert.equal(short.pass, false);
+	assert.match(short.reasons.join(" "), /fell instead of staying level/);
+	const long = scoreTone(contour, 1, {}, 1, 0.2, { utteranceSyllables: 8 });
+	assert.equal(long.pass, true);
+});
+
+test("a passing tone can carry a soft hint towards another tone", () => {
+	const contour = Array.from({ length: 24 }, (_, index) => 0.7 - 1.4 * (index / 23));
+	const verdict = scoreTone(contour, 1, {}, 1, 0.2, { utteranceSyllables: 8 });
+	assert.equal(verdict.pass, true);
+	assert.equal(verdict.hint, 4);
+});
+
+test("a homophone substitution needs a confident phoneme margin to pass sounds", () => {
+	const phone = (all: number) => ({ method: "onnx-ipa-ctc" as const, frames: 50, classes: 33, latencyMs: 0, syllables: [{ syllable: "tā", initial: all, final: all, all, initialBest: "d", finalBest: "a", startSeconds: null, endSeconds: null, confidence: null }] });
+	const weak = score({ target: { hanzi: "塌", pinyin: "tā" }, recognition: { text: "他" }, phone: phone(0.04) });
+	assert.equal(weak.syllables[0]!.soundsOk, false);
+	assert.equal(weak.soundsPass, false);
+	const strong = score({ target: { hanzi: "塌", pinyin: "tā" }, recognition: { text: "他" }, phone: phone(0.2) });
+	assert.equal(strong.syllables[0]!.soundsOk, true);
 });

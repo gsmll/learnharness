@@ -1,0 +1,2222 @@
+[
+ {
+  "source": "tatoeba",
+  "id": 429322,
+  "audioId": 988891,
+  "text": "恐怕不行。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10535645,
+  "audioId": 992945,
+  "text": "汤姆在说梦话。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10457801,
+  "audioId": 992925,
+  "text": "你堂兄叫什么名字？",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10548825,
+  "audioId": 992955,
+  "text": "我今天不想起床。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 421347,
+  "audioId": 988883,
+  "text": "当然是的。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10266087,
+  "audioId": 992917,
+  "text": "这一点用都没。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10460408,
+  "audioId": 992931,
+  "text": "让我为你做这件事！",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 443619,
+  "audioId": 988894,
+  "text": "有个办法。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 431126,
+  "audioId": 988892,
+  "text": "生意怎么样？",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10537109,
+  "audioId": 992946,
+  "text": "没那么冷。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10552169,
+  "audioId": 992960,
+  "text": "您怎么回答的？",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10460422,
+  "audioId": 992934,
+  "text": "什么都没动。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 415599,
+  "audioId": 988880,
+  "text": "请坐一下。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10266030,
+  "audioId": 992915,
+  "text": "只是一场梦罢了。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10457912,
+  "audioId": 992928,
+  "text": "汤姆遇上麻烦了。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10294638,
+  "audioId": 992920,
+  "text": "今天又下暴雨了。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10449481,
+  "audioId": 992924,
+  "text": "好吧，你赢了。",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10535634,
+  "audioId": 992943,
+  "text": "我被开除了吗？",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10460434,
+  "audioId": 992935,
+  "text": "那里发生什么了？",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10535630,
+  "audioId": 992941,
+  "text": "我被解雇了吗？",
+  "author": "GlossaMatik",
+  "license": "CC BY-NC 4.0",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10256747,
+  "audioId": 1279482,
+  "text": "我在喝果汁。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 12850471,
+  "audioId": 1280420,
+  "text": "不要扭曲我說的話。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10317608,
+  "audioId": 1280644,
+  "text": "他們買了一輛新車。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13611626,
+  "audioId": 1281731,
+  "text": "她是護理師。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 6159037,
+  "audioId": 1279027,
+  "text": "此處禁止烤肉。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13119009,
+  "audioId": 1279138,
+  "text": "我們可能會上學遲到。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10495871,
+  "audioId": 1280001,
+  "text": "您有駕照嗎？",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13275159,
+  "audioId": 1277853,
+  "text": "有勝算嗎？",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13600256,
+  "audioId": 1281630,
+  "text": "湯姆想一個人待一會兒。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13556456,
+  "audioId": 1281329,
+  "text": "我每天至少用一次煎鍋。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10277909,
+  "audioId": 1280525,
+  "text": "我們現在就需要走。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 11697455,
+  "audioId": 1280332,
+  "text": "我們已經想好了。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13632325,
+  "audioId": 1281757,
+  "text": "天氣好的話明天就去。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10640145,
+  "audioId": 1280214,
+  "text": "好多水筆！",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13111601,
+  "audioId": 1277311,
+  "text": "什麼事？",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10613732,
+  "audioId": 1281107,
+  "text": "她在为一本书收集材料。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 11351814,
+  "audioId": 1280310,
+  "text": "我不是爲此而做的。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 1,
+  "audioId": 1276691,
+  "text": "我們試試看！",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13549388,
+  "audioId": 1278384,
+  "text": "歡迎來到地獄。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 10569146,
+  "audioId": 1280144,
+  "text": "我血壓高。",
+  "author": "LeviHighway",
+  "license": "",
+  "split": "dev"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334611,
+  "audioId": 27232,
+  "text": "她假装是学生。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332841,
+  "audioId": 25767,
+  "text": "你能再给我点茶吗？",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332567,
+  "audioId": 25538,
+  "text": "一块岩石从上面落下。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332460,
+  "audioId": 25436,
+  "text": "他向权力屈服。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 333905,
+  "audioId": 26664,
+  "text": "他不擅长开车。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334032,
+  "audioId": 26786,
+  "text": "我妹妹很像我妈妈。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332869,
+  "audioId": 25793,
+  "text": "许多人在工业城市工作。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334028,
+  "audioId": 26782,
+  "text": "附近有个车站。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332657,
+  "audioId": 25620,
+  "text": "我明早八点来接你。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334905,
+  "audioId": 27517,
+  "text": "他讲不好法语。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334322,
+  "audioId": 27026,
+  "text": "我怕地震。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332892,
+  "audioId": 25816,
+  "text": "他很快就会回来的。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332842,
+  "audioId": 25768,
+  "text": "一些人通过阅读来放松。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332473,
+  "audioId": 25446,
+  "text": "他说得很大声。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332941,
+  "audioId": 25864,
+  "text": "他是美国人。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 332962,
+  "audioId": 25884,
+  "text": "她在一棵树下坐着。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334918,
+  "audioId": 27528,
+  "text": "外国人使我惊讶。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334656,
+  "audioId": 27276,
+  "text": "问问他会不会说日语。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 335047,
+  "audioId": 27601,
+  "text": "我还算不上个旅行家。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 334093,
+  "audioId": 26845,
+  "text": "我从没去过欧洲。",
+  "author": "fucongcong",
+  "license": "",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13829046,
+  "audioId": 1284520,
+  "text": "它还开着吗？",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13827607,
+  "audioId": 1284515,
+  "text": "附近有一家花店。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13817883,
+  "audioId": 1284512,
+  "text": "请举起你的左手。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13843232,
+  "audioId": 1284525,
+  "text": "我学习道本语很久了。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13829039,
+  "audioId": 1284519,
+  "text": "请带着你的票。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13817791,
+  "audioId": 1284511,
+  "text": "分享是一种美德。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13827604,
+  "audioId": 1284514,
+  "text": "我是这么想象出来它的。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13824497,
+  "audioId": 1284513,
+  "text": "来日再见！拜拜！",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13829032,
+  "audioId": 1284516,
+  "text": "我想了解你。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "tatoeba",
+  "id": 13829038,
+  "audioId": 1284518,
+  "text": "请将这本书带在身边。",
+  "author": "zhoucantd",
+  "license": "CC BY-NC 4.0",
+  "split": "test"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090013",
+  "audioId": "SSB00090013.wav",
+  "text": "因为我们在里面",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "yin1 wei4 wo3 men5 zai4 li3 mian4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090021",
+  "audioId": "SSB00090021.wav",
+  "text": "四九七六六二八三",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "si4 jiu3 qi1 liu4 liu4 er4 ba1 san1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090028",
+  "audioId": "SSB00090028.wav",
+  "text": "漂亮姐姐电死你",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "piao4 liang4 jie2 jie3 dian4 si2 ni3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090029",
+  "audioId": "SSB00090029.wav",
+  "text": "怎么不跟我商量",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zen3 me5 bu4 gen1 wo3 shang1 liang5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090042",
+  "audioId": "SSB00090042.wav",
+  "text": "一五二五五五八三",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "yi1 wu3 er4 wu2 wu2 wu3 ba1 san1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090056",
+  "audioId": "SSB00090056.wav",
+  "text": "重金属乐队有什么",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zhong4 jin1 shu3 yue4 dui4 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090058",
+  "audioId": "SSB00090058.wav",
+  "text": "就像在抓中药",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "jiu4 xiang4 zai4 zhua1 zhong1 yao4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090061",
+  "audioId": "SSB00090061.wav",
+  "text": "七四三一四一五八",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "qi1 si4 san1 yi1 si4 yi1 wu3 ba1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090070",
+  "audioId": "SSB00090070.wav",
+  "text": "你的人生第一票",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ni3 de5 ren2 sheng1 di4 yi1 piao4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00090080",
+  "audioId": "SSB00090080.wav",
+  "text": "没人是老板",
+  "author": "SSB0009",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "mei2 ren2 shi4 lao2 ban3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160002",
+  "audioId": "SSB00160002.wav",
+  "text": "你有客人了",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ni2 you3 ke4 ren2 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160003",
+  "audioId": "SSB00160003.wav",
+  "text": "谁都可以干",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "shei2 dou1 ke2 yi3 gan4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160004",
+  "audioId": "SSB00160004.wav",
+  "text": "这就是我的主人",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "zhe4 jiu4 shi4 wo3 de5 zhu3 ren2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160012",
+  "audioId": "SSB00160012.wav",
+  "text": "你需要投入的",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ni3 xu1 yao4 tou2 ru4 de5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160014",
+  "audioId": "SSB00160014.wav",
+  "text": "你今天怎么样",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ni3 jin1 tian1 zen3 me5 yang4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160016",
+  "audioId": "SSB00160016.wav",
+  "text": "是电线的问题",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "shi4 dian4 xian4 de5 wen4 ti2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160017",
+  "audioId": "SSB00160017.wav",
+  "text": "我们这是在哪儿",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 men5 zhe4 shi4 zai4 nar3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160024",
+  "audioId": "SSB00160024.wav",
+  "text": "我们断水了",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 men1 duan4 shui3 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160031",
+  "audioId": "SSB00160031.wav",
+  "text": "一天就那么几条",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "yi4 tian1 jiu4 na4 me5 ji3 tiao2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB00160032",
+  "audioId": "SSB00160032.wav",
+  "text": "明天吃晚饭",
+  "author": "SSB0016",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ming2 tian1 chi1 wan3 fan4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610004",
+  "audioId": "SSB02610004.wav",
+  "text": "宝鸡的高中有什么",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "bao3 ji1 de5 gao1 zhong1 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610015",
+  "audioId": "SSB02610015.wav",
+  "text": "快去北部区公园",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "kuai4 qu4 bei3 bu4 qu1 gong1 yuan2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610020",
+  "audioId": "SSB02610020.wav",
+  "text": "你走了那么长的路",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ni2 zou3 le5 na4 me5 chang2 de5 lu4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610025",
+  "audioId": "SSB02610025.wav",
+  "text": "百分之八十",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "bai3 fen1 zhi1 ba1 shi2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610051",
+  "audioId": "SSB02610051.wav",
+  "text": "他们做什么呢",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ta1 men1 zuo4 shen2 me5 ne5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610053",
+  "audioId": "SSB02610053.wav",
+  "text": "现在对我来说",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "xian4 zai4 dui4 wo3 lai2 shuo1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610060",
+  "audioId": "SSB02610060.wav",
+  "text": "也算是没有跟风",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ye3 suan4 shi4 mei2 you3 gen1 feng1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610064",
+  "audioId": "SSB02610064.wav",
+  "text": "确定事件的后果",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "que4 ding4 shi4 jian4 de5 hou4 guo3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610072",
+  "audioId": "SSB02610072.wav",
+  "text": "是你这么说的吧",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "shi4 ni3 zhe4 me5 shuo1 de5 ba5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB02610075",
+  "audioId": "SSB02610075.wav",
+  "text": "却始终都没有得到",
+  "author": "SSB0261",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "que4 shi3 zhong1 dou1 mei2 you3 de2 dao4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070001",
+  "audioId": "SSB03070001.wav",
+  "text": "我想问问各位",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo2 xiang3 wen4 wen4 ge4 wei4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070010",
+  "audioId": "SSB03070010.wav",
+  "text": "我可以去哪儿坐车",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 ke2 yi3 qu4 nar3 zuo4 che1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070017",
+  "audioId": "SSB03070017.wav",
+  "text": "日照的企业有什么",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ri4 zhao4 de5 qi3 ye4 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070021",
+  "audioId": "SSB03070021.wav",
+  "text": "东法院出来时",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "dong1 fa3 yuan4 chu1 lai2 shi2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070032",
+  "audioId": "SSB03070032.wav",
+  "text": "这是我自己的朋友",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "zhe4 shi4 wo3 zi4 ji3 de5 peng2 you5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070052",
+  "audioId": "SSB03070052.wav",
+  "text": "律师法官有什么",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "lv4 shi1 fa3 guan1 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070061",
+  "audioId": "SSB03070061.wav",
+  "text": "对不起甜心",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "dui4 bu4 qi3 tian2 xin1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070069",
+  "audioId": "SSB03070069.wav",
+  "text": "爸爸说的对",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ba4 ba5 shuo1 de5 dui4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070070",
+  "audioId": "SSB03070070.wav",
+  "text": "一群游骑兵",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "yi4 qun2 you2 qi2 bing1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03070073",
+  "audioId": "SSB03070073.wav",
+  "text": "汤米没有告诉你",
+  "author": "SSB0307",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "tang1 mi3 mei2 you3 gao4 su4 ni3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160001",
+  "audioId": "SSB03160001.wav",
+  "text": "等他们查出原因",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "deng3 ta1 men5 cha2 chu1 yuan2 yin1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160003",
+  "audioId": "SSB03160003.wav",
+  "text": "别让我空着手回去",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "bie2 rang4 wo3 kong1 zhe5 shou3 hui2 qu4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160021",
+  "audioId": "SSB03160021.wav",
+  "text": "我们加快速度",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo3 men5 jia1 kuai4 su4 du4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160032",
+  "audioId": "SSB03160032.wav",
+  "text": "这是很大一个原因",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zhe4 shi4 hen3 da4 yi2 ge4 yuan2 yin1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160050",
+  "audioId": "SSB03160050.wav",
+  "text": "事情的确是真的",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "shi4 qing5 ti2 que4 shi4 zhen1 de5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160061",
+  "audioId": "SSB03160061.wav",
+  "text": "分开不一定分手",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "fen1 kai1 bu4 yi2 ding4 fen1 shou3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160063",
+  "audioId": "SSB03160063.wav",
+  "text": "突然间的自我",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "tu1 ran2 jian1 de5 zi4 wo3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160067",
+  "audioId": "SSB03160067.wav",
+  "text": "我该担心什么呢",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo3 gai1 dan1 xin1 shen2 me5 ne5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160074",
+  "audioId": "SSB03160074.wav",
+  "text": "我们是兄弟吗",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo3 men5 shi4 xiong1 di4 ma5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03160078",
+  "audioId": "SSB03160078.wav",
+  "text": "去年演过吧",
+  "author": "SSB0316",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "qu4 nian2 yan3 guo4 ba5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380002",
+  "audioId": "SSB03380002.wav",
+  "text": "动听的歌",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "dong4 ting1 de5 ge1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380009",
+  "audioId": "SSB03380009.wav",
+  "text": "快歌有吗",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "kuai4 ge1 you3 ma5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380023",
+  "audioId": "SSB03380023.wav",
+  "text": "想英文歌",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "xiang3 ying1 wen2 ge1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380031",
+  "audioId": "SSB03380031.wav",
+  "text": "然后回北京工作了",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ran2 hou4 hui2 bei3 jing1 gong1 zuo4 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380040",
+  "audioId": "SSB03380040.wav",
+  "text": "回家的人",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "hui2 jia1 de5 ren2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380042",
+  "audioId": "SSB03380042.wav",
+  "text": "那你只有好好弄了",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "na4 ni3 zhi2 you2 hao3 hao5 nong4 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380048",
+  "audioId": "SSB03380048.wav",
+  "text": "孩子也长大了",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "hai2 zi5 ye2 zhang3 da4 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380049",
+  "audioId": "SSB03380049.wav",
+  "text": "公共电视台有什么",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "gong1 gong4 dian4 shi4 tai2 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380064",
+  "audioId": "SSB03380064.wav",
+  "text": "我就是要跳",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 jiu4 shi4 yao4 tiao4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03380072",
+  "audioId": "SSB03380072.wav",
+  "text": "也许她就在这里面",
+  "author": "SSB0338",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ye2 xu3 ta1 jiu4 zai4 zhe4 li3 mian4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390003",
+  "audioId": "SSB03390003.wav",
+  "text": "官员诗人有什么",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "guan1 yuan2 shi1 ren2 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390005",
+  "audioId": "SSB03390005.wav",
+  "text": "我们分头行动",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo3 men2 fen1 tou2 xing2 dong4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390006",
+  "audioId": "SSB03390006.wav",
+  "text": "篮球游戏有什么",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "lan2 qiu2 you2 xi4 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390010",
+  "audioId": "SSB03390010.wav",
+  "text": "来一首那天",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "lai2 yi4 shou3 na4 tian1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390013",
+  "audioId": "SSB03390013.wav",
+  "text": "很吸引问题少年",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "hen3 xi1 yin3 wen4 ti2 shao4 nian2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390021",
+  "audioId": "SSB03390021.wav",
+  "text": "快刀切得整齐",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "kuai4 dao1 qie1 de5 zheng3 qi2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390028",
+  "audioId": "SSB03390028.wav",
+  "text": "西来派出所",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "xi1 lai2 pai4 chu1 suo3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390032",
+  "audioId": "SSB03390032.wav",
+  "text": "每个人都想打架",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "mei3 ge4 ren2 dou1 xiang2 da3 jia4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390044",
+  "audioId": "SSB03390044.wav",
+  "text": "走进阳光",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zou3 jin4 yang2 guang1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03390050",
+  "audioId": "SSB03390050.wav",
+  "text": "直板的手机有什么",
+  "author": "SSB0339",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zhi2 ban3 de5 shou3 ji1 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410011",
+  "audioId": "SSB03410011.wav",
+  "text": "现在我一个单位的",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "xian4 zai4 wo3 yi2 ge4 dan1 wei4 de5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410024",
+  "audioId": "SSB03410024.wav",
+  "text": "我只是对你好奇",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo2 zhi3 shi4 dui4 ni2 hao4 qi2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410029",
+  "audioId": "SSB03410029.wav",
+  "text": "好好的试吧",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "hao2 hao5 de5 shi4 ba5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410042",
+  "audioId": "SSB03410042.wav",
+  "text": "普遍反应强烈",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "pu3 bian4 fan3 ying4 qiang2 lie4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410043",
+  "audioId": "SSB03410043.wav",
+  "text": "你就是不喜欢她",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ni3 jiu4 shi4 bu4 xi3 huan1 ta1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410045",
+  "audioId": "SSB03410045.wav",
+  "text": "心跳呼吸正常",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "xin1 tiao4 hu1 xi1 zheng4 chang2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410050",
+  "audioId": "SSB03410050.wav",
+  "text": "为给丈夫看病",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wei4 gei3 zhang4 fu5 kan4 bing4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410066",
+  "audioId": "SSB03410066.wav",
+  "text": "你赶紧接受",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ni3 gan2 jin3 jie1 shou4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410067",
+  "audioId": "SSB03410067.wav",
+  "text": "这会变得很复杂",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "zhe4 hui4 bian4 de5 hen3 fu4 za2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03410074",
+  "audioId": "SSB03410074.wav",
+  "text": "祝酒歌",
+  "author": "SSB0341",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "zhu4 jiu3 ge1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790005",
+  "audioId": "SSB03790005.wav",
+  "text": "和记小菜东方店",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "he2 ji4 xiao3 cai4 dong1 fang1 dian4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790010",
+  "audioId": "SSB03790010.wav",
+  "text": "那是因为短",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "na4 shi4 yin1 wei4 duan3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790017",
+  "audioId": "SSB03790017.wav",
+  "text": "还没定下来呢",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "hai2 mei2 ding4 xia4 lai2 ne5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790022",
+  "audioId": "SSB03790022.wav",
+  "text": "值得一提的是",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zi2 de2 yi4 ti2 de5 shi4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790027",
+  "audioId": "SSB03790027.wav",
+  "text": "有机会我请你吃",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "you3 ji1 hui4 wo3 qing2 ni3 chi1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790035",
+  "audioId": "SSB03790035.wav",
+  "text": "我说了多少次",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo3 shuo1 le5 duo1 sao3 ci4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790046",
+  "audioId": "SSB03790046.wav",
+  "text": "父亲画家有什么",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "fu4 qin1 hua4 jia1 you2 shen3 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790067",
+  "audioId": "SSB03790067.wav",
+  "text": "西提牛排新世界店",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "xi1 ti2 niu2 pai2 xin1 shi4 jie4 dian4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790074",
+  "audioId": "SSB03790074.wav",
+  "text": "她说以前好像",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ta1 suo1 yi3 qian2 hao3 xiang4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB03790075",
+  "audioId": "SSB03790075.wav",
+  "text": "你喜欢法国影片吗",
+  "author": "SSB0379",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ni2 xi3 huan1 fa3 guo2 ying3 pian4 ma5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350001",
+  "audioId": "SSB04350001.wav",
+  "text": "让我下面都湿了",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "rang4 wo3 xia4 mian4 dou1 shi1 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350004",
+  "audioId": "SSB04350004.wav",
+  "text": "而目前情况正相反",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "er2 mu4 qian2 qing2 kuang4 zheng4 xiang1 fan3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350022",
+  "audioId": "SSB04350022.wav",
+  "text": "当然不错了",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "dang1 ran2 bu2 cuo4 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350031",
+  "audioId": "SSB04350031.wav",
+  "text": "这就是你的研究",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "zhe4 jiu4 shi4 ni3 de5 yan2 jiu1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350053",
+  "audioId": "SSB04350053.wav",
+  "text": "宝山的画家有什么",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "bao3 shan1 de5 hua4 jia1 you2 shen3 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350058",
+  "audioId": "SSB04350058.wav",
+  "text": "四百五十五",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "si4 bai3 wu3 shi2 wu3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350062",
+  "audioId": "SSB04350062.wav",
+  "text": "为什么你要打这马",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wei4 shen2 me5 ni3 yao4 da3 zhe4 ma3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350071",
+  "audioId": "SSB04350071.wav",
+  "text": "烟台的酒店有什么",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "yan1 tan2 de5 jiu3 dian4 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB04350086",
+  "audioId": "SSB04350086.wav",
+  "text": "我希望你生下来",
+  "author": "SSB0435",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 xi1 wang4 ni3 sheng1 xia4 lai2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780016",
+  "audioId": "SSB05780016.wav",
+  "text": "全龙少年",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "quan2 long2 shao4 nian2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780019",
+  "audioId": "SSB05780019.wav",
+  "text": "科学学科有什么",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ke1 xue2 xue2 ke1 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780027",
+  "audioId": "SSB05780027.wav",
+  "text": "别像个小跟班似的",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "bie2 xiang4 ge4 xiao3 gen1 ban1 shi4 de5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780057",
+  "audioId": "SSB05780057.wav",
+  "text": "你可能不想看到",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ni2 ke3 neng2 bu4 xiang3 kan4 dao4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780058",
+  "audioId": "SSB05780058.wav",
+  "text": "让我抽一口",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "rang4 wo3 chou1 yi4 kou3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780059",
+  "audioId": "SSB05780059.wav",
+  "text": "不用听他的",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "bu2 yong4 ting1 ta1 de5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780072",
+  "audioId": "SSB05780072.wav",
+  "text": "庆祝六一",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "qing4 zhu4 liu4 yi1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780076",
+  "audioId": "SSB05780076.wav",
+  "text": "我老实告诉你们",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo2 lao3 shi2 gao4 su4 ni3 men5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780077",
+  "audioId": "SSB05780077.wav",
+  "text": "战争中常有的事",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zhan4 zheng1 zhong1 chang2 you3 de5 shi4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB05780084",
+  "audioId": "SSB05780084.wav",
+  "text": "有好消息吗",
+  "author": "SSB0578",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "you2 hao3 xiao1 xi1 ma5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030008",
+  "audioId": "SSB06030008.wav",
+  "text": "打开网络",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "da3 kai1 wang3 luo4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030012",
+  "audioId": "SSB06030012.wav",
+  "text": "免费的游戏有什么",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "mian3 fei4 de5 you2 xi4 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030027",
+  "audioId": "SSB06030027.wav",
+  "text": "这是全部人员",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "zhe4 shi4 quan2 bu4 ren2 yuan2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030035",
+  "audioId": "SSB06030035.wav",
+  "text": "虽然我们家有地方",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "sui1 ran2 wo3 men5 jia1 you3 di4 fang1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030037",
+  "audioId": "SSB06030037.wav",
+  "text": "就可以约他出来",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "jiu4 ke2 yi3 yue1 ta1 chu1 lai5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030039",
+  "audioId": "SSB06030039.wav",
+  "text": "而那个家庭",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "er2 na4 ge4 jia1 ting2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030040",
+  "audioId": "SSB06030040.wav",
+  "text": "东宝电影有什么",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "dong1 bao3 dian4 ying3 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030047",
+  "audioId": "SSB06030047.wav",
+  "text": "都无所谓了",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "dou1 wu2 suo3 wei4 le5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030048",
+  "audioId": "SSB06030048.wav",
+  "text": "一定是好朋友吧",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "yi2 ding4 shi4 hao3 peng2 you3 ba5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06030050",
+  "audioId": "SSB06030050.wav",
+  "text": "一定上百美元",
+  "author": "SSB0603",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "yi2 ding4 shang4 bai2 mei3 yuan2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710007",
+  "audioId": "SSB06710007.wav",
+  "text": "一切都会重新洗牌",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "yi2 qie4 dou1 hui4 chong2 xin1 xi3 pai2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710029",
+  "audioId": "SSB06710029.wav",
+  "text": "成龙的游戏有什么",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "cheng2 long2 de5 you2 xi4 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710033",
+  "audioId": "SSB06710033.wav",
+  "text": "妈妈亲老师亲",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ma1 ma1 qin1 lao3 shi1 qin1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710057",
+  "audioId": "SSB06710057.wav",
+  "text": "帅帅家具城",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "shuai4 shuai4 jia1 ju4 cheng2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710059",
+  "audioId": "SSB06710059.wav",
+  "text": "第九页",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "di4 jiu3 ye4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710067",
+  "audioId": "SSB06710067.wav",
+  "text": "试着去感受她",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "shi4 zhe5 qu4 gan3 shou4 ta1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710068",
+  "audioId": "SSB06710068.wav",
+  "text": "你脸够大的",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ni2 lian3 gou4 da4 de5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710079",
+  "audioId": "SSB06710079.wav",
+  "text": "会说话的树",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "hui4 shuo1 hua4 de5 shu4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710081",
+  "audioId": "SSB06710081.wav",
+  "text": "小北京大酒店",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "xiao2 bei3 jing1 da4 jiu3 dian4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB06710097",
+  "audioId": "SSB06710097.wav",
+  "text": "红眼睛",
+  "author": "SSB0671",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "hong2 yan3 jing1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100014",
+  "audioId": "SSB07100014.wav",
+  "text": "朝鲜的地名有什么",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "chao2 xian3 de5 di4 ming2 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100017",
+  "audioId": "SSB07100017.wav",
+  "text": "你到我这年纪",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "ni3 dao4 wo3 zhe4 nian2 ji4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100026",
+  "audioId": "SSB07100026.wav",
+  "text": "跳动的人生",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "tiao4 dong4 de5 ren2 sheng1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100028",
+  "audioId": "SSB07100028.wav",
+  "text": "不需要告诉我名字",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "bu4 xu1 yao4 gao4 su4 wo3 ming2 zi4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100029",
+  "audioId": "SSB07100029.wav",
+  "text": "黑色的手机有什么",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "hei1 se4 de5 shou3 ji1 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100035",
+  "audioId": "SSB07100035.wav",
+  "text": "谁叫你们不听话",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "shui2 jiao4 ni3 men5 bu4 ting1 hua4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100042",
+  "audioId": "SSB07100042.wav",
+  "text": "给我买台新电视吧",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "gei2 wo2 mai3 tai2 xin1 dian4 shi4 ba5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100049",
+  "audioId": "SSB07100049.wav",
+  "text": "是不是必须参加",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "shi4 bu2 shi4 bi4 xu1 can1 jia1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100050",
+  "audioId": "SSB07100050.wav",
+  "text": "还怕了你不成",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "hai2 pa4 le5 ni3 bu4 cheng2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07100052",
+  "audioId": "SSB07100052.wav",
+  "text": "两人相处时间长",
+  "author": "SSB0710",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "liang3 ren2 xiang1 chu4 shi2 jian1 chang2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780008",
+  "audioId": "SSB07780008.wav",
+  "text": "我老师只教过我",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo2 lao3 shi1 zhi3 jiao4 guo4 wo3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780024",
+  "audioId": "SSB07780024.wav",
+  "text": "表现得很友好",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "biao3 xian4 de2 hen2 you2 hao3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780025",
+  "audioId": "SSB07780025.wav",
+  "text": "我们从研究中知道",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo3 men5 cong2 yan2 jiu1 zhong1 zhi1 dao4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780028",
+  "audioId": "SSB07780028.wav",
+  "text": "宝贝别太快长大",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "bao3 bei4 bie2 tai4 kuai4 zhang3 da4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780043",
+  "audioId": "SSB07780043.wav",
+  "text": "你想让她回来吗",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "ni2 xiang3 rang4 ta1 hui2 lai2 ma5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780047",
+  "audioId": "SSB07780047.wav",
+  "text": "播放一首冰雨",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "bo1 fang4 yi4 shou3 bing1 yu3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780049",
+  "audioId": "SSB07780049.wav",
+  "text": "这些年我一直在等",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "zhe4 xie1 nian2 wo3 yi4 zhi2 zai4 deng3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780060",
+  "audioId": "SSB07780060.wav",
+  "text": "要不要投个票",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "yao4 bu2 yao4 tou2 ge4 piao4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780061",
+  "audioId": "SSB07780061.wav",
+  "text": "来一首我",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "lai2 yi4 shou2 wo3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07780069",
+  "audioId": "SSB07780069.wav",
+  "text": "我也没怎么酸",
+  "author": "SSB0778",
+  "license": "Apache-2.0",
+  "split": "dev",
+  "pinyin": "wo2 ye3 mei2 zen3 me5 suan1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840003",
+  "audioId": "SSB07840003.wav",
+  "text": "就现在",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "jiu4 xian4 zai4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840006",
+  "audioId": "SSB07840006.wav",
+  "text": "我没有不同吧",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 mei2 you3 bu4 tong2 ba5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840013",
+  "audioId": "SSB07840013.wav",
+  "text": "五月的鲜花",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wu3 yue4 de5 xian1 hua1"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840017",
+  "audioId": "SSB07840017.wav",
+  "text": "午餐女王",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wu3 can1 nv3 wang2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840019",
+  "audioId": "SSB07840019.wav",
+  "text": "别哭了宝贝",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "bie2 ku1 le5 bao3 bei4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840024",
+  "audioId": "SSB07840024.wav",
+  "text": "我用不着船",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 yong4 bu4 zao5 chuan2"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840030",
+  "audioId": "SSB07840030.wav",
+  "text": "我们还有别的办法",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 men5 hai2 you3 bie2 de5 ban4 fa3"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840033",
+  "audioId": "SSB07840033.wav",
+  "text": "电子的企业有什么",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "dian4 zi3 de5 qi3 ye4 you3 shen2 me5"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840046",
+  "audioId": "SSB07840046.wav",
+  "text": "我更新一下程序",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "wo3 geng1 xin1 yi2 xia4 cheng2 xu4"
+ },
+ {
+  "source": "aishell3",
+  "id": "SSB07840052",
+  "audioId": "SSB07840052.wav",
+  "text": "给我一首歌的时间",
+  "author": "SSB0784",
+  "license": "Apache-2.0",
+  "split": "test",
+  "pinyin": "gei2 wo3 yi4 shou3 ge1 de5 shi2 jian1"
+ }
+]

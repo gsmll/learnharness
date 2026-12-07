@@ -83,6 +83,9 @@ function renderSyllable(syllable: SyllableResult, index: number, all: SyllableRe
 		plot.append(svg(plotSvg({ width: 120, height: 74, target, learner: syllable.tone.contour ?? undefined, failed: !syllable.tone.pass, label: `${syllable.character} ${syllable.surface} tone contour` })));
 		cell.append(plot);
 		cell.append(h("div", { class: "mdr-say-chao", text: `Chao ${syllable.tone.chao} · ${syllable.tone.pass ? "✓" : `${syllable.tone.score}`}` }));
+		if (syllable.tone.hint) {
+			cell.append(h("div", { class: "mdr-say-tone-hint", text: `sounded closer to tone ${syllable.tone.hint}` }));
+		}
 	} else {
 		cell.append(h("div", { class: "mdr-say-chao", text: "tone not scored" }));
 	}

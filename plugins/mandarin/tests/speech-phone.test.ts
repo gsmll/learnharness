@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 import {
-	IPA_TOKENS, PhoneModel, ctcLogLikelihood, ipaSyllable, phoneMarginScore, type PhoneModelSpec,
+	IPA_TOKENS, PhoneModel, alignLabels, alignPhoneWindows, ctcLogLikelihood, ipaSyllable, phoneMarginScore, type PhoneModelSpec,
 } from "../src/speech/phone.ts";
 
 test("pinyin syllables map to the model's broad IPA phone set", () => {
@@ -68,4 +68,44 @@ test("a phone model downloads exactly, verifies its hash, and refuses a corrupt 
 	assert.equal(fs.readdirSync(path.join(corruptData, "models")).length, 0, "the partial file is removed");
 	fs.rmSync(data, { recursive: true, force: true });
 	fs.rmSync(corruptData, { recursive: true, force: true });
+});
+
+test("CTC forced alignment puts each label in the frames that support it", () => {
+	// Three classes: blank, phone a, phone b. The audio has a at frames 1-2 and b at frames 5-6.
+	const classes = 3, frames = 8;
+	const logp = new Float32Array(frames * classes);
+	const set = (frame: number, values: number[]) => { for (let c = 0; c < classes; c++) logp[frame * classes + c] = Math.log(values[c]!); };
+	set(0, [0.9, 0.05, 0.05]); set(1, [0.05, 0.9, 0.05]); set(2, [0.05, 0.9, 0.05]);
+	set(3, [0.9, 0.05, 0.05]); set(4, [0.9, 0.05, 0.05]);
+	set(5, [0.05, 0.05, 0.9]); set(6, [0.05, 0.05, 0.9]); set(7, [0.9, 0.05, 0.05]);
+	const alignment = alignLabels(logp, frames, classes, [1, 2], frames * 0.02);
+	assert.ok(alignment);
+	assert.equal(alignment.spans.length, 2);
+	assert.ok(alignment.spans[0]!.start <= 0.04 && alignment.spans[0]!.end >= 0.06, JSON.stringify(alignment.spans));
+	assert.ok(alignment.spans[1]!.start <= 0.1 && alignment.spans[1]!.end >= 0.14, JSON.stringify(alignment.spans));
+	assert.ok(alignment.confidence < 0, "mean log posterior is negative");
+
+	// A target label that the frames never emit must not produce an invented window.
+	assert.equal(alignLabels(logp, frames, classes, [1, 2, 1], frames * 0.02), null);
+});
+
+test("aligned syllable windows follow the phone sequence", () => {
+	const classes = 33, frames = 9;
+	const labels = ["n", "i", "x", "a", "u"].map(phone => IPA_TOKENS.indexOf(phone as typeof IPA_TOKENS[number]));
+	assert.ok(labels.every(label => label > 0));
+	const logp = new Float32Array(frames * classes);
+	const at = [1, 2, 4, 5, 6];
+	for (let frame = 0; frame < frames; frame++) {
+		const row = new Float32Array(classes);
+		row.fill(0.01);
+		const index = at.indexOf(frame);
+		if (index >= 0) row[labels[index]!] = 0.9;
+		else row[0] = 0.9;
+		for (let c = 0; c < classes; c++) logp[frame * classes + c] = Math.log(row[c]!);
+	}
+	const windows = alignPhoneWindows(logp, frames, classes, ["nǐ", "hǎo"], frames * 0.02);
+	assert.ok(windows);
+	assert.equal(windows.windows.length, 2);
+	assert.ok(windows.windows[0]!.start < windows.windows[1]!.start);
+	assert.ok(windows.windows[0]!.end <= windows.windows[1]!.start);
 });

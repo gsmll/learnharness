@@ -4,6 +4,8 @@ import { calibrateRange, fixOctaveJumps, hzToSemitone, resample, type PitchFrame
 
 export interface PhrasePitch {
 	levels: number[];
+	/** True where the source frame was voiced (not a gap-filled sample). Same length as levels. */
+	voiced: boolean[];
 	startSeconds: number;
 	endSeconds: number;
 	voicedRatio: number;
@@ -34,8 +36,22 @@ export function phrasePitch(frames: PitchFrame[], range: PitchRange, points = 24
 	if (!(high - low > 1)) return null;
 	const voicedSpan = span.filter(frame => frame.voiced).length;
 	const levels = semitones.map(value => 1 + (4 * (value - low)) / (high - low));
-	const trimmed = levels.slice(2, Math.max(3, levels.length - 2));
-	return { levels: resample(trimmed, points), startSeconds, endSeconds, voicedRatio: voicedSpan / Math.max(1, span.length) };
+	const trimFrom = 2, trimTo = Math.max(3, levels.length - 2);
+	const trimmed = levels.slice(trimFrom, trimTo);
+	const voicedMask = span.slice(trimFrom, trimTo).map(frame => frame.voiced && frame.hz > 0);
+	return {
+		levels: resample(trimmed, points), voiced: resampleMask(voicedMask, points),
+		startSeconds, endSeconds, voicedRatio: voicedSpan / Math.max(1, span.length),
+	};
+}
+
+/** Nearest-source resample of a boolean mask. */
+function resampleMask(values: boolean[], points: number): boolean[] {
+	if (!values.length) return Array(points).fill(false);
+	return Array.from({ length: points }, (_, i) => {
+		const index = Math.round((i * (values.length - 1)) / Math.max(1, points - 1));
+		return values[index]!;
+	});
 }
 
 /** Range from the clip itself, for an uncalibrated speaker. Returns null when the clip is too flat. */

@@ -29,7 +29,7 @@ const smooth = (values: number[], radius = 2): number[] => {
 
 /** Split the voiced span into `count` windows at low-energy, preferably unvoiced, boundaries.
  * Returns null when the clip has no usable voiced span. */
-export function segmentSyllables(frames: PitchFrame[], count: number): AcousticSegmentation | null {
+export function segmentSyllables(frames: PitchFrame[], count: number, hints?: (number | null)[] | null): AcousticSegmentation | null {
 	if (count < 1 || frames.length < 8) return null;
 	const voiced = frames.filter(frame => frame.voiced && frame.hz > 0);
 	if (voiced.length < Math.max(4, count * 2)) return null;
@@ -48,11 +48,18 @@ export function segmentSyllables(frames: PitchFrame[], count: number): AcousticS
 		const unvoiced = span[i]!.voiced ? 0 : 0.18;
 		return value / peak - unvoiced;
 	});
+	// A phone alignment gives an approximate boundary; snapping it to the nearby energy valley fixes
+	// the CTC peak's early bias without letting a weak valley move the boundary far away.
+	const hintFrames = hints?.length === count
+		? hints.map(hint => hint === null ? -1 : span.findIndex(frame => frame.t >= hint))
+		: null;
 	// Cost of putting a boundary at frame i, with a weak pull toward the even-split position.
 	const boundaryCost = (index: number, slot: number): number => {
 		const expected = (slot * span.length) / count;
 		const drift = Math.abs(index - expected) / Math.max(1, span.length / count);
-		return cost[index]! + 2.0 * drift * drift;
+		const hint = hintFrames?.[slot] ?? -1;
+		const snap = hint >= 0 ? 2.4 * ((index - hint) / 4) ** 2 : 0;
+		return cost[index]! + 1.4 * drift * drift + snap;
 	};
 	const minGap = Math.max(2, Math.round(0.06 / Math.max(0.001, (span[1]?.t ?? 0.02) - (span[0]?.t ?? 0))));
 	const slots = count - 1;

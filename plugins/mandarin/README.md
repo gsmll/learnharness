@@ -4,7 +4,7 @@ Mandarin from zero, simplified script, built around a daily loop the core loop l
 
 - **One door: Today's plan**. Reviews due, five new chunks, the next scene in Challenge, a two-minute tone warm-up aimed at your own confusions, and a real-world mission. Due/new counts sit on the tab bar. A six-screen first run asks your goal, the microphone, a ten-second glide, optional downloads with sizes, and three tone-perception questions before it opens the first scene.
 - **Mastery that decays**: every item has an FSRS-6 card *per skill channel* (`recognize`, `read`, `hear`, `say`, `write`, `respond`), so "I can read it", "I can say it" and "I can answer in this situation" are tracked separately. Every retrieval — Today, Journey Challenge, Say it, drills, the tone problem, a Converse debrief, a mission voice-dump — writes one evidence event; only true retrievals move FSRS, exposure stays a counter.
-- **Embodied feedback**: macOS text-to-speech for listening, and microphone pitch tracking (YIN) drawn over the target Chao tone contour. Scoring is local: no audio leaves the machine and no cloud model is involved. A small phoneme CTC model is an optional explicit download; sounds and tones are two separate verdicts, and a confidently wrong tone can never pass.
+- **Embodied feedback**: macOS text-to-speech for listening, and microphone pitch tracking (YIN) drawn over the target Chao tone contour. Scoring is local: no audio leaves the machine and no cloud model is involved. A small phoneme CTC model is an optional explicit download; sounds and tones are two separate verdicts, and a tone is failed only when the pitch confidently contradicts the target.
 - **A situation RPG that starts standing up**: a day-1 micro-chain (first day, first words), then real-life chains (airport, food, metro, a new friend, a market, a pharmacy, a phone booking, a BJJ gym). Each later chain asks for an 8–12 chunk pre-teach that goes into the normal new-item queue. Each step shows what you can say and why, what not to say, and a weighted set of things you might hear back — including fast speech and not being understood. Explore rewinds and auditions other replies; Challenge hides the options until you type (tones required in pinyin) or dictate.
 - **Listening before reading**: Journey and Converse lines start as audio, then gist, hanzi, pinyin and English, one layer at a time. Pinyin fades as the `read` card becomes stable; Challenge keeps the English behind an explicit click.
 - **A conversation partner that stays inside what you know**, followed by a debrief worker that finds your errors and judges your gist guesses. Finish a chain and a mission sends you into the world; after you do it (or after a tutor session), voice-dump what happened and a worker turns it into passes, lapses and new items.
@@ -116,20 +116,25 @@ can discuss the recording through `mandarin_check_pronunciation`.
 - **Sounds.** Recognized hanzi are normalised to simplified, segmented with the dictionary, converted to
   pinyin, and aligned to the target by dynamic programming. The recognised character identity and the
   initial/final comparison are the primary verdict; an extra recognised syllable fails the line. When
-  the phoneme model is installed, its speaker-independent CTC margin is reported per syllable and can
-  reject a syllable the language model repaired from context, but it never overrules a clear ASR
-  disagreement by itself. Each target syllable reports a specific contrast hint.
+  the phoneme model is installed, its CTC margin is reported per syllable and can reject a syllable the
+  language model repaired from context, but it never overrules a clear ASR disagreement by itself. A
+  recognised substitution of the word (会塌的 heard as 会他的) fails sounds unless the phoneme model
+  clearly confirms the target; common spelling variants such as 他/她 are exempt. Each target syllable
+  reports a specific contrast hint.
 - **Tones come from pitch, not ASR.** Whisper's tone marks are its language model's guess. The YIN
-  contour is split per syllable and **z-scored over the whole utterance**, so the same shape works for a
-  deep and a high voice. Shape features (start/end height above the syllable minimum, slope, curvature,
-  the dip and its position, the final rise) are checked against the sandhi-applied surface tone and the
-  citation tone. A model-voice contour can break a tie, but not override a clear direction
-  contradiction. A decline at the end of a phrase, a half-third, a question-final second tone and an
-  emphatic level tone are marked “couldn't judge” instead of wrong.
+  contour is split per syllable from the phoneme CTC alignment (or energy/voicing when that model is
+  absent), the phrase's gradual declination is removed, and the result is **z-scored over the whole
+  utterance**, so the same shape works for a deep and a high voice. Shape features (start/end height
+  above the syllable minimum, slope, curvature, the dip and its position, the final rise) are checked
+  against the sandhi-applied surface tone and the citation tone; either reading is accepted. A
+  half-third before another tone, a reduced fourth after a low tone, a question-final second tone and a
+  mildly moving neutral tone are accepted, not failed.
 - **Two verdicts, not one score.** **Sounds** asks whether every target syllable's segments were heard
   and no extra syllable was added. **Tones** asks whether every syllable has a contour and none
   confidently contradicts its target. They are shown as separate badges. `pass` requires score ≥ 70,
-  intelligibility ≥ 60, **and both verdicts**. A failed tone can never produce “Clear!” or suggest Good;
+  intelligibility ≥ 60, **and both verdicts**. A pass says “Understood” and that no sound or tone was
+  clearly wrong, not that every tone was right: the tone check is lenient (see below). A failed tone never
+  passes or suggests Good;
   a genuinely uncertain syllable is never reported as a confident fail. When no contour is available the
   tones badge says “not scored” instead of red.
 - **Honest output.** Low whisper token confidence, an uncalibrated range, uncertain syllables or missing
@@ -141,13 +146,23 @@ can discuss the recording through `mandarin_check_pronunciation`.
   CTC model (~242 MB). No implicit download, no URL from the renderer. `whisper-cli` itself is a
   separate install (`brew install whisper-cpp`).
 
-Calibration is on macOS reference voices; the acceptance run uses speakers that are never references:
-gTTS, leave-one-macOS-voice-out, and 0.8×/1.2× rate variants. On held-out **gTTS** the current scorer
-passes 27/30 correct lines, catches 20/23 wrong tones and 8/11 wrong segments, and says “couldn't
-judge” on 1/30. The leave-one-out macOS rows are lower because whisper itself mishears several
-non-Tingting macOS TTS voices before scoring (e.g. `say -v Shelley "苹果"` transcribes as 如果); the
-speaker-by-speaker table and that reproduction are in [`docs/speech.md`](docs/speech.md). TTS is still
-not a human benchmark; noise, names and code-switching remain honest but sometimes harsh.
+Calibration uses speakers that are never references: **gTTS**, leave-one-macOS-voice-out, and
+0.8×/1.2× rate variants. Real human speech is a separate, larger validation set: 229 recordings from
+20 native speakers (Tatoeba plus AISHELL-3, split by speaker). The current scorer passes **93/109
+(85.3%)** of the human test split and marks 17.4% uncertain. On held-out **gTTS** it passes 28/30
+correct lines, catches 4/23 wrong tones and 6/11 wrong segments.
+
+A third set measures the learner's actual failure: **human-voice tone swaps**. `scripts/speech-probes.ts`
+re-synthesises one syllable of each human recording with another citation tone in the same voice
+(WORLD), keeping the rest, the duration and the intensity. The tone target is not met: on the test
+speakers, only 34/225 attempts fail (15.1%), and 21/225 target tones are confidently wrong; short
+1–4-syllable targets are 6/23 (26.1%). The native-first operating point is therefore **still too
+lenient for learner errors**, and the gap is documented, with the per-kind/per-length tables, the
+probe method, the operating point and the exact train/test protocol, in
+[`docs/speech.md`](docs/speech.md). The Say-it widget now also shows a non-failing
+`sounded closer to tone N` hint when a passing syllable leans towards another tone. Do not describe
+the check as speaker-independent or as catching learner tone errors: native acceptance is validated,
+but the human-voice error targets are not met.
 
 ### Item model
 
@@ -247,7 +262,7 @@ No real model calls were made; the microphone prompt could not be granted in the
 - The native-session instructions, tools and the `mandarin_tone` problem renderer were not run in a real teaching/practice session; registration succeeds at activation.
 - Mic scoring was verified on synthetic signals, not human voices; thresholds (silence RMS, 3-semitone calibration minimum, scoring tolerances) may need tuning. Phrase scoring splits the contour evenly per syllable and does not detect syllable boundaries.
 - TTS speaks bare syllables through an exemplar character, so isolated-syllable intonation is approximate.
-- Pronunciation checking is benchmarked on macOS TTS, not human learners. Passing thresholds (70) and confidence bands are plausible but not tuned on real recordings; whisper's token timings are coarser than phoneme boundaries. Names, code-switching and noise will produce honest but sometimes harsh mis-hearings.
+- Pronunciation checking is validated on real **native** recordings (229 clips, 20 speakers), on the same recordings with one syllable re-synthesised to a wrong tone, and on TTS minimal pairs. No non-native learner speech has been tested. Native acceptance is 85.3% on the human test split; human-voice tone swaps (34/225 attempts), gTTS wrong tones (4/23) and gTTS wrong segments (6/11) are under-caught. Names, code-switching, whisper errors and accents still produce honest but sometimes harsh mis-hearings.
 - Speech checking needs `whisper-cli` and a downloaded model; without them the panel says so and the rest of the plugin works unchanged.
 - Dictation uses the host's language setting (see core patches in `fork/FORK.md`).
 

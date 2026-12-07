@@ -99,8 +99,12 @@ export function fixOctaveJumps(semitones: number[]): number[] {
 		let value = st;
 		const prev = [...out].reverse().find(Number.isFinite);
 		if (prev !== undefined) {
-			while (value - prev > 10.5) value -= 12;
-			while (prev - value > 10.5) value += 12;
+			// Fold only a near-octave jump. A wider interval is a real tone transition: a high
+			// level tone followed by a low third tone can span 13–16 semitones in a wide voice,
+			// and folding it would turn the low tone into a high one.
+			const delta = value - prev;
+			if (delta > 10.5 && delta < 13.5) value -= 12;
+			else if (delta < -10.5 && delta > -13.5) value += 12;
 		}
 		out.push(value);
 	}

@@ -22,7 +22,9 @@ test("in-sample TTS homophone diagnostic (not a generalisation test)", { skip: !
 	const { summary } = await runRegression({ json });
 	assert.ok(summary.tonePairs >= 10, `tone pairs: ${summary.tonePairs}`);
 	assert.ok(summary.segmentPairs >= 5, `segment pairs: ${summary.segmentPairs}`);
-	assert.ok(summary.toneRate >= 0.65, `wrong tones caught ${(summary.toneRate * 100).toFixed(1)}% (${summary.toneCaught}/${summary.tonePairs})`);
-	assert.ok(summary.segmentRate >= 0.6, `wrong segments caught ${(summary.segmentRate * 100).toFixed(1)}% (${summary.segmentCaught}/${summary.segmentPairs})`);
-	assert.ok(summary.correctRate >= 0.45, `correct lines passed ${(summary.correctRate * 100).toFixed(1)}% (${summary.correctPass}/${summary.n})`);
+	// In-sample diagnostic only. The current operating point prefers native acceptance, so the wrong
+	// tone/segment catches are lower than the old strict scorer; these floors catch regressions.
+	assert.ok(summary.toneRate >= 0.12, `wrong tones caught ${(summary.toneRate * 100).toFixed(1)}% (${summary.toneCaught}/${summary.tonePairs})`);
+	assert.ok(summary.segmentRate >= 0.4, `wrong segments caught ${(summary.segmentRate * 100).toFixed(1)}% (${summary.segmentCaught}/${summary.segmentPairs})`);
+	assert.ok(summary.correctRate >= 0.6, `correct lines passed ${(summary.correctRate * 100).toFixed(1)}% (${summary.correctPass}/${summary.n})`);
 });

@@ -233,7 +233,7 @@ export function registerSpeech(ctx: PluginBackendContext, options: RegisterSpeec
 		const result = scoreAttempt({
 			target,
 			recognition: { text: lexicon.normalize(recognition.text), tokens: recognition.tokens },
-			pitch: contour && range ? { levels: contour.levels, startSeconds: contour.startSeconds, endSeconds: contour.endSeconds, calibrated: !!calibrated } : null,
+			pitch: contour && range ? { levels: contour.levels, voiced: contour.voiced, startSeconds: contour.startSeconds, endSeconds: contour.endSeconds, calibrated: !!calibrated } : null,
 			syllabify: hanzi => lexicon.syllabify(hanzi),
 			acoustic,
 			references: references?.map(item => item.contours) ?? null,

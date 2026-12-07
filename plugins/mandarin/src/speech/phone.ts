@@ -162,6 +162,140 @@ export interface PhoneSyllableEvidence {
 	all: number | null;
 	initialBest: string | null;
 	finalBest: string | null;
+	/** CTC-aligned syllable window in seconds, when the labels were found in the audio. */
+	startSeconds: number | null;
+	endSeconds: number | null;
+	/** Mean log posterior along the aligned path for this syllable's phones. */
+	confidence: number | null;
+}
+
+export interface PhoneSpan { label: string; start: number; end: number }
+
+export interface PhoneAlignment {
+	/** One window per target syllable, in seconds. */
+	windows: { start: number; end: number }[];
+	spans: PhoneSpan[];
+	/** Mean log posterior along the Viterbi path (higher is a better match). */
+	confidence: number;
+	frameSeconds: number;
+}
+
+/** Viterbi forced alignment of a label sequence against CTC frame posteriors.
+ *
+ * The state graph is the standard CTC graph (blank, label, blank, …). Returns the frame span of each
+ * emitted label. Ties prefer staying on the current state, which keeps a repeated label from being
+ * split by a spurious blank. Returns null when a label is never emitted: the audio does not contain
+ * the target sequence, so its boundaries would be invented.
+ */
+export function alignLabels(logp: Float32Array, frames: number, classes: number, labels: readonly number[], audioSeconds = 0): PhoneAlignment | null {
+	if (!labels.length || frames < 2 || audioSeconds <= 0) return null;
+	const states = labels.length * 2 + 1;
+	const NEG = -1e30;
+	let previous = new Float64Array(states).fill(NEG);
+	previous[0] = logp[0]!;
+	previous[1] = logp[labels[0]!]!;
+	const back = new Int8Array(frames * states).fill(0);
+	for (let frame = 1; frame < frames; frame++) {
+		const current = new Float64Array(states).fill(NEG);
+		const row = frame * classes;
+		for (let state = 0; state < states; state++) {
+			const label = state & 1 ? labels[(state - 1) >> 1]! : 0;
+			let best = previous[state]!;
+			let step = 0;
+			if (state > 0 && previous[state - 1]! > best) { best = previous[state - 1]!; step = 1; }
+			if (state >= 2 && (state & 1) === 1 && labels[(state - 1) >> 1] !== labels[(state >> 1) - 1] && previous[state - 2]! > best) {
+				best = previous[state - 2]!; step = 2;
+			}
+			if (best !== NEG) current[state] = best + logp[row + label]!;
+			back[frame * states + state] = step;
+		}
+		previous = current;
+	}
+	let last = -1, best = NEG;
+	for (let state = Math.max(0, states - 2); state < states; state++) {
+		if (previous[state]! > best) { best = previous[state]!; last = state; }
+	}
+	if (last < 0 || !Number.isFinite(best)) return null;
+	const path = new Int32Array(frames);
+	let state = last;
+	for (let frame = frames - 1; frame >= 0; frame--) {
+		path[frame] = state;
+		if (frame > 0) state -= back[frame * states + state]!;
+	}
+	const starts = new Int32Array(labels.length).fill(-1);
+	const ends = new Int32Array(labels.length).fill(-1);
+	const bestEmission = new Float32Array(labels.length).fill(NEG);
+	let emitted = 0;
+	let sum = 0;
+	for (let frame = 0; frame < frames; frame++) {
+		const current = path[frame]!;
+		sum += logp[frame * classes + (current & 1 ? labels[(current - 1) >> 1]! : 0)]!;
+		if (current & 1) {
+			const label = (current - 1) >> 1;
+			if (starts[label]! < 0) { starts[label] = frame; emitted++; }
+			ends[label] = frame;
+			bestEmission[label] = Math.max(bestEmission[label]!, logp[frame * classes + labels[label]!]!);
+		}
+	}
+	if (emitted < labels.length) return null;
+	// A forced path can satisfy a label by emitting it on a frame where another class dominates (the
+	// audio simply does not contain that phone). Do not invent a window from such a label.
+	if (bestEmission.some(value => value < Math.log(0.08))) return null;
+	const frameSeconds = audioSeconds / frames;
+	const spans: PhoneSpan[] = labels.map((label, index) => ({ label: IPA_TOKENS[label] ?? String(label), start: starts[index]! * frameSeconds, end: (ends[index]! + 1) * frameSeconds }));
+	return { windows: [], spans, confidence: sum / frames, frameSeconds };
+}
+
+/** Align each syllable's phone sequence and return one speech window per syllable.
+ * A syllable with no emitted phone (or an inverted span) returns null for the whole alignment so the
+ * caller can fall back to energy windows rather than cut the contour at an invented boundary. */
+export function alignPhoneWindows(logp: Float32Array, frames: number, classes: number, pinyin: readonly string[], audioSeconds: number, lagSeconds = 0.055): { windows: { start: number; end: number }[]; confidence: number } | null {
+	const syllables = pinyin.map(ipaSyllable);
+	const labels = syllables.flatMap(item => item.phones.map(phone => IPA_ID.get(phone)!)).filter(value => value !== undefined);
+	if (!labels.length) return null;
+	const alignment = alignLabels(logp, frames, classes, labels, audioSeconds);
+	if (!alignment) return null;
+	// A CTC label is often emitted in one peaky frame, even for a long vowel. The phone occupies the
+	// blank frames around that peak too, so boundaries come from the midpoints between label centres;
+	// using the emission span alone would give every syllable a 20–40 ms window.
+	//
+	// Tone lives on the final (the vowel), not the initial. Boundaries are placed between the *final*
+	// centres of neighbouring syllables: a boundary placed between initial consonants can put the
+	// previous syllable's vowel tail inside the next window, which reads as a false opposite contour
+	// (a rising tail making the following fourth tone look like a rise).
+	const centres: number[] = [];
+	const finalRanges: { first: number; last: number }[] = [];
+	let cursor = 0;
+	for (const syllable of syllables) {
+		const count = syllable.phones.length;
+		const spans = alignment.spans.slice(cursor, cursor + count);
+		cursor += count;
+		if (spans.length !== count) return null;
+		for (const span of spans) centres.push((span.start + span.end) / 2);
+		const first = centres.length - count + syllable.initialPhones.length;
+		finalRanges.push({ first, last: centres.length - 1 });
+	}
+	// CTC peaks sit at the start of a vowel, so a boundary between peaks cuts into the previous
+	// syllable's vowel. Tone is carried by the final, so take a window around the final-phone centres
+	// themselves and leave a margin for the vowel's second half; the previous syllable's tail is then
+	// outside the window instead of masquerading as the next tone's onset.
+	const windows: { start: number; end: number }[] = [];
+	for (let index = 0; index < finalRanges.length; index++) {
+		const range = finalRanges[index]!;
+		if (!(range.last >= range.first)) return null;
+		// A margin around the final's peak, clamped at the midpoint to the neighbouring final. Without
+		// the clamp a long margin can swallow the first half of the next syllable, and a falling next
+		// tone makes a rising target look like a fall.
+		const neighbourBefore = index === 0 ? 0 : (centres[finalRanges[index - 1]!.last]! + centres[range.first]!) / 2;
+		const neighbourAfter = index === finalRanges.length - 1 ? audioSeconds : (centres[range.last]! + centres[finalRanges[index + 1]!.first]!) / 2;
+		// Shrink a little at both sides: the CTC peak sits on the vowel onset, and the neighbour's
+		// first pitch movement is often inside the margin. The trim is skipped for very short windows.
+		const start = Math.max(neighbourBefore + (index === 0 ? 0 : 0.02), centres[range.first]! - 0.04);
+		const end = Math.min(neighbourAfter - (index === finalRanges.length - 1 ? 0 : 0.02), centres[range.last]! + 0.09);
+		if (!(end > start + 0.02)) return null;
+		windows.push({ start: Math.max(0, start), end: Math.min(audioSeconds, end) });
+	}
+	return { windows, confidence: alignment.confidence };
 }
 
 export interface PhoneEvidence {
@@ -170,6 +304,56 @@ export interface PhoneEvidence {
 	frames: number;
 	classes: number;
 	latencyMs: number;
+	/** CTC force-aligned syllable windows (seconds), when every label was found. */
+	alignment?: { windows: { start: number; end: number }[]; confidence: number } | null;
+}
+
+/** Per-syllable margins and CTC alignment from precomputed log posteriors.
+ * Pure: the tuner and tests can reuse the acoustic model's output without running ONNX again. */
+export function phoneEvidenceFromLogp(logp: Float32Array, frames: number, classes: number, pinyin: readonly string[], latencyMs = 0, audioSeconds = frames * 0.02, alignmentLag = 0.055): PhoneEvidence | null {
+	const syllables = pinyin.map(ipaSyllable);
+	if (!syllables.length) return null;
+	const labels = syllables.flatMap(item => item.phones.map(phone => IPA_ID.get(phone)!)).filter(value => value !== undefined);
+	if (!labels.length) return null;
+	const target = ctcLogLikelihood(logp, frames, classes, labels) / Math.max(1, frames);
+	const alignment = alignPhoneWindows(logp, frames, classes, pinyin, audioSeconds, alignmentLag);
+	let cursor = 0;
+	const result: PhoneSyllableEvidence[] = [];
+	for (const syllable of syllables) {
+		const ownCount = syllable.phones.length;
+		const ownLabels = syllable.phones.map(phone => IPA_ID.get(phone)!).filter(value => value !== undefined);
+		const before = labels.slice(0, cursor);
+		const after = labels.slice(cursor + ownCount);
+		let initialBest: string | null = null, finalBest: string | null = null;
+		let initialMargin: number | null = null, finalMargin: number | null = null;
+		const consider = (phones: string[], name: string, kind: "initial" | "final") => {
+			const ids = phones.map(phone => IPA_ID.get(phone)!).filter(value => value !== undefined);
+			if (!ids.length || ids.join(",") === ownLabels.join(",")) return;
+			const score = ctcLogLikelihood(logp, frames, classes, [...before, ...ids, ...after]) / Math.max(1, frames);
+			const margin = target - score;
+			if (kind === "initial" && (initialMargin === null || margin < initialMargin)) { initialMargin = margin; initialBest = name; }
+			if (kind === "final" && (finalMargin === null || margin < finalMargin)) { finalMargin = margin; finalBest = name; }
+		};
+		if (syllable.initial) {
+			for (const alternative of INITIAL_COMPETITORS[syllable.initial] ?? []) {
+				const phones = [INITIAL_IPA[alternative]!, ...syllable.finalPhones];
+				consider(phones, alternative, "initial");
+			}
+		}
+		for (const alternative of FINAL_COMPETITORS[syllable.final.replace(/r$/, "")] ?? []) {
+			const finalPhones = FINAL_IPA[alternative] ?? [alternative];
+			consider([...syllable.initialPhones, ...finalPhones], alternative, "final");
+		}
+		const all = initialMargin === null ? finalMargin : finalMargin === null ? initialMargin : Math.max(initialMargin, finalMargin);
+		const window = alignment?.windows[result.length] ?? null;
+		result.push({
+			syllable: syllable.syllable, initial: initialMargin, final: finalMargin, all, initialBest, finalBest,
+			startSeconds: window?.start ?? null, endSeconds: window?.end ?? null,
+			confidence: window ? alignment!.confidence : null,
+		});
+		cursor += ownCount;
+	}
+	return { syllables: result, frames, classes, latencyMs, alignment };
 }
 
 export interface PhoneScoreOptions { pinyin: readonly string[]; samples: Float32Array; sampleRate?: number }
@@ -291,44 +475,9 @@ export class PhoneModel {
 	/** Per-syllable CTC likelihood margins against minimal-pair competitors. */
 	async evidence(options: PhoneScoreOptions): Promise<PhoneEvidence | null> {
 		const started = performance.now();
-		const syllables = options.pinyin.map(ipaSyllable);
-		if (!syllables.length) return null;
 		const { logp, frames, classes } = await this.logPosteriors(options.samples);
-		const labels = syllables.flatMap(item => item.phones.map(phone => IPA_ID.get(phone)!)).filter(value => value !== undefined);
-		if (!labels.length) return null;
-		const target = ctcLogLikelihood(logp, frames, classes, labels) / Math.max(1, frames);
-		let cursor = 0;
-		const result: PhoneSyllableEvidence[] = [];
-		for (const syllable of syllables) {
-			const ownCount = syllable.phones.length;
-			const ownLabels = syllable.phones.map(phone => IPA_ID.get(phone)!).filter(value => value !== undefined);
-			const before = labels.slice(0, cursor);
-			const after = labels.slice(cursor + ownCount);
-			let initialBest: string | null = null, finalBest: string | null = null;
-			let initialMargin: number | null = null, finalMargin: number | null = null;
-			const consider = (phones: string[], name: string, kind: "initial" | "final") => {
-				const ids = phones.map(phone => IPA_ID.get(phone)!).filter(value => value !== undefined);
-				if (!ids.length || ids.join(",") === ownLabels.join(",")) return;
-				const score = ctcLogLikelihood(logp, frames, classes, [...before, ...ids, ...after]) / Math.max(1, frames);
-				const margin = target - score;
-				if (kind === "initial" && (initialMargin === null || margin < initialMargin)) { initialMargin = margin; initialBest = name; }
-				if (kind === "final" && (finalMargin === null || margin < finalMargin)) { finalMargin = margin; finalBest = name; }
-			};
-			if (syllable.initial) {
-				for (const alternative of INITIAL_COMPETITORS[syllable.initial] ?? []) {
-					const phones = [INITIAL_IPA[alternative]!, ...syllable.finalPhones];
-					consider(phones, alternative, "initial");
-				}
-			}
-			for (const alternative of FINAL_COMPETITORS[syllable.final.replace(/r$/, "")] ?? []) {
-				const finalPhones = FINAL_IPA[alternative] ?? [alternative];
-				consider([...syllable.initialPhones, ...finalPhones], alternative, "final");
-			}
-			const all = initialMargin === null ? finalMargin : finalMargin === null ? initialMargin : Math.max(initialMargin, finalMargin);
-			result.push({ syllable: syllable.syllable, initial: initialMargin, final: finalMargin, all, initialBest, finalBest });
-			cursor += ownCount;
-		}
-		return { syllables: result, frames, classes, latencyMs: Math.round(performance.now() - started) };
+		const result = phoneEvidenceFromLogp(logp, frames, classes, options.pinyin, Math.round(performance.now() - started), options.samples.length / (options.sampleRate ?? 16_000));
+		return result;
 	}
 }
 

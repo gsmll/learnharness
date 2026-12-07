@@ -28,6 +28,8 @@ export interface AsrText { text: string; tokens?: AsrToken[] }
 export interface PitchInfo {
 	/** Chao levels over the voiced part of the recording, equal time spacing. */
 	levels: number[];
+	/** True where the matching `levels` sample came from a voiced frame, not gap interpolation. */
+	voiced?: boolean[];
 	/** Seconds in the recording where `levels[0]` and the last sample sit. */
 	startSeconds: number;
 	endSeconds: number;
@@ -55,6 +57,8 @@ export interface ScoreInput {
 	extraHeard?: number;
 	/** Acoustic DTW score against the model voice, one 0–100 score per target syllable. */
 	acousticScores?: number[] | null;
+	/** Set false for diagnosis: compare raw z contours without removing phrase declination. */
+	detrend?: boolean;
 }
 
 export interface SoundCheck { target: string; heard: string | null; ok: boolean; hint?: string }
@@ -74,6 +78,16 @@ export interface ToneCheck {
 	shadowPass: boolean;
 	/** The contour was too short, weak or ambiguous to judge confidently. */
 	uncertain: boolean;
+	/** 0–1 confidence in the contradiction, when there was one. */
+	confidence: number;
+	/** Voiced fraction of the window (diagnostics). */
+	voicedRatio?: number;
+	/** Whether the window was too weak/contaminated to fail on (diagnostics). */
+	weak?: boolean;
+	/** Soft, non-failing hint that the contour leaned toward another tone. */
+	hint: Tone | null;
+	/** Verdict at the unshifted aligned window, before offset rescue (diagnostics). */
+	primary?: { pass: boolean; uncertain: boolean; confidence: number; reasons: string[]; strengths: number[] };
 	/** Shape features after per-utterance z-scoring (diagnostics and tests). */
 	features: ToneFeatures | null;
 	feedback: string[];
@@ -234,6 +248,16 @@ export const NEAR_FINALS: Record<string, true> = {
 	"ian/iang": true, "uan/uang": true, "i/ü": true, "ao/ou": true, "ai/ei": true,
 };
 
+/** Character pairs the recogniser freely swaps because they are pronounced identically. A swap inside
+ * one of these groups is a spelling/ASR choice, not a sound error. Anything else (会塌的 heard as
+ * 会他的) is a different word and needs the phoneme model to confirm the target before sounds pass. */
+const HOMOPHONE_GROUPS = ["他她它", "的得地", "在再", "做作", "那哪", "已以", "象像", "帐账", "因应"];
+
+/** Function characters the recogniser swaps freely. A content→function swap (会塌的 heard as 会他的)
+ * is a different word and keeps the strict rule; a content→content homophone (权力 heard as 全力) is
+ * a spelling choice and must not reject a native speaker. */
+const FUNCTION_CHARS = new Set([... "的得地他她它了吗呢吧啊嘛在再和与及或是有我你您这那哪不没很太都也还就才又着过"]);
+
 const SKIP_TARGET = 0.9;
 const SKIP_RECOGNIZED = 0.35;
 
@@ -335,15 +359,41 @@ function withTokenTimes(syllables: RecognizedSyllable[], tokens: AsrToken[] | un
 }
 
 /** Split the contour across syllables. Prefer recognized timing, then interpolate the gaps, then a flat split. */
-export function syllableWindows(count: number, steps: AlignmentStep[], heard: TimedSyllable[], pitch: PitchInfo | null, acoustic?: AcousticSegmentation | null): { start: number; end: number }[] {
+export function syllableWindows(count: number, steps: AlignmentStep[], heard: TimedSyllable[], pitch: PitchInfo | null, acoustic?: AcousticSegmentation | null, phoneWindows?: { start: number; end: number }[] | null): { start: number; end: number }[] {
 	if (!pitch || count === 0) return [];
 	const total = pitch.endSeconds - pitch.startSeconds;
 	if (total <= 0) return [];
-	if (acoustic && acoustic.windows.length === count) {
-		return acoustic.windows.map(window => ({
+	const voicedCount = (window: { start: number; end: number }): number => {
+		if (!pitch.voiced?.length) return Math.round((window.end - window.start) * 100);
+		const from = Math.max(0, Math.round(((window.start - pitch.startSeconds) / total) * (pitch.voiced.length - 1)));
+		const to = Math.min(pitch.voiced.length, Math.round(((window.end - pitch.startSeconds) / total) * (pitch.voiced.length - 1)) + 1);
+		let found = 0;
+		for (let index = from; index < to; index++) if (pitch.voiced[index]) found++;
+		return found;
+	};
+	// A syllable whose aligned window caught a consonant has no pitch samples. Widen it a little at a
+	// time (never past the neighbouring window centres) until it contains voiced pitch; interpolation
+	// across a whole syllable is not evidence.
+	const ensureVoiced = (windows: { start: number; end: number }[]): { start: number; end: number }[] => windows.map((window, index) => {
+		let candidate = { ...window };
+		const low = index > 0 ? (windows[index - 1]!.start + windows[index - 1]!.end) / 2 : pitch.startSeconds;
+		const high = index + 1 < windows.length ? (windows[index + 1]!.start + windows[index + 1]!.end) / 2 : pitch.endSeconds;
+		for (let step = 0; step < 5 && voicedCount(candidate) < 3; step++) {
+			candidate = { start: Math.max(low, candidate.start - 0.02), end: Math.min(high, candidate.end + 0.02) };
+		}
+		return candidate;
+	});
+	if (phoneWindows && phoneWindows.length === count) {
+		return ensureVoiced(phoneWindows.map(window => ({
 			start: Math.max(pitch.startSeconds, Math.min(pitch.endSeconds, window.start)),
 			end: Math.max(pitch.startSeconds + 0.02, Math.min(pitch.endSeconds, window.end)),
-		}));
+		})));
+	}
+	if (acoustic && acoustic.windows.length === count) {
+		return ensureVoiced(acoustic.windows.map(window => ({
+			start: Math.max(pitch.startSeconds, Math.min(pitch.endSeconds, window.start)),
+			end: Math.max(pitch.startSeconds + 0.02, Math.min(pitch.endSeconds, window.end)),
+		})));
 	}
 	const anchors = new Map<number, { start: number; end: number }>();
 	for (const step of steps) {
@@ -356,8 +406,6 @@ export function syllableWindows(count: number, steps: AlignmentStep[], heard: Ti
 	const sorted = [...anchors.entries()].sort((a, b) => a[0] - b[0]);
 	const anchorStart = Math.min(...sorted.map(([, window]) => window.start));
 	const anchorEnd = Math.max(...sorted.map(([, window]) => window.end));
-	// Token times often cover only the decoded part of a clip, not the whole phrase. If they do not span
-	// most of the voiced signal, they would slice the contour in the wrong place; split evenly instead.
 	if (!sorted.length || anchorEnd - anchorStart < total * 0.75) {
 		const size = total / count;
 		return Array.from({ length: count }, (_, i) => ({ start: pitch.startSeconds + i * size, end: pitch.startSeconds + (i + 1) * size }));
@@ -382,17 +430,55 @@ export function syllableWindows(count: number, steps: AlignmentStep[], heard: Ti
 	return windows;
 }
 
-function sliceLevels(pitch: PitchInfo, window: { start: number; end: number }): number[] | null {
+interface PitchSlice { levels: number[]; voiced: boolean[] }
+
+function sliceLevels(pitch: PitchInfo, window: { start: number; end: number }): PitchSlice | null {
 	const total = pitch.endSeconds - pitch.startSeconds;
 	const length = pitch.levels.length;
 	if (total <= 0 || length < 4) return null;
 	const from = Math.max(0, Math.min(length - 1, Math.round(((window.start - pitch.startSeconds) / total) * (length - 1))));
 	const to = Math.max(from + 2, Math.min(length, Math.round(((window.end - pitch.startSeconds) / total) * (length - 1)) + 1));
 	if (to - from < 4) return null;
-	return pitch.levels.slice(from, to);
+	return {
+		levels: pitch.levels.slice(from, to),
+		voiced: pitch.voiced ? pitch.voiced.slice(from, to) : Array(to - from).fill(true),
+	};
+}
+
+/** Remove the utterance's declination before comparing syllable shapes.
+ *
+ * F0 drifts down across a phrase; without removing it, the same lexical tone looks like a different
+ * contour at the start and the end of a long sentence. The trend is fitted to syllable means (not to
+ * the samples inside a syllable, which are the tone we want to keep), robustly, and capped so a short
+ * high-low alternation is not flattened. Two-syllable utterances are left alone: a line through two
+ * points would delete the very height contrast the tones carry.
+ */
+function detrend(contours: (number[] | null)[], centres: number[]): (number[] | null)[] {
+	const usable = contours.flatMap((contour, index) => contour ? [{ index, centre: centres[index] ?? index, mean: mean(contour) }] : []);
+	if (usable.length < 3) return contours;
+	const slopes: number[] = [];
+	for (let i = 0; i < usable.length; i++) {
+		for (let j = i + 1; j < usable.length; j++) {
+			const dx = usable[j]!.centre - usable[i]!.centre;
+			if (Math.abs(dx) > 1e-6) slopes.push((usable[j]!.mean - usable[i]!.mean) / dx);
+		}
+	}
+	slopes.sort((a, b) => a - b);
+	const raw = slopes[Math.floor(slopes.length / 2)] ?? 0;
+	// A declination steeper than ~1.5 z per second is not credible for a short phrase.
+	const slope = Math.max(-1.5, Math.min(1.5, raw));
+	if (Math.abs(slope) < 0.08) return contours;
+	const pivot = mean(usable.map(item => item.centre));
+	return contours.map((contour, index) => contour ? contour.map(value => value - slope * ((centres[index] ?? index) - pivot)) : null);
 }
 
 const mean = (values: number[]): number => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
+
+/** Nearest-source resample of a boolean mask. */
+function resampleMask(values: boolean[], points: number): boolean[] {
+	if (!values.length) return Array(points).fill(false);
+	return Array.from({ length: points }, (_, i) => values[Math.round((i * (values.length - 1)) / Math.max(1, points - 1))]!);
+}
 
 /** Z-score every non-null contour against the mean and spread of the whole utterance. */
 function zScoreContours(contours: (number[] | null)[]): (number[] | null)[] {
@@ -413,7 +499,7 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 	const heard = withTokenTimes(input.syllabify(normalized), input.recognition.tokens);
 	const heardParsed = heard.map(item => (item.pinyin ? parseSyllable(item.pinyin) : null));
 	const steps = alignSyllables(targetParsed, heardParsed);
-	const windows = syllableWindows(pinyin.length, steps, heard, input.pitch ?? null, input.acoustic);
+	const windows = syllableWindows(pinyin.length, steps, heard, input.pitch ?? null, input.acoustic, input.phone?.alignment?.windows ?? null);
 	const targetChars = [...input.target.hanzi].filter(ch => CJK_ONLY.test(ch));
 	const heardChars = [...normalized].filter(ch => CJK_ONLY.test(ch));
 	const overlap = lcsLength(targetChars, heardChars) / Math.max(1, targetChars.length);
@@ -422,13 +508,22 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 	const feedback: string[] = [];
 	const referenceSets = input.references ?? (input.reference ? [input.reference] : []);
 	// Keep the Chao-level contours for the plot, and a per-utterance z-score version for scoring.
-	const rawLearners = pinyin.map((_, index) => {
+	// A phone boundary is approximate; score the syllable at three small offsets and accept the best
+	// consistent reading. A correct tone survives one offset that catches its vowel; a wrong tone does
+	// not become the target at any offset.
+	const offsets = [0, -0.035, 0.035];
+	const sliceSets = offsets.map(offset => pinyin.map((_, index) => {
 		const window = windows[index];
 		if (!input.pitch || !window) return null;
-		const levels = sliceLevels(input.pitch, window);
-		return levels ? resample(levels, 24) : null;
-	});
-	const zLearners = zScoreContours(rawLearners);
+		return sliceLevels(input.pitch, { start: Math.max(input.pitch.startSeconds, window.start + offset), end: Math.min(input.pitch.endSeconds, window.end + offset) });
+	}));
+	const rawSets = sliceSets.map(slices => slices.map(slice => slice ? resample(slice.levels, 24) : null));
+	const voicedSets = sliceSets.map(slices => slices.map(slice => slice ? resampleMask(slice.voiced, 24) : null));
+	const centres = windows.map(window => (window.start + window.end) / 2);
+	const zSets = rawSets.map(raw => zScoreContours(input.detrend === false ? raw : detrend(raw, centres)));
+	const rawLearners = rawSets[0]!;
+	const learnerVoiced = voicedSets[0]!;
+	const zLearners = zSets[0]!;
 	const zReferences = referenceSets.map(set => zScoreContours((set ?? []).map(contour => contour ? resample(contour, 24) : null)));
 	for (let i = 0; i < pinyin.length; i++) {
 		const targetParsedSyllable = targetParsed[i] ?? null;
@@ -472,8 +567,23 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 		const notes: string[] = [];
 		const initialHint = initialOk ? undefined : pairHint(INITIAL_HINTS, targetParsedSyllable?.initial ?? "", effectiveHeard?.initial ?? "");
 		const finalHint = finalOk ? undefined : pairHint(FINAL_HINTS, targetParsedSyllable?.final ?? "", effectiveHeard?.final ?? "");
-		const asrSounds = (identity || (initialOk && finalOk)) && !!heardSyllable;
+		// The recogniser heard a different character. Even when its reading is a perfect homophone,
+		// the transcript cannot confirm the target word (会塌的 heard as 会他的). Only a clearly
+		// positive phoneme-CTC margin may treat the substituted syllable as confirmed; without the
+		// phoneme model a substitution is not a sounds pass.
+		const substituted = !!heardSyllable && !!character && heardSyllable.known && heardSyllable.chars !== character;
+		const phoneConfirmsSubstitution = phoneAll !== null && phoneAll >= 0.12;
+		const heardToneForSounds = heardParsedSyllable?.tone ?? null;
+		const sameTone = heardToneForSounds === null || heardToneForSounds === surface[i]! || heardToneForSounds === tones[i]!;
+		const homophone = !!heardSyllable && HOMOPHONE_GROUPS.some(group => group.includes(character) && group.includes(heardSyllable.chars));
+		// A same-segment substitution whose tone differs is a tone question, not a sound error: the
+		// phones were heard, the recogniser just chose another character. A perfect homophone that is
+		// not a common spelling variant (塌 → 他) is a different word and keeps the stricter rule.
+		const functionSwap = !!heardSyllable && FUNCTION_CHARS.has(character) !== FUNCTION_CHARS.has(heardSyllable.chars);
+		const substitutionNeedsPhone = substituted && initialOk && finalOk && sameTone && !homophone && functionSwap;
+		const asrSounds = !!heardSyllable && (identity || (initialOk && finalOk && !substitutionNeedsPhone) || (substituted && phoneConfirmsSubstitution));
 		if (!heardSyllable) notes.push(`${character || targetDisplay} (${targetDisplay}) was not heard — say it clearly, a little slower.`);
+		else if (substituted && !phoneConfirmsSubstitution) notes.push(`${character || targetDisplay} was heard as ${heardDisplay ?? "a different character"} — the words differ, and the sounds do not confirm ${targetDisplay}; say it once more clearly.`);
 		else if (phoneAll !== null && phoneAll < -0.12) notes.push(`${character || targetDisplay} did not sound like the target syllable (${targetDisplay}); the phoneme model preferred a different initial or final.`);
 		else if (phoneAll !== null && !asrSounds && phoneAll > 0.03) notes.push(`${character || targetDisplay} matched the target sounds but the recogniser heard ${heardDisplay ?? "something else"} — trust the sounds, not the transcript.`);
 		else if (!input.phone && gopRejects && identity) notes.push(`${character || targetDisplay} was recognised as the right word, but the vowel or consonant did not match the target (${targetDisplay}) — the recogniser may have filled it in from context.`);
@@ -486,7 +596,22 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 		const zLearner = zLearners[i] ?? null;
 		if (input.pitch && zLearner) {
 			const duration = window ? Math.max(0, window.end - window.start) : 0;
-			const verdict = scoreTone(zLearner, surface[i]!, context, tones[i]!, duration);
+			const candidates = zSets.flatMap((set, offset) => {
+				const contour = set[i];
+				if (!contour) return [];
+				const mask = voicedSets[offset]?.[i] ?? null;
+				const voicedRatio = mask && mask.length ? mask.filter(Boolean).length / mask.length : 1;
+				return [scoreTone(contour, surface[i]!, context, tones[i]!, duration, {
+					voicing: { ratio: voicedRatio, seconds: duration * voicedRatio },
+					utteranceSyllables: pinyin.length,
+					position: i === pinyin.length - 1 ? "final" : i === 0 ? "initial" : "middle",
+				})];
+			});
+			// Accept the best consistent reading across the offsets: a correct tone survives at least one
+			// window that catches its vowel, while a boundary artefact at one offset is not a reason to
+			// reject a native speaker.
+			const passing = candidates.find(candidate => candidate.pass);
+			const verdict = passing ?? [...candidates].sort((a, b) => b.confidence - a.confidence)[0] ?? scoreTone(zLearner, surface[i]!, context, tones[i]!, duration, { utteranceSyllables: pinyin.length });
 			let reference: number[] | null = null;
 			let shadow: { score: number; correlation: number } | null = null;
 			for (let set = 0; set < zReferences.length; set++) {
@@ -505,12 +630,15 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 			// minimal pair the language model did not repair.
 			const heardTone = heardParsedSyllable?.tone ?? null;
 			const allowedTones = new Set<Tone>([surface[i]!, tones[i]!]);
+			// Whisper's tone marks are a language-model guess; they never decide the pitch verdict. They
+			// are kept only for a note when the pitch itself is also ambiguous.
 			const asrToneMismatch = !!heardSyllable && !!heardParsedSyllable && !!character && heardSyllable.known
 				&& heardSyllable.chars !== character && heardTone !== null && !allowedTones.has(heardTone);
 			// 一 and 不 are written with their citation tone and realised by sandhi; both readings are
 			// acceptable unless the recogniser heard a different character with a different tone.
 			const sandhiParticle = (character === "一" || character === "不") && tones[i] !== surface[i];
-			const uncertain = (verdict.uncertain || sandhiParticle) && !shadowPass && !asrToneMismatch;
+			const anyUncertain = !passing && candidates.some(candidate => candidate.uncertain);
+			const uncertain = (passing ? false : (verdict.uncertain || anyUncertain)) && !shadowPass;
 			// A shadow match can rescue an intonation-shaped realisation, but not a clear direction
 			// contradiction (a level second tone, a level neutral tone, a third tone that falls like a
 			// fourth). Those are the cases where the model voice's own contour is not the best judge.
@@ -518,17 +646,28 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 				reason === "stayed level instead of rising"
 				|| reason === "fell like a fourth tone"
 				|| reason === "carried a full tone instead of staying neutral");
-			const pass = (verdict.pass || (shadowPass && !hardContradiction) || sandhiParticle) && !asrToneMismatch;
-			if (asrToneMismatch) verdict.reasons.push(`the recognizer heard ${heardDisplay ?? "a different syllable"} (tone ${heardTone})`);
+			const pass = verdict.pass || (shadowPass && !hardContradiction) || sandhiParticle;
+			if (asrToneMismatch && !pass) verdict.reasons.push(`the recognizer's tone guess was ${heardTone}, but the pitch decides`);
 			tone = {
 				score: pass ? Math.max(verdict.score, shadow?.score ?? 0) : Math.min(verdict.score, 55),
 				pass, uncertain, heardAs: verdict.heardAs, chao: chaoLabel(surface[i]!, context),
 				contour: rawLearners[i] ?? null, reference, shadowScore: shadow?.score ?? null, shadowPass,
+				confidence: verdict.confidence, voicedRatio: verdict.voicedRatio, weak: verdict.weak, hint: verdict.hint,
+				primary: candidates[0] ? { pass: candidates[0].pass, uncertain: candidates[0].uncertain, confidence: candidates[0].confidence, reasons: candidates[0].reasons, strengths: candidates[0].strengths } : undefined,
 				features: verdict.features, feedback: verdict.reasons,
 			};
 			if (!pass && !uncertain) feedback.push(`${character || targetDisplay}: ${verdict.reasons.join("; ")}.`);
 			else if (!pass && uncertain) feedback.push(`${character || targetDisplay}: I couldn't judge the tone confidently.`);
 			else if (shadowPass && !verdict.pass) feedback.push(`${character || targetDisplay} followed the model voice ✓`);
+		} else if (input.pitch) {
+			// A pitch contour exists but this syllable's aligned window was too short to sample. That is
+			// missing evidence, not evidence of a wrong tone; report it as uncertain rather than failing.
+			tone = {
+				score: 0, pass: false, uncertain: true, heardAs: surface[i]!, chao: chaoLabel(surface[i]!, context),
+				contour: null, reference: null, shadowScore: null, shadowPass: false, confidence: 0.1,
+				features: null, hint: null, feedback: ["the syllable was too short or too weakly voiced to judge the tone"],
+			};
+			feedback.push(`${character || targetDisplay}: I couldn't judge the tone confidently.`);
 		}
 		let soundsOk = asrSounds && (!!input.phone || !gopRejects);
 		let soundsUncertain = false;
@@ -547,8 +686,13 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 				const repairedInitial = !!targetParsedSyllable?.initial && /^(zh|z|ch|c|sh|s|n|l|f|h)$/.test(targetParsedSyllable.initial)
 					&& phoneEvidence?.initial !== null && phoneEvidence?.initial !== undefined && phoneEvidence.initial < -0.02
 					&& phoneAll < 0.06;
-				if (phoneAll < -0.12 || repairedInitial) soundsOk = false;
+				if (phoneAll < -0.12 || (repairedInitial && !identity)) soundsOk = false;
 				else if (identity) soundsSource = "lexicon";
+			} else if (substituted && phoneConfirmsSubstitution) {
+				// A homophone substitution: the transcript is a different word, but the phoneme model
+				// places the target's phones clearly above every competitor. This is the only evidence
+				// that can confirm a syllable the recogniser wrote as another character.
+				soundsOk = true;
 			} else {
 				// The recogniser heard a different segment. Its phone-level confusion is the verdict;
 				// the phoneme margin is reported as supporting evidence, not used to override it.
@@ -584,6 +728,7 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 	const tonesScored = syllables.some(s => s.tone !== null);
 	const tonesPass = syllables.length > 0 && syllables.every(s => s.tone?.pass === true || s.tone?.uncertain === true);
 	const uncertainCount = syllables.filter(s => s.soundsUncertain || s.tone?.uncertain).length;
+	const hintCount = syllables.filter(s => s.tone?.hint).length;
 	const pass = score >= 70 && intelligibility >= 60 && soundsPass && tonesPass;
 
 	const tokenProbabilities = (input.recognition.tokens ?? [])
@@ -612,9 +757,9 @@ export function scoreAttempt(input: ScoreInput): ScoreResult {
 	const summary = !normalized.trim()
 		? "I could not make out any Chinese. Check the microphone level, then try again."
 		: pass
-			? uncertainCount
-				? `Good — the recognizer heard “${normalized}” (${recognizedPinyin}) and the clear syllables matched. I could not judge ${uncertainCount} syllable${uncertainCount === 1 ? "" : "s"} confidently.`
-				: `Clear! The recognizer heard “${normalized}” (${recognizedPinyin}) and every sound and tone matched.`
+			// Native acceptance is validated; catching wrong tones is not (see docs/speech.md). The pass text claims only
+			// what the checker establishes: the words were understood and no tone was clearly wrong.
+			? `Understood — the recognizer heard “${normalized}” (${recognizedPinyin}) and no sound or tone was clearly wrong.${hintCount ? ` Check the ${hintCount === 1 ? "syllable" : `${hintCount} syllables`} marked “sounded closer to…”.` : ""}${uncertainCount ? ` I could not judge ${uncertainCount} syllable${uncertainCount === 1 ? "" : "s"} confidently.` : ""} The tone check is lenient: compare your pitch line with the model's.`
 			: !tonesScored
 				? `Not yet — I could not hear a pitch contour, so the tones were not scored. The recognizer heard “${normalized}”${recognizedPinyin ? ` (${recognizedPinyin})` : ""}; record again with a steady voice.`
 				: !soundsPass
