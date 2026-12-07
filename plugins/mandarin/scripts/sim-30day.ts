@@ -53,7 +53,7 @@ for (let day = 1; day <= days; day++) {
 		const queue = service.queue();
 		if (!queue.entries.length) break;
 		for (const entry of queue.entries) {
-			if (entry.type === "intro") service.introduce(entry.itemId, true);
+			if (entry.type === "intro") service.introduce(entry.itemId, { countsToLimit: true });
 			else service.grade(entry.itemId, entry.channel, 3);
 		}
 		clock = new Date(clock.getTime() + 11 * 60_000);

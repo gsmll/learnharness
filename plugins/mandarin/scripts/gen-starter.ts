@@ -116,7 +116,7 @@ Object.assign(exemplars, { ma5: "吗", ne5: "呢", ba5: "吧", de5: "的", le5: 
 void stripTone;
 
 // ---- schedule: foundation first, then the resequenced words with grammar/sentence/syllable anchors ----
-const words = (WORDS as string[][]).map(([h, p, g, pos], i) => ({
+const words = (WORDS as [string, string, string, string][]).map(([h, p, g, pos], i) => ({
 	h, p, g, pos, rank: i, ...((READINGS as Record<string, string[]>)[h] ? { r: (READINGS as Record<string, string[]>)[h] } : {}),
 }));
 type ScheduleEntry = { k: "foundation" | "word" | "grammar" | "sentence" | "syllable"; key: string };
@@ -131,7 +131,7 @@ for (const f of FOUNDATION as { id: string; kind: string; hanzi?: string; pinyin
 	schedule.push({ k: "foundation", key: f.id });
 }
 let syllableIndex = 0;
-(WORDS as string[][]).forEach(([h], index) => {
+(WORDS as [string, ...string[]][]).forEach(([h], index) => {
 	schedule.push({ k: "word", key: h });
 	for (const id of ((GRAMMAR_AFTER as Record<string, string[]>)[h] ?? [])) {
 		if (!grammarIds.has(id)) throw new Error(`GRAMMAR_AFTER ${h}: unknown grammar ${id}`);
