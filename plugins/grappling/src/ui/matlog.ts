@@ -308,11 +308,11 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
       table.append(body);
       el.append(table);
     }
-    for (const round of r.rounds) {
-      if (!round.steps.length) continue;
-      el.append(h("div", { class: "gr-round" }, h("strong", { text: round.partner ? `Round with ${round.partner}` : "Round" }),
+    r.rounds.forEach((round, index) => {
+      if (!round.steps.length) return;
+      el.append(h("div", { class: "gr-round" }, h("strong", { text: roundTitle(round.partner, index) }),
         h("ol", {}, ...round.steps.map(s => h("li", { text: `${s.position ? itemName(app.graph, s.position) : "?"}${s.action ? ` → ${itemName(app.graph, s.action)}` : ""}: ${s.outcome}${s.note ? ` (${s.note})` : ""}` })))));
-    }
+    });
     if (r.proposals.length) el.append(h("p", { class: "gr-muted", text: `${r.proposals.length} proposed addition(s): see “Proposed additions”.` }));
     return el;
   }
@@ -322,4 +322,13 @@ export function mountMatLog(app: App, container: HTMLElement, signal: AbortSigna
   const offResync = app.ctx.onResync(() => void load());
   void guard(load);
   return () => { alive = false; for (const a of aborts) a.abort(); offNote(); offResync(); composer.dispose(); root.remove(); };
+}
+
+/** "Round 2 · blue belt" from whatever the model put in `partner` ("R2", "Blue belt R1", "Round 3", "Alex"). */
+export function roundTitle(partner: string | undefined, index: number): string {
+  const raw = (partner ?? "").trim();
+  const numbered = /\b(?:r|round)\s*(\d+)\b/i.exec(raw);
+  const who = raw.replace(/\b(?:r|round)\s*\d+\b/gi, "").replace(/^\s*(?:with|vs\.?)\s+/i, "").replace(/\s{2,}/g, " ").trim();
+  const n = numbered ? Number(numbered[1]) : index + 1;
+  return who ? `Round ${n} · ${who}` : `Round ${n}`;
 }
