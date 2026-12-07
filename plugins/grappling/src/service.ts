@@ -8,12 +8,18 @@ import {
 import {
   applyDebrief, confirmProposal, DEBRIEF_INSTRUCTIONS, DEBRIEF_RESULT_SCHEMA, DEBRIEF_WORKER_ID, runDebrief, validateDebriefResult, type DebriefDeps, type DebriefWorkers,
 } from "./debrief.ts";
-import { indexGraph, type GraphIndex } from "./graph.ts";
+import { effectiveLegality, indexGraph, type GraphIndex } from "./graph.ts";
+import { Engine, indexWorld, type ChoiceResult, type EngineEnv, type WorldIndex } from "./rpg/engine.ts";
+import { buildExplainPrompt, EXPLAIN_INSTRUCTIONS, EXPLAIN_RESULT_SCHEMA, EXPLAIN_WORKER_ID, validateExplainResult, type ExplainRequest } from "./rpg/explain.ts";
+import { addRun, newRunRecord, recordChoice, recordVisit, syncRun } from "./rpg/journey.ts";
+import { buildReveal, buildView, situationList, type PlayChoiceResponse, type PlayViewResponse } from "./rpg/view.ts";
+import type { Pose, World } from "./rpg/types.ts";
+import { WORLD } from "./rpg/world/index.ts";
 import { mergeGraph } from "./merged.ts";
 import { computeHoles, microDrills } from "./holes.ts";
 import { applyEvent, applyMark, viewAll, viewOf } from "./mastery.ts";
 import { normalizeSettings, StoreFile } from "./store.ts";
-import type { Clip, EventKind, Mark, MatLogEntry, Settings, SparSession, Store } from "./types.ts";
+import { OPPONENT_LEVELS, type Clip, type EventKind, type Mark, type MatLogEntry, type OpponentLevel, type PlayMode, type RunRecord, type Settings, type SparSession, type Store } from "./types.ts";
 import type { DebriefRecord } from "./debrief.ts";
 
 export interface ServiceHost {
@@ -25,6 +31,8 @@ export interface ServiceHost {
   now(): number;
   onDispose(fn: () => void): void;
   log?(message: string): void;
+  /** Situation world; defaults to the authored `WORLD`. Tests inject a small fixture. */
+  world?: World;
 }
 
 type Input = Record<string, unknown>;
@@ -55,9 +63,11 @@ export class GrapplingService {
   }
   async idle(): Promise<void> { while (this.pending.size) await Promise.allSettled([...this.pending]); }
   readonly deps: ToolDeps;
+  readonly world: WorldIndex;
 
   constructor(readonly host: ServiceHost) {
     this.store = new StoreFile(host.dataDirectory).load();
+    this.world = indexWorld(host.world ?? WORLD);
     this.deps = {
       store: () => this.store.data,
       graph: () => this.graph(),
@@ -96,6 +106,14 @@ export class GrapplingService {
       validateResult: result => validateDebriefResult(result, this.graph()),
     });
     this.host.onDispose(off);
+    const offExplain = this.host.workers.register({
+      id: EXPLAIN_WORKER_ID,
+      instructions: EXPLAIN_INSTRUCTIONS,
+      resultSchema: EXPLAIN_RESULT_SCHEMA as unknown as TSchema,
+      tools: () => [graphQueryTool(this.deps)],
+      validateResult: result => validateExplainResult(result),
+    });
+    this.host.onDispose(offExplain);
   }
 
   private registerSparDefinition(s: SparSession): void {
@@ -152,6 +170,16 @@ export class GrapplingService {
       "clips.list": () => this.data.clips,
       "clips.add": input => this.clipAdd(input),
       "clips.remove": input => this.clipRemove(input),
+      "play.view": input => this.playView(input),
+      "play.start": input => this.playStart(input),
+      "play.choose": input => this.playChoose(input),
+      "play.hesitate": input => this.playHesitate(input),
+      "play.rewind": input => this.playRewind(input),
+      "play.configure": input => this.playConfigure(input),
+      "play.situations": () => situationList(this.data, this.world),
+      "play.pose.save": input => this.playPoseSave(input),
+      "play.pose.reset": input => this.playPoseReset(input),
+      "play.explain": input => this.playExplain(input),
       "tool.query": input => queryGraph(this.deps, obj(input)),
       "tool.mastery": input => masteryReport(this.deps, obj(input)),
       "tool.recordTaught": input => recordTaught(this.deps, obj(input)),
@@ -357,6 +385,138 @@ export class GrapplingService {
     if (s.debrief?.status === "succeeded") throw new Error("This roll has already been debriefed.");
     await this.sparDebrief(s);
     return s;
+  }
+
+  // ---- play (situation RPG) --------------------------------------------------------------------------------------------
+  private engineEnv(): EngineEnv {
+    const ix = this.graph();
+    const now = this.host.now();
+    return {
+      legality: (id, ruleset) => { const item = ix.node.get(id) ?? ix.edge.get(id); return item ? effectiveLegality(ix, item, ruleset) : undefined; },
+      mastery: id => { const m = this.data.mastery[id]; if (!m) return undefined; const v = viewOf(m, now); return { state: v.state, decaying: v.decaying }; },
+    };
+  }
+  private run(id: unknown): RunRecord {
+    const r = this.data.journey.runs.find(x => x.id === id);
+    if (!r) throw new Error("Unknown run. Start a new one.");
+    return r;
+  }
+  private engineFor(run: RunRecord): Engine {
+    const e = Engine.restore(this.world, run, this.engineEnv(), () => this.host.now());
+    e.ruleset = this.data.settings.ruleset;
+    return e;
+  }
+  /** Current run (creating the default one when there is none and the world has a start). */
+  playView(input: unknown): PlayViewResponse {
+    const i = input && typeof input === "object" ? (input as Input) : {};
+    const j = this.data.journey;
+    const id = typeof i.runId === "string" ? i.runId : j.activeRun;
+    const run = j.runs.find(r => r.id === id);
+    const ready = this.world.sit.has(this.world.world.start);
+    if (!run) return { view: null, ready, prefs: j.prefs, world: { situations: this.world.world.situations.length } };
+    return { view: buildView(this.data, this.engineFor(run), run.id, run.startedAt), ready, prefs: j.prefs, world: { situations: this.world.world.situations.length } };
+  }
+  playStart(input: unknown): PlayViewResponse {
+    const i = input && typeof input === "object" ? (input as Input) : {};
+    const j = this.data.journey;
+    const start = typeof i.start === "string" && i.start ? i.start : j.prefs.start ?? this.world.world.start;
+    if (!this.world.sit.has(start)) {
+      if (!this.world.sit.has(this.world.world.start)) throw new Error("The situation world has not been written yet.");
+      throw new Error(`Unknown start situation ${start}.`);
+    }
+    const mode: PlayMode = i.mode === "live" || i.mode === "explore" ? i.mode : j.prefs.mode;
+    const level: OpponentLevel = OPPONENT_LEVELS.find(x => x === i.level) ?? j.prefs.level;
+    const seed = Number.isInteger(i.seed) ? (i.seed as number) : Math.floor(Math.random() * 2 ** 31);
+    const now = this.host.now();
+    const run = newRunRecord({ id: randomUUID(), start, mode, level, ruleset: this.data.settings.ruleset, seed, now });
+    addRun(this.data, run);
+    recordVisit(this.data, start, now);
+    j.prefs = { mode, level, ...(typeof i.start === "string" && i.start && i.start !== this.world.world.start ? { start } : {}) };
+    this.store.save();
+    this.host.emit("play-changed");
+    return this.playView({ runId: run.id });
+  }
+  private finish(run: RunRecord, engine: Engine, evidence: boolean) {
+    syncRun(run, engine, this.host.now());
+    this.store.save();
+    this.host.emit("play-changed");
+    if (evidence) this.host.emit("mastery-changed");
+  }
+  private resolve(input: unknown, act: (e: Engine, i: Input) => ChoiceResult): PlayChoiceResponse {
+    const i = obj(input);
+    const run = this.run(i.runId);
+    const engine = this.engineFor(run);
+    const result = act(engine, i);
+    const now = this.host.now();
+    const recorded = recordChoice(this.data, this.graph(), result, engine.mode, now);
+    if (result.advanced && result.to && result.to.id !== result.from.id) recordVisit(this.data, result.to.id, now);
+    this.finish(run, engine, !!recorded.evidence);
+    return { reveal: buildReveal(result, recorded), ...this.playView({ runId: run.id }) };
+  }
+  playChoose(input: unknown): PlayChoiceResponse {
+    return this.resolve(input, (e, i) => e.choose(str(i.optionId, "optionId", 200), undefined, i.outcomeIndex === undefined ? {} : { outcomeIndex: Number(i.outcomeIndex) }));
+  }
+  playHesitate(input: unknown): PlayChoiceResponse {
+    return this.resolve(input, (e, i) => e.hesitate(undefined, typeof i.threatId === "string" ? { threatId: i.threatId } : {}));
+  }
+  playRewind(input: unknown): PlayViewResponse {
+    const i = obj(input);
+    const run = this.run(i.runId);
+    const engine = this.engineFor(run);
+    const ok = i.to === undefined ? engine.rewind(1) : engine.rewindTo(Number(i.to));
+    if (!ok) throw new Error(engine.mode === "live" ? "Live mode commits you to your moves. Switch to Explore to rewind." : "Nothing to rewind.");
+    this.finish(run, engine, false);
+    return this.playView({ runId: run.id });
+  }
+  /** Change the mode or opponent level of a run (and remember them as defaults). */
+  playConfigure(input: unknown): PlayViewResponse {
+    const i = obj(input);
+    const run = this.run(i.runId);
+    const j = this.data.journey;
+    if (i.mode === "live" || i.mode === "explore") { run.mode = i.mode; j.prefs.mode = i.mode; }
+    const level = OPPONENT_LEVELS.find(x => x === i.level);
+    if (level) { run.level = level; j.prefs.level = level; }
+    run.updatedAt = this.host.now();
+    this.store.save();
+    this.host.emit("play-changed");
+    return this.playView({ runId: run.id });
+  }
+  playPoseSave(input: unknown) {
+    const i = obj(input);
+    const sid = str(i.situationId, "situationId", 200);
+    if (!this.world.sit.has(sid)) throw new Error("Unknown situation.");
+    const pose = obj(i.pose) as unknown as Pose;
+    for (const k of ["you", "them"] as const) {
+      const f = (pose as unknown as Record<string, unknown>)[k];
+      if (!f || typeof f !== "object" || !Array.isArray((f as Record<string, unknown>).position) || !Array.isArray((f as Record<string, unknown>).rotation) || typeof (f as Record<string, unknown>).joints !== "object") throw new Error(`pose.${k} is not a figure pose.`);
+    }
+    this.data.journey.poses[sid] = { ...pose, id: sid, source: "user" };
+    this.store.save();
+    this.host.emit("play-changed");
+    return null;
+  }
+  playPoseReset(input: unknown) {
+    delete this.data.journey.poses[str(obj(input).situationId, "situationId", 200)];
+    this.store.save();
+    this.host.emit("play-changed");
+    return null;
+  }
+  /** "Why?" / "Go deeper": one worker task on the model the learner picked, only on click. */
+  async playExplain(input: unknown): Promise<{ markdown: string; taskId: string }> {
+    const i = obj(input);
+    const req: ExplainRequest = {
+      situationId: str(i.situationId, "situationId", 200),
+      ...(typeof i.optionId === "string" && i.optionId ? { optionId: i.optionId } : {}),
+      depth: i.depth === "deeper" ? "deeper" : "why",
+    };
+    const model = await this.validateModel(i.model);
+    const prompt = buildExplainPrompt(this.world.world, this.graph(), this.data.settings, req);
+    const task = this.host.workers.start(EXPLAIN_WORKER_ID, {
+      requestId: typeof i.requestId === "string" && i.requestId ? i.requestId : randomUUID(), input: req, prompt, model, purpose: "user", maxTurns: 6,
+    });
+    const outcome = await this.host.workers.wait(task.id);
+    if (outcome.status !== "succeeded") throw new Error((outcome as { error?: { message: string } }).error?.message ?? `Explanation ${outcome.status}`);
+    return { markdown: String((outcome as { result: { markdown: string } }).result.markdown), taskId: task.id };
   }
 
   // ---- clips ---------------------------------------------------------------------------------------------------------

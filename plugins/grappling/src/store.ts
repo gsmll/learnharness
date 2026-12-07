@@ -1,12 +1,37 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { DEFAULT_SETTINGS, RULESETS, type Settings, type Store } from "./types.ts";
+import { DEFAULT_SETTINGS, RULESETS, type JourneyState, type Settings, type Store } from "./types.ts";
 
 export const STORE_VERSION = 1;
 const FILE = "store.json";
 
 export function emptyStore(): Store {
-  return { version: 1, settings: structuredClone(DEFAULT_SETTINGS), mastery: {}, overlay: { nodes: {}, edges: {} }, proposals: [], matlog: [], spar: [], clips: [] };
+  return { version: 1, settings: structuredClone(DEFAULT_SETTINGS), mastery: {}, overlay: { nodes: {}, edges: {} }, proposals: [], matlog: [], spar: [], clips: [], journey: emptyJourney() };
+}
+
+export function emptyJourney(): JourneyState {
+  return { runs: [], fog: { situations: {}, options: {}, outcomes: {} }, poses: {}, prefs: { mode: "explore", level: "equal" } };
+}
+
+/** Journey data is this plugin's own write; only the container shapes and enums are normalized. */
+function normalizeJourney(raw: unknown): JourneyState {
+  const base = emptyJourney();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Record<string, unknown>;
+  const fog = (r.fog && typeof r.fog === "object" ? r.fog : {}) as Record<string, unknown>;
+  const prefs = (r.prefs && typeof r.prefs === "object" ? r.prefs : {}) as Record<string, unknown>;
+  const levels = ["beginner", "equal", "advanced"];
+  return {
+    runs: arr<JourneyState["runs"][number]>(r.runs) ?? base.runs,
+    ...(typeof r.activeRun === "string" ? { activeRun: r.activeRun } : {}),
+    fog: { situations: obj(fog.situations), options: obj(fog.options), outcomes: obj(fog.outcomes) },
+    poses: obj(r.poses),
+    prefs: {
+      mode: prefs.mode === "live" ? "live" : "explore",
+      level: levels.includes(prefs.level as string) ? (prefs.level as JourneyState["prefs"]["level"]) : "equal",
+      ...(typeof prefs.start === "string" ? { start: prefs.start } : {}),
+    },
+  };
 }
 
 /** Normalize a persisted value. Refuses data written by a newer schema instead of rewriting it. */
@@ -26,6 +51,7 @@ export function migrateStore(raw: unknown): Store {
     matlog: arr(r.matlog) ?? base.matlog,
     spar: arr(r.spar) ?? base.spar,
     clips: arr(r.clips) ?? base.clips,
+    journey: normalizeJourney(r.journey),
   };
 }
 /** Persisted records are trusted to be this plugin's own writes: only the container shape is checked. */

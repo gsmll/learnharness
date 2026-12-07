@@ -28,7 +28,7 @@ export const STATE_LABEL: Record<MasteryState, string> = {
   unknown: "Unknown", learned: "Learned", drilled: "Drilled", "hit-live": "Hit live", failing: "Failing",
 };
 
-export type TabId = "map" | "encyclopedia" | "curriculum" | "matlog" | "spar";
+export type TabId = "play" | "map" | "library" | "matlog" | "spar";
 
 /** Window-lifetime state shared by every tab: the merged graph, mastery views, settings and navigation. */
 export class App {
@@ -36,7 +36,7 @@ export class App {
   state: BackendState = { settings: DEFAULT_SETTINGS, mastery: {}, proposals: [], activeSpar: null, overlayCounts: { nodes: 0, edges: 0 }, now: Date.now() };
   clips: Clip[] = [];
   units: CurriculumUnit[] = [];
-  tab: TabId = "map";
+  tab: TabId = "play";
   /** Id the Map should select/focus when it next mounts or when `focus` is called. */
   pendingFocus: string | null = null;
   /** Model chosen in the host picker; shared by the Mat log and Spar tabs. Never a silent default. */

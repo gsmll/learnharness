@@ -2,15 +2,15 @@ import type { PluginFrontendContext, PluginSettingsRow, PluginWidgetHandle, Plug
 import { RULESET_LABEL, RULESETS, type GiMode, type Ruleset, type Settings } from "./types.ts";
 import { App, type TabId } from "./ui/app.ts";
 import { h } from "./ui/dom.ts";
-import { mountCurriculum } from "./ui/curriculum.ts";
-import { mountEncyclopedia } from "./ui/encyclopedia.ts";
+import { mountLibrary } from "./ui/library.ts";
 import { mountMap } from "./ui/map.ts";
 import { mountMatLog } from "./ui/matlog.ts";
+import { mountPlay } from "./ui/play/index.ts";
 import { mountSpar } from "./ui/spar.ts";
 import { registerPracticeRenderers } from "./ui/practice.ts";
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: "map", label: "Map" }, { id: "encyclopedia", label: "Encyclopedia" }, { id: "curriculum", label: "Curriculum" }, { id: "matlog", label: "Mat log" }, { id: "spar", label: "Spar" },
+  { id: "play", label: "Play" }, { id: "map", label: "Map" }, { id: "library", label: "Library" }, { id: "matlog", label: "Log" }, { id: "spar", label: "Spar" },
 ];
 const VIEW_ID = "grappling";
 const ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="8" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.2 7l9.6.8M6.3 8.2l4.6 7.7M17.7 10.2l-4.4 5.8"/></svg>';
@@ -74,8 +74,9 @@ export function activate(ctx: PluginFrontendContext): () => void {
       container.append(root);
       const tabs = h("div", { class: "gr-tabs", attrs: { role: "tablist", "aria-label": "Grappling sections" } });
       const body = h("div", { class: "gr-body" });
-      const notice = h("div", { class: "gr-notice", text: "Seed content is AI-authored and unverified. Check it with your coach; corrections you teach override it." });
-      root.append(tabs, notice, body);
+      const notice = h("span", { class: "gr-notice", text: "AI-authored seed · unverified", title: "Seed content is AI-authored and unverified. Check it with your coach; corrections you teach override it." });
+      tabs.append(h("span", { class: "gr-spacer" }), notice);
+      root.append(tabs, body);
       let child: AbortController | undefined;
       let cleanup: (() => void) | undefined;
       let alive = true;
@@ -83,11 +84,11 @@ export function activate(ctx: PluginFrontendContext): () => void {
       for (const t of TABS) {
         const b = h("button", { class: "gr-tab", text: t.label, attrs: { role: "tab", type: "button", "aria-selected": "false" }, on: { click: () => show(t.id) } });
         buttons.set(t.id, b);
-        tabs.append(b);
+        tabs.insertBefore(b, tabs.querySelector(".gr-spacer"));
       }
       const liveDot = h("span", { class: "gr-live-dot", title: "A roll is in progress", attrs: { hidden: "" } });
       buttons.get("spar")!.append(liveDot);
-      const mounts: Record<TabId, (a: App, c: HTMLElement, s: AbortSignal) => () => void> = { map: mountMap, encyclopedia: mountEncyclopedia, curriculum: mountCurriculum, matlog: mountMatLog, spar: mountSpar };
+      const mounts: Record<TabId, (a: App, c: HTMLElement, s: AbortSignal) => () => void> = { play: mountPlay, map: mountMap, library: mountLibrary, matlog: mountMatLog, spar: mountSpar };
       function show(tab: TabId): void {
         if (!alive) return;
         child?.abort();

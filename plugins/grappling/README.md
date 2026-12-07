@@ -16,20 +16,31 @@ athlete profile (belt, weight, height, body notes, current game).
 
 | Tab | Purpose |
 | --- | --- |
-| **Map** | Interactive graph (SVG, hand-rolled clustered layout, zoom/pan, level-of-detail labels) of 58 positions, 53 submissions, 22 principles and 304 edges (93 dilemmas). Filters: perspective, layer, family, hub, ruleset legality. Nodes are coloured by mastery; decaying items get an amber dashed ring. Dilemma labels are placed with collision avoidance (`src/ui/labels.ts`); labels with no free spot appear on hover. Click a node or edge for the panel: details, outgoing techniques, dilemmas ("if …"), principles, clips, mastery, **Mark…**, **Teach me this**, recall check. A running roll is highlighted live. |
-| **Encyclopedia** | Every submission grouped by family with the four required attributes (control prerequisites, mechanism, early-stage counter, late-stage escape), legality per ruleset, entries, dilemma pivots, principles and search. |
-| **Curriculum** | Phase 1 breadth-first skeleton (all 15 hubs, all 5 families), then the seven dilemma systems in plan order: front-headlock web, kimura trap web, mount triad, survival, judo top game, back control, leg entanglements. Progress comes from mastery. **Teach me this unit** opens a native teaching session with the goal prefilled (`ctx.app.startTeaching`; older hosts fall back to copying the goal and opening Home). **Export game plan** builds a Mermaid/SVG one-pager of your A-game. |
-| **Mat log** | Voice or text dump after training, with date and partner notes. A debrief worker maps it onto graph ids, then you get a **holes report** (no known escape or advance, high failure rate, recurring missing prerequisites) and **2–3 pre-session micro-drills** with a win condition and a reset rule. Unknown techniques become proposals you confirm. |
-| **Spar** | Text roll simulator: choose a start position, your perspective and an opponent style. The opponent plays the highest-percentage counter from the graph and never concedes a finish on the first attempt. A tool updates the roll's position (the Map follows). Ending the roll runs a short debrief recorded as *simulated* evidence. |
+| **Play** (default) | A situation walkthrough. You start standing and choose where to go. Left: the 3D figures (when the viewer is built in) and the situation card (name, detail, grips you/them, danger meter, priority, principle chips). Right: **Your options** (name, kind, one-line rationale, success-likelihood bar; *Details* shows requires / risk / steps / every outcome incl. failure branches), **Don't** (illegal under your ruleset, missing prerequisite, low percentage, dangerous, each with the unlock) and **Watch for** (opponent threats with their tell and what they lead to). Choosing animates a reveal ("He sprawls and wins the head → Front headlock: you are caught") with a short note. See *Play* below. |
+| **Map** | Interactive graph (SVG, hand-rolled clustered layout, zoom/pan, level-of-detail labels) of 58 positions, 53 submissions, 22 principles and 304 edges (93 dilemmas). Filters: perspective, layer, family, hub, ruleset legality. Nodes are coloured by mastery; decaying items get an amber dashed ring. Click a node or edge for details, techniques, dilemmas, principles, clips, mastery, **Mark…**, **Teach me this**, recall check. A running roll is highlighted live. |
+| **Library** | One searchable page with collapsible sections: the **curriculum** (breadth-first skeleton, then the seven dilemma systems; **Teach me this unit** via `ctx.app.startTeaching`; **Export game plan**) and every submission by family with the four required attributes, legality per ruleset, entries, dilemma pivots and principles. |
+| **Log** | Voice or text dump after training. A debrief worker maps it onto graph ids, then you get a **holes report** and **2–3 pre-session micro-drills**. Unknown techniques become proposals you confirm. |
+| **Spar** | Text roll simulator against a model opponent that plays the highest-percentage counter and never concedes a finish on the first attempt. Ending the roll runs a debrief recorded as *simulated* evidence. |
+
+## Play
+
+- **Modes.** *Explore* shows authored odds, lets you force any outcome ("What if" on an outcome or a threat), rewinds freely (Rewind, Backspace, or click an earlier crumb) and records exposure only. *Live* rolls the outcome with a seeded RNG; odds move with your mastery of the option's graph item (`src/rpg/engine.ts`: success scales with skill, failures with its inverse) and the opponent level (beginner / equal / advanced). Live commits you to your moves; after a finish you can take the last move back. Hesitating ("wait", or **Hold still**) on a situation where they have the initiative lets the opponent act first, weighted by the threat weights.
+- **Ruleset.** Options illegal under the selected ruleset move to **Don't** with the reason. Legality comes from the option, else its linked graph item.
+- **Evidence.** In Live, a successful option counts as a simulated success (rating 3) on its `graphId` through `src/mastery.ts` (sim weight 0.4); stuffed, countered or reversed counts as a fail; partial records nothing. Explore never touches mastery.
+- **Fog of war.** Situations you have stood in, options tried and outcomes met persist (`journey` in the plugin store, with the run path and terminal result). Unseen outcome targets show as "Unexplored position"; the start picker marks unseen situations with an open dot. Any situation can be a drill start.
+- **Explain.** *Why?* / *Go deeper* start one `grappling-explain` worker task only on click, on the model you pick in the compact host picker (`purpose: "user"`); the prompt carries the situation, option and graph context, and the Markdown answer is rendered by the host. *Teach me this* uses `ctx.app.startTeaching`.
+- **3D.** When `src/three` exists the scene shows `poseId ?? id` and animates `option.keyframes` on success. **Pose** makes the figures draggable; saving stores a user override keyed by the situation.
+- **Keys.** 1–9 pick an option, Backspace rewinds, Esc dismisses the reveal.
+- The world (`src/rpg/world`) is AI-authored seed content, unverified. Sections that are not authored yet show a clear empty state; the engine skips options without outcomes and treats outcomes into unwritten situations as "not written yet" without moving the run.
 
 Screenshots (captured against the isolated test server with a loopback stub model; the debrief and
-roll text are canned): `docs/map.png`, `docs/map-node.png`, `docs/encyclopedia.png`,
-`docs/curriculum.png`, `docs/matlog.png`, `docs/spar.png`, `docs/spar-debrief.png`,
+roll text are canned): `docs/play.png`, `docs/play-details.png`, `docs/map.png`, `docs/map-node.png`, `docs/library.png`, `docs/matlog.png`, `docs/spar.png`, `docs/spar-debrief.png`,
 `docs/gameplan.png`, `docs/clip-player.png`, `docs/settings.png`.
 
+![Play](docs/play.png)
+![Play details](docs/play-details.png)
 ![Map](docs/map.png)
-![Encyclopedia](docs/encyclopedia.png)
-![Curriculum](docs/curriculum.png)
+![Library](docs/library.png)
 ![Mat log](docs/matlog.png)
 ![Spar](docs/spar.png)
 

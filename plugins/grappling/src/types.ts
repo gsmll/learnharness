@@ -1,4 +1,5 @@
 import type { PluginModelSpec } from "learnharness-plugin-api";
+import type { OutcomeLabel, Pose } from "./rpg/types.ts";
 /** Shared (frontend + backend) data model. Pure types plus tiny constants; no I/O. */
 
 export const RULESETS = ["ibjjf-white", "adcc", "sub-only"] as const;
@@ -106,7 +107,7 @@ export interface Graph {
 export const MASTERY_STATES = ["unknown", "learned", "drilled", "hit-live", "failing"] as const;
 export type MasteryState = (typeof MASTERY_STATES)[number];
 export type EventKind = "review" | "drill" | "live" | "sim";
-export type EventSource = "practice" | "matlog" | "manual" | "spar" | "teaching";
+export type EventSource = "practice" | "matlog" | "manual" | "spar" | "teaching" | "journey";
 export interface MasteryEvent {
   t: number;
   kind: EventKind;
@@ -246,6 +247,56 @@ export interface Overlay {
   nodes: Record<string, GraphNode>;
   edges: Record<string, GraphEdge>;
 }
+
+// ---- Play (situation RPG) persistence -----------------------------------------
+export type PlayMode = "explore" | "live";
+export const OPPONENT_LEVELS = ["beginner", "equal", "advanced"] as const;
+export type OpponentLevel = (typeof OPPONENT_LEVELS)[number];
+export interface RunStep {
+  from: string;
+  /** "option": the learner acted; "threat": the opponent acted first because the learner hesitated; "stall": nothing happened. */
+  kind: "option" | "threat" | "stall";
+  optionId?: string;
+  threatId?: string;
+  /** Index into the option's outcomes (option steps only). */
+  outcomeIndex: number;
+  to: string;
+  label: OutcomeLabel | "threat" | "stall";
+  mode: PlayMode;
+  t: number;
+}
+export interface RunRecord {
+  id: string;
+  start: string;
+  mode: PlayMode;
+  level: OpponentLevel;
+  ruleset: Ruleset;
+  seed: number;
+  /** RNG draws consumed, so a reloaded run continues the same random stream. */
+  draws: number;
+  steps: RunStep[];
+  current: string;
+  terminal?: { kind: "you-win" | "you-lose" | "reset"; situationId: string; submissionId?: string };
+  startedAt: number;
+  updatedAt: number;
+}
+export interface Fog {
+  /** Situations the learner has stood in. */
+  situations: Record<string, { count: number; firstAt: number; lastAt: number }>;
+  /** Options the learner has tried, with live results. */
+  options: Record<string, { tried: number; success: number; fail: number; lastAt: number }>;
+  /** Outcomes encountered, keyed `<optionId>#<index>` (or `<threatId>` for threats). */
+  outcomes: Record<string, { count: number; lastAt: number }>;
+}
+export interface PlayPrefs { mode: PlayMode; level: OpponentLevel; start?: string }
+export interface JourneyState {
+  runs: RunRecord[];
+  activeRun?: string;
+  fog: Fog;
+  /** User-edited poses, keyed by situation id; they override the authored pose. */
+  poses: Record<string, Pose>;
+  prefs: PlayPrefs;
+}
 export interface Store {
   version: 1;
   settings: Settings;
@@ -255,4 +306,5 @@ export interface Store {
   matlog: MatLogEntry[];
   spar: SparSession[];
   clips: Clip[];
+  journey: JourneyState;
 }

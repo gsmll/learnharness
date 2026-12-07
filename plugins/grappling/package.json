@@ -9,13 +9,16 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "install:local": "npm run build && node ../../scripts/install-plugin-local.mjs"
+    "install:local": "npm run build && node ../../scripts/install-plugin-local.mjs",
+    "poses:build": "tsx src/rpg/poses/author/build.ts"
   },
   "dependencies": {
+    "three": "0.187.0",
     "ts-fsrs": "6.0.1"
   },
   "devDependencies": {
     "@types/node": "24.13.3",
+    "@types/three": "0.187.0",
     "esbuild": "0.28.2",
     "learnharness-plugin-api": "file:.sdk",
     "tsx": "4.23.12",
